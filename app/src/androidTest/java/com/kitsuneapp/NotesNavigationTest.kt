@@ -44,8 +44,11 @@ class NotesNavigationTest {
             compose.onNodeWithText("保存").assertIsDisplayed().performTouchInput { click() }
             val title = body.substringBefore('\n')
             compose.waitUntilAtLeastOneExists(hasText(title), 20_000)
+            closeSoftKeyboard()
+            waitForKeyboard(visible = false)
             compose.onNodeWithText(title).performClick()
-            compose.onNodeWithText(body).assertIsDisplayed()
+            compose.waitUntilAtLeastOneExists(hasContentDescription("编辑记事"), 20_000)
+            compose.onNodeWithText(body).performScrollTo().assertIsDisplayed()
             compose.onNodeWithContentDescription("编辑记事").performClick()
             val titleField = compose.onNodeWithContentDescription("标题（选填）")
             titleField.performTextInput("已编辑的记事")
