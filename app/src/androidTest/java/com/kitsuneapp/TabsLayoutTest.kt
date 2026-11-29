@@ -10,10 +10,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
@@ -34,7 +36,7 @@ class TabsLayoutTest {
             CompositionLocalProvider(LocalDensity provides Density(density, fontScale = 2f)) {
                 MaterialTheme {
                     var selected by remember { mutableIntStateOf(0) }
-                    Box(Modifier.width(220.dp)) {
+                    Box(Modifier.width(220.dp).testTag("tabs-container")) {
                         Tabs(listOf(longLabel, "待办", "已完成"), selected) { selected = it }
                     }
                 }
@@ -44,9 +46,11 @@ class TabsLayoutTest {
         val short = compose.onNodeWithText("待办").assertIsDisplayed()
         val longBounds = long.getUnclippedBoundsInRoot()
         val shortBounds = short.getUnclippedBoundsInRoot()
-        assertTrue(longBounds.right - longBounds.left <= 220.dp)
-        assertTrue(longBounds.bottom - longBounds.top > 44.dp)
-        assertTrue(shortBounds.top >= longBounds.bottom)
+        val containerBounds = compose.onNodeWithTag("tabs-container").getUnclippedBoundsInRoot()
+        assertTrue("Long tab $longBounds extends beyond $containerBounds",
+            longBounds.left >= containerBounds.left && longBounds.right <= containerBounds.right)
+        assertTrue("Long tab is still one line high: $longBounds", longBounds.bottom - longBounds.top > 44.dp)
+        assertTrue("Short tab $shortBounds did not wrap below $longBounds", shortBounds.top >= longBounds.bottom)
         short.performClick().assertIsSelected()
     }
 }
