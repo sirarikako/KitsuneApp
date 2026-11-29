@@ -70,7 +70,9 @@ internal fun NotesPage(
             }
             SquareIcon(designIcon(R.drawable.ks_list_filter), "筛选记事") { showFilter = true }
         })
-        Tabs(NoteRange.entries.map { it.label }, range.ordinal) { changeRange(NoteRange.entries[it]) }
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            Tabs(NoteRange.entries.map { it.label }, range.ordinal) { changeRange(NoteRange.entries[it]) }
+        }
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             if (showSearch || filter.query.isNotEmpty()) {
                 Field("搜索标题或内容", filter.query, { changeFilter(filter.copy(query = it)) },
@@ -111,9 +113,14 @@ internal fun NotesPage(
                 remember(listState) { ListFabScrollTarget(listState) }, enabled = !busy)
         }
     }
-    if (showFilter) NotesFilterSheet(records, filter, { showFilter = false }) {
-        changeFilter(it)
-        showFilter = false
+    if (showFilter) {
+        val statuses = remember(range, preferences.showCompletedInAll) {
+            noteStatusesInRange(range, preferences.showCompletedInAll)
+        }
+        NotesFilterSheet(records, filter, statuses, { showFilter = false }) {
+            changeFilter(it)
+            showFilter = false
+        }
     }
     if (showSort) SingleSelectSheet(
         "记事排序", sort, NoteSort.entries, { it.name }, { it.label },
@@ -177,12 +184,14 @@ internal fun NoteDeadline(note: NoteRecord, today: LocalDate) {
 }
 
 @Composable
-private fun NotesFilterSheet(records: Records, initial: NoteFilter, dismiss: () -> Unit, apply: (NoteFilter) -> Unit) {
+private fun NotesFilterSheet(
+    records: Records, initial: NoteFilter, statusOptions: Set<NoteStatus>, dismiss: () -> Unit, apply: (NoteFilter) -> Unit,
+) {
     var draft by rememberSaveable { mutableStateOf(initial) }
     var error by rememberSaveable { mutableStateOf(false) }
     val categoryOptions = remember(records.noteCategories) { records.noteCategories.map { it.id }.toSet() + UNCATEGORIZED_NOTE }
     val authorOptions = remember(records.noteAuthors) { records.noteAuthors.map { it.id }.toSet() }
-    val statusOptions = remember { NoteStatus.entries.toSet() }
+    val selectedStatuses = draft.withCompatibleStatuses(statusOptions).statuses?.intersect(statusOptions)
     LaunchedEffect(records.noteCategories, records.noteAuthors) { draft = draft.validIn(records) }
     SelectionSheet("筛选记事", dismiss, footer = {
         if (error) Text("开始日期不能晚于结束日期", color = MaterialTheme.colorScheme.error)
@@ -191,7 +200,7 @@ private fun NotesFilterSheet(records: Records, initial: NoteFilter, dismiss: () 
             Primary("应用筛选", {
                 error = reversed(draft.recordedFrom, draft.recordedTo) ||
                     (draft.due == NoteDue.CUSTOM && reversed(draft.dueFrom, draft.dueTo))
-                if (!error) apply(draft.validIn(records))
+                if (!error) apply(draft.copy(statuses = selectedStatuses?.takeUnless { it == statusOptions }).validIn(records))
             }, Modifier.weight(1f))
         }
     }) {
@@ -205,12 +214,12 @@ private fun NotesFilterSheet(records: Records, initial: NoteFilter, dismiss: () 
         }
         item { NoteDueFilters(draft) { draft = it; error = false } }
         item {
-            NoteFilterGroup("状态", draft.statuses?.size ?: statusOptions.size, statusOptions.size,
+            NoteFilterGroup("状态", selectedStatuses?.size ?: statusOptions.size, statusOptions.size,
                 { draft = draft.copy(statuses = null) }, { draft = draft.copy(statuses = emptySet()) })
         }
-        items(NoteStatus.entries, key = { "status:${it.name}" }) { status ->
-            MultiSelectionRow(status.label, status in (draft.statuses ?: statusOptions), {
-                draft = draft.copy(statuses = toggleNoteFilter(draft.statuses, statusOptions, status))
+        items(statusOptions.toList(), key = { "status:${it.name}" }) { status ->
+            MultiSelectionRow(status.label, status in (selectedStatuses ?: statusOptions), {
+                draft = draft.copy(statuses = toggleNoteFilter(selectedStatuses, statusOptions, status))
             })
         }
         item {

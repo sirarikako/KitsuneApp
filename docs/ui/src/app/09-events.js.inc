@@ -433,7 +433,11 @@
       const e=event.target;
       if(e.matches('[data-github-legacy]')){state.githubDemo.legacy=e.checked;return;}
       if(e.matches('[data-note-toggle]')){toggleNoteDone(notesDemo.find(n=>n.id===e.dataset.noteToggle));render();return;}
-      if(e.matches('[data-note-preferences] input')){notePreferences[e.name]=e.checked;return;}
+      if(e.matches('[data-note-preferences] input')){
+        notePreferences[e.name]=e.checked;
+        if(e.name==='completed')normalizeNoteStatusFilter();
+        return;
+      }
       if(e.matches('[data-filter-group] input[type=checkbox]')){
         const group=e.closest('[data-filter-group]'),key=group.dataset.filterGroup;
         const options=[...group.querySelectorAll('input')].map(input=>input.value);

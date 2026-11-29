@@ -52,6 +52,33 @@ class NoteFilterTest {
     }
 
     @Test
+    fun statusOptionsMatchShortcutAndCompletedVisibility() {
+        val pending = setOf(NoteStatus.TODO, NoteStatus.IN_PROGRESS, NoteStatus.ON_HOLD)
+        for (showCompleted in listOf(false, true)) {
+            assertEquals(pending, noteStatusesInRange(NoteRange.PENDING, showCompleted))
+            assertEquals(setOf(NoteStatus.NOTE), noteStatusesInRange(NoteRange.MEMOS, showCompleted))
+            assertEquals(setOf(NoteStatus.DONE), noteStatusesInRange(NoteRange.DONE, showCompleted))
+        }
+        val all = NoteStatus.entries.toSet()
+        assertEquals(all - NoteStatus.DONE, noteStatusesInRange(NoteRange.ALL, false))
+        assertEquals(all, noteStatusesInRange(NoteRange.ALL, true))
+    }
+
+    @Test
+    fun scopedStatusSelectionPreservesAllAndNone() {
+        val filter = NoteFilter(query = "正文", authors = setOf("author"), pinned = true)
+        val options = noteStatusesInRange(NoteRange.MEMOS, false)
+        val none = toggleNoteFilter(null, options, NoteStatus.NOTE)
+        assertEquals(emptySet<NoteStatus>(), none)
+        val excluded = filter.copy(statuses = none)
+        assertFalse(excluded.matches(note("memo", status = NoteStatus.NOTE, pinned = true), today))
+        assertEquals(excluded, excluded.forRange(NoteRange.DONE, false, false))
+        assertNull(toggleNoteFilter(none, options, NoteStatus.NOTE))
+        assertEquals(filter, filter.copy(statuses = setOf(NoteStatus.DONE))
+            .withCompatibleStatuses(noteStatusesInRange(NoteRange.ALL, false)))
+    }
+
+    @Test
     fun changingRangeClearsConflictsAndPreservesOtherConditions() {
         val filter = NoteFilter(query = "正文", authors = setOf("author"), pinned = true,
             statuses = setOf(NoteStatus.TODO), due = NoteDue.CUSTOM, dueFrom = "2026-11-01")

@@ -2269,8 +2269,8 @@ html&gt;body{padding:0}&lt;/style&gt;
   @media(prefers-reduced-motion:reduce){#kitsune-preview .ks-list-add-fab span{transition:none}}
   #kitsune-preview .ks-phone:has(&gt;:is(.ks-notes-screen,.ks-note-form-screen)){height:clamp(520px,92vh,776px);min-height:0}
   #kitsune-preview .ks-notes-screen{position:relative;min-height:0;overflow:hidden}
-  #kitsune-preview .ks-notes-screen .ks-main{display:flex;flex-direction:column;gap:8px;overflow:hidden;min-height:0;padding-bottom:0}
-  #kitsune-preview .ks-notes-screen .ks-top{display:flex;justify-content:space-between;align-items:center}
+  #kitsune-preview .ks-notes-screen .ks-main{display:flex;flex-direction:column;gap:8px;overflow:hidden;min-height:0;padding-inline:var(--ks-space-4);padding-bottom:0}
+  #kitsune-preview .ks-notes-screen .ks-top{padding-inline:var(--ks-space-4)}
   #kitsune-preview .ks-notes-screen .ks-top .ks-title{flex:1}
   #kitsune-preview .ks-note-toolbar{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:0 12px}
   #kitsune-preview .ks-note-toolbar button{min-height:44px}
@@ -3557,6 +3557,11 @@ html&gt;body{padding:0}&lt;/style&gt;
     const noteListQueryKey=()=&gt;JSON.stringify([noteList.range??notePreferences.range,noteList.sort??notePreferences.sort,noteList.filter]);
     const notePending=n=&gt;n.status!==&#x27;NOTE&#x27;&amp;&amp;n.status!==&#x27;DONE&#x27;;
     const noteInRange=(status,range)=&gt;({ALL:notePreferences.completed||status!==&#x27;DONE&#x27;,PENDING:notePending({status}),MEMOS:status===&#x27;NOTE&#x27;,DONE:status===&#x27;DONE&#x27;})[range];
+    const compatibleNoteStatuses=()=&gt;noteStatuses.filter(([status])=&gt;noteInRange(status,noteList.range??notePreferences.range));
+    function normalizeNoteStatusFilter(){
+      const selected=noteList.filter.status;
+      if(selected?.length&amp;&amp;!selected.some(status=&gt;noteInRange(status,noteList.range??notePreferences.range)))noteList.filter.status=null;
+    }
     const noteOverdue=n=&gt;notePending(n)&amp;&amp;!!n.due&amp;&amp;n.due&lt;demoToday;
     const noteSoon=n=&gt;n.due&gt;=demoToday&amp;&amp;n.due&lt;=&#x27;2026-11-23&#x27;;
     const noteTitle=n=&gt;n.title||n.content.split(/\r?\n/).find(line=&gt;line.trim())?.trim()||&#x27;&#x27;;
@@ -3678,7 +3683,7 @@ html&gt;body{padding:0}&lt;/style&gt;
       const body=`&lt;div class=&quot;ks-form&quot;&gt;&lt;strong&gt;记入日期范围&lt;/strong&gt;${dates(&#x27;from&#x27;,&#x27;to&#x27;,&#x27;记入&#x27;)}&lt;strong&gt;期限&lt;/strong&gt;&lt;div class=&quot;ks-choices&quot;&gt;
         ${noteDeadlines.map(([key,label])=&gt;`&lt;button type=&quot;button&quot; class=&quot;ks-choice&quot; data-note-deadline=&quot;${key}&quot; aria-pressed=&quot;${f.due===key}&quot;&gt;${label}&lt;/button&gt;`).join(&#x27;&#x27;)}&lt;/div&gt;
         ${f.due===&#x27;CUSTOM&#x27;?dates(&#x27;dueFrom&#x27;,&#x27;dueTo&#x27;,&#x27;期限&#x27;):&#x27;&#x27;}&lt;/div&gt;
-        ${group(&#x27;status&#x27;,&#x27;状态&#x27;,noteStatuses)}${group(&#x27;category&#x27;,&#x27;分类&#x27;,[[&#x27;&#x27;,&#x27;未分类&#x27;],...noteCategories.map(o=&gt;[o.id,o.name,o.archived?&#x27;已停用&#x27;:&#x27;&#x27;])])}
+        ${group(&#x27;status&#x27;,&#x27;状态&#x27;,compatibleNoteStatuses())}${group(&#x27;category&#x27;,&#x27;分类&#x27;,[[&#x27;&#x27;,&#x27;未分类&#x27;],...noteCategories.map(o=&gt;[o.id,o.name,o.archived?&#x27;已停用&#x27;:&#x27;&#x27;])])}
         ${group(&#x27;author&#x27;,&#x27;记入者&#x27;,noteAuthors.map(o=&gt;[o.id,o.name,o.archived?&#x27;已停用&#x27;:&#x27;&#x27;]))}${noteCheck(&#x27;pinned&#x27;,&#x27;仅置顶&#x27;,f.pinned)}`;
       return selectionPanel(&#x27;筛选记事&#x27;,body,`&lt;p class=&quot;ks-error&quot; role=&quot;alert&quot;&gt;&lt;/p&gt;&lt;div class=&quot;ks-choices&quot;&gt;${noteAction(&#x27;reset-filter&#x27;,&#x27;重置条件&#x27;)}${saveButton(&#x27;应用筛选&#x27;)}&lt;/div&gt;`,{form:true,attrs:&#x27;data-note-filter&#x27;});
     }
@@ -3735,7 +3740,7 @@ html&gt;body{padding:0}&lt;/style&gt;
       if(keys[kind])noteList.editing[keys[kind]]=value;
       else if(kind===&#x27;note-sort&#x27;)noteList.sort=value;
       else if(kind===&#x27;note-default-author&#x27;)notePreferences.author=value;
-      else if(kind===&#x27;note-default-range&#x27;){notePreferences.range=value;noteList.range=null;}
+      else if(kind===&#x27;note-default-range&#x27;){notePreferences.range=value;noteList.range=null;normalizeNoteStatusFilter();}
       else if(kind===&#x27;note-default-sort&#x27;){notePreferences.sort=value;noteList.sort=null;}
     }
     function noteBack(){
@@ -3765,7 +3770,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         if(range===(noteList.range??notePreferences.range))return true;
         noteList.range=range;
         const f=noteList.filter;
-        if(f.status&amp;&amp;!f.status.some(status=&gt;noteInRange(status,range)))f.status=null;
+        normalizeNoteStatusFilter();
         if(noteList.homeDeadline||(f.due===&#x27;OVERDUE&#x27;&amp;&amp;[&#x27;MEMOS&#x27;,&#x27;DONE&#x27;].includes(range)))Object.assign(f,{due:&#x27;ANY&#x27;,dueFrom:&#x27;&#x27;,dueTo:&#x27;&#x27;});
         noteList.homeDeadline=false;
       }
@@ -4904,7 +4909,11 @@ html&gt;body{padding:0}&lt;/style&gt;
       const e=event.target;
       if(e.matches(&#x27;[data-github-legacy]&#x27;)){state.githubDemo.legacy=e.checked;return;}
       if(e.matches(&#x27;[data-note-toggle]&#x27;)){toggleNoteDone(notesDemo.find(n=&gt;n.id===e.dataset.noteToggle));render();return;}
-      if(e.matches(&#x27;[data-note-preferences] input&#x27;)){notePreferences[e.name]=e.checked;return;}
+      if(e.matches(&#x27;[data-note-preferences] input&#x27;)){
+        notePreferences[e.name]=e.checked;
+        if(e.name===&#x27;completed&#x27;)normalizeNoteStatusFilter();
+        return;
+      }
       if(e.matches(&#x27;[data-filter-group] input[type=checkbox]&#x27;)){
         const group=e.closest(&#x27;[data-filter-group]&#x27;),key=group.dataset.filterGroup;
         const options=[...group.querySelectorAll(&#x27;input&#x27;)].map(input=&gt;input.value);

@@ -122,8 +122,11 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
     var noteRangeOverride by rememberSaveable(records.notePreferences.defaultRange) { mutableStateOf<NoteRange?>(null) }
     var storedNoteFilter by rememberSaveable { mutableStateOf(NoteFilter()) }
     var hasHomeNoteDeadline by rememberSaveable { mutableStateOf(false) }
-    val noteFilter = remember(storedNoteFilter, records.noteAuthors, records.noteCategories) { storedNoteFilter.validIn(records) }
     val noteRange = noteRangeOverride ?: records.notePreferences.defaultRange
+    val showCompletedNotes = records.notePreferences.showCompletedInAll
+    val noteFilter = remember(storedNoteFilter, records.noteAuthors, records.noteCategories, noteRange, showCompletedNotes) {
+        storedNoteFilter.validIn(records).withCompatibleStatuses(noteStatusesInRange(noteRange, showCompletedNotes))
+    }
     // Conditions pointing at deleted methods or categories are dropped whenever the data changes.
     val filter = storedFilter?.validIn(records)?.takeUnless { it.isEmpty }
     val mealStatsFilter = storedStatsFilter?.validIn(records)
@@ -305,7 +308,7 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
                                         if (range != noteRange) {
                                             noteRangeOverride = range
                                             storedNoteFilter = noteFilter.forRange(
-                                                range, records.notePreferences.showCompletedInAll, hasHomeNoteDeadline,
+                                                range, showCompletedNotes, hasHomeNoteDeadline,
                                             )
                                             hasHomeNoteDeadline = false
                                         }

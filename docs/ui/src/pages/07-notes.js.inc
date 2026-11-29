@@ -21,6 +21,11 @@
     const noteListQueryKey=()=>JSON.stringify([noteList.range??notePreferences.range,noteList.sort??notePreferences.sort,noteList.filter]);
     const notePending=n=>n.status!=='NOTE'&&n.status!=='DONE';
     const noteInRange=(status,range)=>({ALL:notePreferences.completed||status!=='DONE',PENDING:notePending({status}),MEMOS:status==='NOTE',DONE:status==='DONE'})[range];
+    const compatibleNoteStatuses=()=>noteStatuses.filter(([status])=>noteInRange(status,noteList.range??notePreferences.range));
+    function normalizeNoteStatusFilter(){
+      const selected=noteList.filter.status;
+      if(selected?.length&&!selected.some(status=>noteInRange(status,noteList.range??notePreferences.range)))noteList.filter.status=null;
+    }
     const noteOverdue=n=>notePending(n)&&!!n.due&&n.due<demoToday;
     const noteSoon=n=>n.due>=demoToday&&n.due<='2026-11-23';
     const noteTitle=n=>n.title||n.content.split(/\r?\n/).find(line=>line.trim())?.trim()||'';
@@ -142,7 +147,7 @@
       const body=`<div class="ks-form"><strong>记入日期范围</strong>${dates('from','to','记入')}<strong>期限</strong><div class="ks-choices">
         ${noteDeadlines.map(([key,label])=>`<button type="button" class="ks-choice" data-note-deadline="${key}" aria-pressed="${f.due===key}">${label}</button>`).join('')}</div>
         ${f.due==='CUSTOM'?dates('dueFrom','dueTo','期限'):''}</div>
-        ${group('status','状态',noteStatuses)}${group('category','分类',[['','未分类'],...noteCategories.map(o=>[o.id,o.name,o.archived?'已停用':''])])}
+        ${group('status','状态',compatibleNoteStatuses())}${group('category','分类',[['','未分类'],...noteCategories.map(o=>[o.id,o.name,o.archived?'已停用':''])])}
         ${group('author','记入者',noteAuthors.map(o=>[o.id,o.name,o.archived?'已停用':'']))}${noteCheck('pinned','仅置顶',f.pinned)}`;
       return selectionPanel('筛选记事',body,`<p class="ks-error" role="alert"></p><div class="ks-choices">${noteAction('reset-filter','重置条件')}${saveButton('应用筛选')}</div>`,{form:true,attrs:'data-note-filter'});
     }
@@ -199,7 +204,7 @@
       if(keys[kind])noteList.editing[keys[kind]]=value;
       else if(kind==='note-sort')noteList.sort=value;
       else if(kind==='note-default-author')notePreferences.author=value;
-      else if(kind==='note-default-range'){notePreferences.range=value;noteList.range=null;}
+      else if(kind==='note-default-range'){notePreferences.range=value;noteList.range=null;normalizeNoteStatusFilter();}
       else if(kind==='note-default-sort'){notePreferences.sort=value;noteList.sort=null;}
     }
     function noteBack(){
@@ -229,7 +234,7 @@
         if(range===(noteList.range??notePreferences.range))return true;
         noteList.range=range;
         const f=noteList.filter;
-        if(f.status&&!f.status.some(status=>noteInRange(status,range)))f.status=null;
+        normalizeNoteStatusFilter();
         if(noteList.homeDeadline||(f.due==='OVERDUE'&&['MEMOS','DONE'].includes(range)))Object.assign(f,{due:'ANY',dueFrom:'',dueTo:''});
         noteList.homeDeadline=false;
       }

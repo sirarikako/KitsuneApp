@@ -143,8 +143,8 @@
   @media(prefers-reduced-motion:reduce){#kitsune-preview .ks-list-add-fab span{transition:none}}
   #kitsune-preview .ks-phone:has(>:is(.ks-notes-screen,.ks-note-form-screen)){height:clamp(520px,92vh,776px);min-height:0}
   #kitsune-preview .ks-notes-screen{position:relative;min-height:0;overflow:hidden}
-  #kitsune-preview .ks-notes-screen .ks-main{display:flex;flex-direction:column;gap:8px;overflow:hidden;min-height:0;padding-bottom:0}
-  #kitsune-preview .ks-notes-screen .ks-top{display:flex;justify-content:space-between;align-items:center}
+  #kitsune-preview .ks-notes-screen .ks-main{display:flex;flex-direction:column;gap:8px;overflow:hidden;min-height:0;padding-inline:var(--ks-space-4);padding-bottom:0}
+  #kitsune-preview .ks-notes-screen .ks-top{padding-inline:var(--ks-space-4)}
   #kitsune-preview .ks-notes-screen .ks-top .ks-title{flex:1}
   #kitsune-preview .ks-note-toolbar{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:0 12px}
   #kitsune-preview .ks-note-toolbar button{min-height:44px}

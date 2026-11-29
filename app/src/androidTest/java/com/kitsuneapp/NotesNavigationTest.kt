@@ -150,6 +150,55 @@ class NotesNavigationTest {
         }
     }
 
+    @Test
+    fun statusFilterFollowsSelectedShortcutAndKeepsExplicitNone() {
+        compose.waitUntilAtLeastOneExists(hasText("日常记录"), 20_000)
+        val repository = runBlocking { (compose.activity.application as KitsuneApplication).repository() }
+        val title = "状态筛选 ${UUID.randomUUID()}"
+        try {
+            runBlocking {
+                repository.saveNote(NoteDraft.new(LocalDateTime.now(), repository.read().notePreferences)
+                    .copy(title = title, content = title, status = NoteStatus.NOTE))
+            }
+            compose.onNodeWithText("记事").performClick()
+            val statusAll = hasContentDescription("全选状态")
+            val statusNone = hasContentDescription("全不选状态")
+            val memoStatus = hasText("仅记录") and hasAnyAncestor(isDialog())
+            val sheet = compose.onNode(hasScrollToNodeAction() and hasAnyAncestor(isDialog()))
+            fun showStatusGroup() {
+                compose.onNodeWithContentDescription("筛选记事").performClick()
+                sheet.performScrollToNode(statusAll)
+            }
+            compose.onNodeWithText("待办").performClick()
+            showStatusGroup()
+            compose.onNodeWithText("3/3").assertIsDisplayed()
+            compose.onNodeWithText("应用筛选").performClick()
+            compose.onNodeWithText("备忘").performClick()
+            compose.onNodeWithText(title).assertIsDisplayed()
+
+            showStatusGroup()
+            sheet.performScrollToNode(memoStatus)
+            compose.onNode(memoStatus).assertIsOn()
+            sheet.performScrollToNode(statusNone)
+            compose.onNode(statusNone).performClick()
+            sheet.performScrollToNode(memoStatus)
+            compose.onNode(memoStatus).assertIsOff()
+            compose.onNodeWithText("应用筛选").performClick()
+            compose.onNodeWithText(title).assertDoesNotExist()
+            compose.onNodeWithText("全部").performClick()
+            compose.onNodeWithText(title).assertDoesNotExist()
+            compose.onNodeWithText("备忘").performClick()
+            showStatusGroup()
+            compose.onNode(statusAll).performClick()
+            sheet.performScrollToNode(memoStatus)
+            compose.onNode(memoStatus).assertIsOn()
+            compose.onNodeWithText("应用筛选").performClick()
+            compose.onNodeWithText(title).assertIsDisplayed()
+        } finally {
+            runBlocking { repository.read().notes.filter { it.title == title }.forEach { repository.deleteNote(it.id) } }
+        }
+    }
+
     private fun waitForKeyboard(visible: Boolean) {
         val decor = compose.activity.window.decorView
         compose.waitUntil("note form has focus and IME visibility is $visible", 10_000) {

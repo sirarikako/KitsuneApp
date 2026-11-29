@@ -29,12 +29,15 @@ internal data class NoteFilter(
         authors = authors.pruned(records.noteAuthors.map { it.id }),
     )
 
-    fun forRange(range: NoteRange, showCompleted: Boolean, fromHome: Boolean) = copy(
-        statuses = statuses?.takeIf { selected -> selected.any { it.inRange(range, showCompleted) } },
-    ).let {
-        if (fromHome || (due == NoteDue.OVERDUE && range in listOf(NoteRange.MEMOS, NoteRange.DONE))) {
-            it.copy(due = NoteDue.ANY, dueFrom = "", dueTo = "")
-        } else it
+    fun withCompatibleStatuses(options: Set<NoteStatus>) = copy(
+        statuses = statuses?.takeIf { selected -> selected.isEmpty() || selected.any { it in options } },
+    )
+
+    fun forRange(range: NoteRange, showCompleted: Boolean, fromHome: Boolean): NoteFilter {
+        val compatible = withCompatibleStatuses(noteStatusesInRange(range, showCompleted))
+        return if (fromHome || (due == NoteDue.OVERDUE && range in listOf(NoteRange.MEMOS, NoteRange.DONE))) {
+            compatible.copy(due = NoteDue.ANY, dueFrom = "", dueTo = "")
+        } else compatible
     }
 
     fun matches(note: NoteRecord, today: LocalDate): Boolean {
@@ -69,6 +72,9 @@ private fun String.within(from: String, to: String): Boolean =
     (from.isEmpty() || this >= from) && (to.isEmpty() || this <= to)
 
 internal fun NoteRecord.inRange(range: NoteRange, showCompleted: Boolean) = status.inRange(range, showCompleted)
+
+internal fun noteStatusesInRange(range: NoteRange, showCompleted: Boolean): Set<NoteStatus> =
+    NoteStatus.entries.filterTo(linkedSetOf()) { it.inRange(range, showCompleted) }
 
 private fun NoteStatus.inRange(range: NoteRange, showCompleted: Boolean) = when (range) {
     NoteRange.ALL -> showCompleted || this != NoteStatus.DONE
