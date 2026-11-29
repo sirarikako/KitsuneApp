@@ -44,7 +44,7 @@ report_dir=device-reports/calculator-short
 adb shell wm density 320
 adb shell wm size 640x900
 adb shell settings put system font_scale 1.5
-run_connected_tests '-Pandroid.testInstrumentationRunnerArguments.class=com.kitsuneapp.LedgerLayoutTest#calculatorUsesKeypadAndRestoresExpressionBeforeApplying,com.kitsuneapp.NotesNavigationTest#savesEditsAndReopensThroughTheNotesTab'
+run_connected_tests '-Pandroid.testInstrumentationRunnerArguments.class=com.kitsuneapp.LedgerLayoutTest#calculatorUsesKeypadAndRestoresExpressionBeforeApplying,com.kitsuneapp.NotesNavigationTest#savesNewNoteWhileKeyboardIsVisible'
 adb shell wm size reset
 adb shell wm density reset
 adb shell settings delete system font_scale

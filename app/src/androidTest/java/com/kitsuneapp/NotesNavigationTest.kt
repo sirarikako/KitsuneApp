@@ -35,18 +35,8 @@ class NotesNavigationTest {
             compose.onNodeWithContentDescription("搜索标题或内容").assertIsDisplayed()
             compose.onNodeWithContentDescription("收起搜索").performClick()
             compose.onNodeWithContentDescription("搜索标题或内容").assertDoesNotExist()
-            compose.onNodeWithContentDescription("新增记事").performClick()
-            val contentField = compose.onNodeWithContentDescription("内容（必填）")
-            contentField.performTouchInput { click() }
-            contentField.performTextInput(body)
-            contentField.assert(hasText(body))
-            waitForKeyboard(visible = true)
-            compose.onNodeWithText("保存").assertIsDisplayed().performTouchInput { click() }
-            val title = body.substringBefore('\n')
-            compose.waitUntilAtLeastOneExists(hasText(title), 20_000)
-            closeSoftKeyboard()
-            waitForKeyboard(visible = false)
-            compose.onNodeWithText(title).performClick()
+            val savedNote = saveNewNoteWithKeyboard(body)
+            compose.onNode(savedNote).performClick()
             compose.waitUntilAtLeastOneExists(hasContentDescription("编辑记事"), 20_000)
             compose.onNodeWithText(body).performScrollTo().assertIsDisplayed()
             compose.onNodeWithContentDescription("编辑记事").performClick()
@@ -70,9 +60,40 @@ class NotesNavigationTest {
             compose.onNodeWithText("待办").performClick()
             compose.waitUntilAtLeastOneExists(hasText("已编辑的记事"), 20_000)
         } finally {
-            val repository = runBlocking { (compose.activity.application as KitsuneApplication).repository() }
-            runBlocking { repository.read().notes.filter { it.content == body }.forEach { repository.deleteNote(it.id) } }
+            deleteTestNote(body)
         }
+    }
+
+    @Test
+    fun savesNewNoteWhileKeyboardIsVisible() {
+        val body = "键盘保存 ${UUID.randomUUID()}\n短屏验证"
+        try {
+            compose.waitUntilAtLeastOneExists(hasText("日常记录"), 20_000)
+            compose.onNodeWithText("记事").performClick()
+            compose.onNode(saveNewNoteWithKeyboard(body)).assertIsDisplayed()
+        } finally {
+            deleteTestNote(body)
+        }
+    }
+
+    private fun saveNewNoteWithKeyboard(body: String): SemanticsMatcher {
+        compose.onNodeWithContentDescription("新增记事").performClick()
+        val contentField = compose.onNodeWithContentDescription("内容（必填）")
+        contentField.performTouchInput { click() }
+        contentField.performTextInput(body)
+        contentField.assert(hasText(body))
+        waitForKeyboard(visible = true)
+        compose.onNodeWithText("保存").assertIsDisplayed().performTouchInput { click() }
+        val savedNote = hasText(body.substringBefore('\n')) and hasClickAction() and isEnabled()
+        compose.waitUntilAtLeastOneExists(savedNote, 20_000)
+        closeSoftKeyboard()
+        waitForKeyboard(visible = false)
+        return savedNote
+    }
+
+    private fun deleteTestNote(body: String) {
+        val repository = runBlocking { (compose.activity.application as KitsuneApplication).repository() }
+        runBlocking { repository.read().notes.filter { it.content == body }.forEach { repository.deleteNote(it.id) } }
     }
 
     @Test
