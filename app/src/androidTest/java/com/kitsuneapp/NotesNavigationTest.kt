@@ -219,7 +219,8 @@ class NotesNavigationTest {
             compose.onNode(statusAll).performClick()
             sheet.performScrollToNode(memoStatus)
             compose.onNode(memoStatus).assertIsOn()
-            val anyDeadline = hasText("不限") and hasClickAction() and hasAnyAncestor(isDialog())
+            val anyDeadline = hasText("不限") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected) and
+                hasAnyAncestor(isDialog())
             sheet.performScrollToNode(anyDeadline)
             compose.onNode(anyDeadline).assertIsSelected()
             compose.onNode(overdue).assertDoesNotExist()
