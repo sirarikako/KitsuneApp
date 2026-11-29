@@ -40,24 +40,20 @@ fun SettingsPage(githubPaused: Boolean, navigate: (String) -> Unit) {
         Header("设置")
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Section("分类管理")
+            Section("功能设置")
             Paper(padding = 0) {
                 Column(Modifier.padding(horizontal = 16.dp)) {
-                    Setting("用餐方式", designIcon(R.drawable.ks_utensils)) { navigate("methods") }
+                    Setting("用餐设置", designIcon(R.drawable.ks_utensils)) { navigate("mealSettings") }
                     HorizontalDivider()
-                    Setting("制作分类", designIcon(R.drawable.ks_cooking_pot)) { navigate("categories/PREPARATION") }
+                    Setting("记账设置", designIcon(R.drawable.ks_wallet)) { navigate("ledgerSettings") }
                     HorizontalDivider()
-                    Setting("通用收支分类", designIcon(R.drawable.ks_tags)) { navigate("categorySettings") }
-                    HorizontalDivider()
-                    Setting("钱包专属分类", designIcon(R.drawable.ks_wallet)) { navigate("walletCategories") }
+                    Setting("记事设置", designIcon(R.drawable.ks_notebook_pen)) { navigate("noteSettings") }
                 }
             }
             Section("个性化")
             Paper(padding = 0) {
                 Column(Modifier.padding(horizontal = 16.dp)) {
                     Setting("外观与调色板", designIcon(R.drawable.ks_palette)) { navigate("appearance") }
-                    HorizontalDivider()
-                    Setting("记事设置", designIcon(R.drawable.ks_notebook_pen)) { navigate("noteSettings") }
                 }
             }
             Section("数据与备份")
@@ -71,6 +67,36 @@ fun SettingsPage(githubPaused: Boolean, navigate: (String) -> Unit) {
                     HorizontalDivider()
                     Setting("CSV 导入与导出", designIcon(R.drawable.ks_files)) { navigate("csv") }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun MealSettingsPage(navigate: (String) -> Unit, back: () -> Unit) {
+    FeatureSettingsPage("用餐设置", back) {
+        Setting("用餐方式", designIcon(R.drawable.ks_utensils)) { navigate("methods") }
+        HorizontalDivider()
+        Setting("制作分类", designIcon(R.drawable.ks_cooking_pot)) { navigate("categories/PREPARATION") }
+    }
+}
+
+@Composable
+internal fun LedgerSettingsPage(navigate: (String) -> Unit, back: () -> Unit) {
+    FeatureSettingsPage("记账设置", back) {
+        Setting("通用收支分类", designIcon(R.drawable.ks_tags)) { navigate("categorySettings") }
+        HorizontalDivider()
+        Setting("钱包专属分类", designIcon(R.drawable.ks_wallet)) { navigate("walletCategories") }
+    }
+}
+
+@Composable
+private fun FeatureSettingsPage(title: String, back: () -> Unit, rows: @Composable ColumnScope.() -> Unit) {
+    Column {
+        Header(title, back = back)
+        Form {
+            Paper(padding = 0) {
+                Column(Modifier.padding(horizontal = 16.dp), content = rows)
             }
         }
     }

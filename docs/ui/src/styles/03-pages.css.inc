@@ -174,7 +174,12 @@
   #kitsune-preview .ks-note-form-value input{background:transparent;border:0;min-height:40px;max-width:100%}
   #kitsune-preview .ks-note-form-value .ks-note-no-deadline{width:24px}
   #kitsune-preview .ks-note-no-deadline::-webkit-datetime-edit{display:none}
-  #kitsune-preview .ks-note-form-row .ks-selection-option{width:100%;padding-inline:0}
+  #kitsune-preview .ks-note-form-row input[type=checkbox]{accent-color:var(--ks-accent);margin:0}
+  #kitsune-preview .ks-setting-toggle{min-height:46px}
+  #kitsune-preview .ks-setting-toggle input{appearance:none;display:flex;flex:none;align-items:center;width:42px;height:24px;margin:0;border:1px solid var(--ks-dim);border-radius:999px;background:var(--ks-soft);padding:3px;cursor:pointer}
+  #kitsune-preview .ks-setting-toggle input::before{content:"";width:16px;height:16px;border-radius:50%;background:var(--ks-dim)}
+  #kitsune-preview .ks-setting-toggle input:checked{justify-content:flex-end;background:var(--ks-accent);border-color:var(--ks-accent)}
+  #kitsune-preview .ks-setting-toggle input:checked::before{background:var(--ks-action-text)}
   #kitsune-preview .ks-note-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   #kitsune-preview .ks-note-dates .ks-control{min-width:0}
   #kitsune-preview [data-note-filter] .ks-selection-footer .ks-choices>*{flex:1}

@@ -101,6 +101,10 @@ class NoteFilterTest {
         val overdue = NoteFilter(due = NoteDue.OVERDUE)
         assertEquals(NoteFilter(), overdue.forRange(NoteRange.DONE, false, false))
         assertEquals(NoteFilter(), overdue.forRange(NoteRange.MEMOS, false, false))
+        val pinned = overdue.copy(query = "书", pinned = true)
+        assertEquals(pinned.copy(due = NoteDue.ANY), pinned.forRange(NoteRange.DONE, true, false))
+        assertEquals(pinned, pinned.forRange(NoteRange.ALL, true, false))
+        assertEquals(pinned.copy(due = NoteDue.CUSTOM), pinned.copy(due = NoteDue.CUSTOM).withCompatibleDeadline(NoteRange.MEMOS))
     }
 
     @Test

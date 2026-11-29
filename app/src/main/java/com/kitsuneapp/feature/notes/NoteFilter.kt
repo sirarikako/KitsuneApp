@@ -33,11 +33,14 @@ internal data class NoteFilter(
         statuses = statuses?.takeIf { selected -> selected.isEmpty() || selected.any { it in options } },
     )
 
+    fun withCompatibleDeadline(range: NoteRange): NoteFilter =
+        if (due == NoteDue.OVERDUE && !range.allowsOverdue) copy(due = NoteDue.ANY, dueFrom = "", dueTo = "") else this
+
     fun forRange(range: NoteRange, showCompleted: Boolean, fromHome: Boolean): NoteFilter {
         val compatible = withCompatibleStatuses(noteStatusesInRange(range, showCompleted))
-        return if (fromHome || (due == NoteDue.OVERDUE && range in listOf(NoteRange.MEMOS, NoteRange.DONE))) {
+        return if (fromHome) {
             compatible.copy(due = NoteDue.ANY, dueFrom = "", dueTo = "")
-        } else compatible
+        } else compatible.withCompatibleDeadline(range)
     }
 
     fun matches(note: NoteRecord, today: LocalDate): Boolean {
@@ -72,6 +75,9 @@ private fun String.within(from: String, to: String): Boolean =
     (from.isEmpty() || this >= from) && (to.isEmpty() || this <= to)
 
 internal fun NoteRecord.inRange(range: NoteRange, showCompleted: Boolean) = status.inRange(range, showCompleted)
+
+internal val NoteRange.allowsOverdue: Boolean
+    get() = this == NoteRange.ALL || this == NoteRange.PENDING
 
 internal fun noteStatusesInRange(range: NoteRange, showCompleted: Boolean): Set<NoteStatus> =
     NoteStatus.entries.filterTo(linkedSetOf()) { it.inRange(range, showCompleted) }

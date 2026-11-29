@@ -22,9 +22,14 @@
     const notePending=n=>n.status!=='NOTE'&&n.status!=='DONE';
     const noteInRange=(status,range)=>({ALL:notePreferences.completed||status!=='DONE',PENDING:notePending({status}),MEMOS:status==='NOTE',DONE:status==='DONE'})[range];
     const compatibleNoteStatuses=()=>noteStatuses.filter(([status])=>noteInRange(status,noteList.range??notePreferences.range));
-    function normalizeNoteStatusFilter(){
-      const selected=noteList.filter.status;
-      if(selected?.length&&!selected.some(status=>noteInRange(status,noteList.range??notePreferences.range)))noteList.filter.status=null;
+    const noteAllowsOverdue=range=>range==='ALL'||range==='PENDING';
+    function normalizeNoteFilter(rangeChanged=false){
+      const {filter}=noteList,range=noteList.range??notePreferences.range;
+      if(filter.status?.length&&!filter.status.some(status=>noteInRange(status,range)))filter.status=null;
+      if((rangeChanged&&noteList.homeDeadline)||(filter.due==='OVERDUE'&&!noteAllowsOverdue(range))){
+        Object.assign(filter,{due:'ANY',dueFrom:'',dueTo:''});
+        noteList.homeDeadline=false;
+      }
     }
     const noteOverdue=n=>notePending(n)&&!!n.due&&n.due<demoToday;
     const noteSoon=n=>n.due>=demoToday&&n.due<='2026-11-23';
@@ -121,7 +126,7 @@
             <input aria-label="记入时间" type="time" name="time" value="${n.recorded.slice(11)}" required>
           </span></div>
           ${choice('author','记入者',noteOption('author',n.author)?.name||'请选择')}
-          <div class="ks-note-form-row">${noteCheck('pinned','置顶',n.pinned)}</div>
+          <label class="ks-note-form-row"><span>置顶</span><input type="checkbox" name="pinned" ${n.pinned?'checked':''}></label>
         </section>
         </div>${formFooter(saveButton('保存'))}</form>`;
     }
@@ -145,7 +150,7 @@
       const group=(key,label,items)=>`<div class="ks-selection-group-heading"><span>${label}</span><button type="button" data-note-group="${key}" data-note-all="true" class="ks-text-btn">全选</button><button type="button" data-note-group="${key}" class="ks-text-btn">全不选</button></div>
         ${items.map(([id,name,detail])=>selectionCheck(name,`name="${key}" value="${id}"`,!f[key]||f[key].includes(id),detail)).join('')}`;
       const body=`<div class="ks-form"><strong>记入日期范围</strong>${dates('from','to','记入')}<strong>期限</strong><div class="ks-choices">
-        ${noteDeadlines.map(([key,label])=>`<button type="button" class="ks-choice" data-note-deadline="${key}" aria-pressed="${f.due===key}">${label}</button>`).join('')}</div>
+        ${noteDeadlines.filter(([key])=>key!=='OVERDUE'||noteAllowsOverdue(noteList.range??notePreferences.range)).map(([key,label])=>`<button type="button" class="ks-choice" data-note-deadline="${key}" aria-pressed="${f.due===key}">${label}</button>`).join('')}</div>
         ${f.due==='CUSTOM'?dates('dueFrom','dueTo','期限'):''}</div>
         ${group('status','状态',compatibleNoteStatuses())}${group('category','分类',[['','未分类'],...noteCategories.map(o=>[o.id,o.name,o.archived?'已停用':''])])}
         ${group('author','记入者',noteAuthors.map(o=>[o.id,o.name,o.archived?'已停用':'']))}${noteCheck('pinned','仅置顶',f.pinned)}`;
@@ -157,20 +162,20 @@
         ${selectionControl('note-default-author','默认记入者',noteOption('author',notePreferences.author)?.name)}
         ${selectionControl('note-default-range','默认显示范围',noteName(noteRanges,notePreferences.range))}
         ${selectionControl('note-default-sort','默认排序',noteName(noteSorts,notePreferences.sort))}
-        <div class="ks-money-card" data-note-preferences>${noteCheck('completed','在「全部」显示已完成',notePreferences.completed)}
-        ${noteCheck('overview','首页显示记事概览',notePreferences.overview)}</div></div>`;
+        <div class="ks-settings" data-note-preferences>${settingToggle('completed','在「全部」显示已完成',notePreferences.completed)}
+        ${settingToggle('overview','首页显示记事概览',notePreferences.overview)}</div></div>`;
     }
     const noteDomainLabel=()=>noteList.domain==='author'?'记入者':'记事分类';
     function pageNoteVocabulary(){
       const list=[...noteOptions(noteList.domain)].sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id));
-      return `<div class="ks-form">${list.length?`<div class="ks-settings">${list.map(o=>`<button type="button" data-note-option="${o.id}" class="ks-setting ks-setting-link"><span>${escapeText(o.name)}${o.archived?' · 已停用':''}</span>${icon('chevron-right')}</button>`).join('')}</div>`:`<p class="ks-home-empty">暂无${noteDomainLabel()}</p>`}
+      return `<div class="ks-form">${list.length?`<div class="ks-settings">${list.map(o=>`<button type="button" data-note-option="${o.id}" class="ks-setting ks-setting-link"><span>${escapeText(o.name)}${o.archived?'<small class="ks-note">已停用</small>':''}</span>${icon('chevron-right')}</button>`).join('')}</div>`:`<p class="ks-home-empty">暂无${noteDomainLabel()}</p>`}
         ${noteAction('new-option','新增'+noteDomainLabel(),'plus','ks-primary ks-full')}</div>`;
     }
     function pageNoteOption(){
       const o=noteList.option;
-      return `<form class="ks-form" data-note-option-form><label><span class="ks-label">名称</span><input name="name" class="ks-control" required value="${escapeText(o.name)}"></label>
-        <label><span class="ks-label">排序</span><input type="number" min="0" max="2147483647" name="order" class="ks-control" value="${o.order??''}"></label>
-        ${o.id?noteCheck('archived','停用',o.archived):''}${formFooter(saveButton('保存'))}</form>`;
+      return `<form class="ks-form" data-note-option-form><label><span class="ks-label">名称</span><input name="name" class="ks-control" required placeholder="输入名称" value="${escapeText(o.name)}"></label>
+        <label><span class="ks-label">排序（数字越小越靠前）</span><input type="number" min="0" max="2147483647" name="order" class="ks-control" value="${o.order}" placeholder="留空使用原有顺序或追加到末尾"></label>
+        ${settingToggle('archived','停用',o.archived)}${o.id?'<small class="ks-note">已有记事会保留此引用</small>':''}${formFooter(saveButton('保存'))}</form>`;
     }
     function captureNote(){
       const form=phone.querySelector('[data-note-form]');
@@ -199,12 +204,17 @@
       noteList.baseline=JSON.stringify(noteList.editing);
       state.page='note-form';
     }
+    const nextNoteOrder=options=>Math.min(2147483647,Math.max(-1,...options.map(i=>i.order))+1);
     function chooseNote(kind,value){
       const keys={'note-author':'author','note-category':'category','note-status':'status'};
       if(keys[kind])noteList.editing[keys[kind]]=value;
       else if(kind==='note-sort')noteList.sort=value;
       else if(kind==='note-default-author')notePreferences.author=value;
-      else if(kind==='note-default-range'){notePreferences.range=value;noteList.range=null;normalizeNoteStatusFilter();}
+      else if(kind==='note-default-range'&&value!==notePreferences.range){
+        const previous=noteList.range??notePreferences.range;
+        notePreferences.range=value;noteList.range=null;
+        normalizeNoteFilter(previous!==value);
+      }
       else if(kind==='note-default-sort'){notePreferences.sort=value;noteList.sort=null;}
     }
     function noteBack(){
@@ -233,17 +243,14 @@
       if(range){
         if(range===(noteList.range??notePreferences.range))return true;
         noteList.range=range;
-        const f=noteList.filter;
-        normalizeNoteStatusFilter();
-        if(noteList.homeDeadline||(f.due==='OVERDUE'&&['MEMOS','DONE'].includes(range)))Object.assign(f,{due:'ANY',dueFrom:'',dueTo:''});
-        noteList.homeDeadline=false;
+        normalizeNoteFilter(true);
       }
       else if(id){noteList.id=id;noteList.returnPage=state.page;state.page='note-detail';}
       else if(due){if(due!==noteList.draft.due)Object.assign(noteList.draft,{due,dueFrom:'',dueTo:''});}
       else if(group)noteList.draft[group]=all?null:[];
       else if(option!==undefined||action==='new-option'){
         const original=noteOption(noteList.domain,option);
-        noteList.option=original?{...original,order:String(original.order)}:{id:'',name:'',order:'',archived:false};
+        noteList.option=original?{...original,order:String(original.order)}:{id:'',name:'',order:String(nextNoteOrder(noteOptions(noteList.domain))),archived:false};
         noteList.baseline=JSON.stringify(noteList.option);
         state.page='note-option';
       }else if(action){
@@ -290,7 +297,7 @@
         const f=noteList.draft;
         if((f.from&&f.to&&f.from>f.to)||(f.dueFrom&&f.dueTo&&f.dueFrom>f.dueTo))return error('开始日期不能晚于结束日期');
         if(['due','dueFrom','dueTo'].some(key=>f[key]!==noteList.filter[key]))noteList.homeDeadline=false;
-        noteList.filter=f;noteList.draft=null;
+        noteList.filter=f;normalizeNoteFilter();noteList.draft=null;
       }else if(form.matches('[data-note-option-form]')){
         const o=noteList.option,options=noteOptions(noteList.domain);
         const name=o.name.trim();
@@ -299,7 +306,7 @@
         if(options.some(item=>item.id!==o.id&&item.name.normalize('NFC').toLowerCase()===name.normalize('NFC').toLowerCase()))return error('已有同名项目');
         if(o.archived&&noteList.domain==='author'&&!options.some(item=>item.id!==o.id&&!item.archived))return error('至少保留一个可用记入者');
         const original=noteOption(noteList.domain,o.id);
-        const item={id:o.id||demoNoteId(),name,order:o.order!==''?Number(o.order):original?.order??Math.min(2147483647,Math.max(-1,...options.map(i=>i.order))+1),archived:o.archived};
+        const item={id:o.id||demoNoteId(),name,order:o.order!==''?Number(o.order):original?.order??nextNoteOrder(options),archived:o.archived};
         if(original)Object.assign(original,item);else options.push(item);
         if(o.archived&&noteList.domain==='author'&&o.id===notePreferences.author)notePreferences.author=[...options].sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id)).find(a=>!a.archived).id;
         leaveNotePage();

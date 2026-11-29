@@ -117,7 +117,7 @@ internal fun NotesPage(
         val statuses = remember(range, preferences.showCompletedInAll) {
             noteStatusesInRange(range, preferences.showCompletedInAll)
         }
-        NotesFilterSheet(records, filter, statuses, { showFilter = false }) {
+        NotesFilterSheet(records, filter, range, statuses, { showFilter = false }) {
             changeFilter(it)
             showFilter = false
         }
@@ -185,14 +185,17 @@ internal fun NoteDeadline(note: NoteRecord, today: LocalDate) {
 
 @Composable
 private fun NotesFilterSheet(
-    records: Records, initial: NoteFilter, statusOptions: Set<NoteStatus>, dismiss: () -> Unit, apply: (NoteFilter) -> Unit,
+    records: Records, initial: NoteFilter, range: NoteRange, statusOptions: Set<NoteStatus>,
+    dismiss: () -> Unit, apply: (NoteFilter) -> Unit,
 ) {
     var draft by rememberSaveable { mutableStateOf(initial) }
     var error by rememberSaveable { mutableStateOf(false) }
     val categoryOptions = remember(records.noteCategories) { records.noteCategories.map { it.id }.toSet() + UNCATEGORIZED_NOTE }
     val authorOptions = remember(records.noteAuthors) { records.noteAuthors.map { it.id }.toSet() }
     val selectedStatuses = draft.withCompatibleStatuses(statusOptions).statuses?.intersect(statusOptions)
-    LaunchedEffect(records.noteCategories, records.noteAuthors) { draft = draft.validIn(records) }
+    LaunchedEffect(records.noteCategories, records.noteAuthors, range) {
+        draft = draft.validIn(records).withCompatibleDeadline(range)
+    }
     SelectionSheet("筛选记事", dismiss, footer = {
         if (error) Text("开始日期不能晚于结束日期", color = MaterialTheme.colorScheme.error)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -200,7 +203,10 @@ private fun NotesFilterSheet(
             Primary("应用筛选", {
                 error = reversed(draft.recordedFrom, draft.recordedTo) ||
                     (draft.due == NoteDue.CUSTOM && reversed(draft.dueFrom, draft.dueTo))
-                if (!error) apply(draft.copy(statuses = selectedStatuses?.takeUnless { it == statusOptions }).validIn(records))
+                if (!error) apply(
+                    draft.copy(statuses = selectedStatuses?.takeUnless { it == statusOptions })
+                        .validIn(records).withCompatibleDeadline(range),
+                )
             }, Modifier.weight(1f))
         }
     }) {
@@ -212,7 +218,7 @@ private fun NotesFilterSheet(
                     { draft = draft.copy(recordedTo = it); error = false })
             }
         }
-        item { NoteDueFilters(draft) { draft = it; error = false } }
+        item { NoteDueFilters(draft.withCompatibleDeadline(range), range.allowsOverdue) { draft = it; error = false } }
         item {
             NoteFilterGroup("状态", selectedStatuses?.size ?: statusOptions.size, statusOptions.size,
                 { draft = draft.copy(statuses = null) }, { draft = draft.copy(statuses = emptySet()) })
@@ -258,12 +264,12 @@ private fun NoteFilterGroup(title: String, selected: Int, total: Int, all: () ->
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun NoteDueFilters(draft: NoteFilter, update: (NoteFilter) -> Unit) {
+private fun NoteDueFilters(draft: NoteFilter, allowsOverdue: Boolean, update: (NoteFilter) -> Unit) {
     Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         HorizontalDivider()
         SelectionGroupTitle("期限")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            NoteDue.entries.forEach { due ->
+            NoteDue.entries.filter { it != NoteDue.OVERDUE || allowsOverdue }.forEach { due ->
                 Choice(due.label, {
                     if (due != draft.due) update(draft.copy(due = due, dueFrom = "", dueTo = ""))
                 }, selected = draft.due == due)

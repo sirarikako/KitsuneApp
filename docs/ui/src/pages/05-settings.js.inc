@@ -111,21 +111,40 @@
         </div>
       </section></div>`;
     }
+    const settingLink=(glyph,label,attrs,detail='')=>`<button type="button" class="ks-setting ks-setting-link cursor-interaction" ${attrs}>${icon(glyph)}<span>${label}</span>${detail}${icon('chevron-right')}</button>`;
+    const settingToggle=(name,label,checked)=>`<label class="ks-setting ks-setting-toggle"><span>${label}</span><input type="checkbox" role="switch" name="${name}" ${checked?'checked':''}></label>`;
     function pageSettings(){
-      const item=(glyph,label,attrs='',detail='')=>`<${attrs?'button type="button"':'div'} class="ks-setting ${attrs?'ks-setting-link cursor-interaction':''}" ${attrs}>${icon(glyph)}<span>${label}</span>${detail}${icon('chevron-right')}</${attrs?'button':'div'}>`;
-      return `${section('分类管理')}<div class="ks-settings">
-        ${item('utensils','用餐方式')}
-        ${item('cooking-pot','制作分类')}
-        ${item('tags','通用收支分类','data-action="manage-categories" data-category-wallet="GLOBAL"')}
-        ${item('wallet','钱包专属分类','data-action="manage-categories" data-category-wallet="daily"')}
+      return `${section('功能设置')}<div class="ks-settings">
+        ${settingLink('utensils','用餐设置','data-page="meal-settings"')}
+        ${settingLink('wallet','记账设置','data-page="ledger-settings"')}
+        ${settingLink('notebook-pen','记事设置','data-note-action="settings"')}
       </div>
-      ${section('个性化')}<div class="ks-settings">${item('palette','外观与调色板','data-action="open-appearance"')}${item('notebook-pen','记事设置','data-note-action="settings"')}</div>
+      ${section('个性化')}<div class="ks-settings">${settingLink('palette','外观与调色板','data-action="open-appearance"')}</div>
       ${section('数据与备份')}<div class="ks-settings">
-        ${item('hard-drive','本地备份与恢复','data-action="open-local-backup"')}
-        ${item('cloud','GitHub 备份','data-github-action="open"',githubPause()
+        ${settingLink('hard-drive','本地备份与恢复','data-action="open-local-backup"')}
+        ${settingLink('cloud','GitHub 备份','data-github-action="open"',githubPause()
           ? '<small class="ks-backup-warning"><span aria-hidden="true">⚠</span> 自动备份已暂停</small>' : '')}
-        ${item('files','CSV 导入与导出','data-action="open-csv-transfer"')}
+        ${settingLink('files','CSV 导入与导出','data-action="open-csv-transfer"')}
       </div>`;
+    }
+    function pageMealSettings(){
+      return `<div class="ks-settings">
+        ${settingLink('utensils','用餐方式','data-page="meal-methods"')}
+        ${settingLink('cooking-pot','制作分类','data-page="meal-preparations"')}
+      </div>`;
+    }
+    function pageLedgerSettings(){
+      return `<div class="ks-settings">
+        ${settingLink('tags','通用收支分类','data-action="manage-categories" data-category-wallet="GLOBAL"')}
+        ${settingLink('wallet','钱包专属分类','data-action="manage-categories" data-category-wallet="daily"')}
+      </div>`;
+    }
+    function pageMealVocabulary(){
+      const method=state.page==='meal-methods',kind=method?'method':'preparation';
+      const active=method?mealMethods:mealPreparations,archived=method?archivedMealMethods:archivedMealPreparations;
+      const row=(name,inactive)=>`<div class="ks-setting"><span>${escapeText(name)}</span>${inactive?'<small class="ks-note">已停用</small>':''}</div>`;
+      return `<div class="ks-form"><div class="ks-settings">${active.map(name=>row(name,false)).join('')}${archived.map(name=>row(name,true)).join('')}</div>
+        <button type="button" class="ks-primary ks-full" data-add-meal-option="${kind}">${icon('plus')}新增${mealOptionLabels[kind]}</button></div>`;
     }
     function pageAppearance(){
       const draft=state.appearanceDraft;

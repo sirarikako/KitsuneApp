@@ -326,7 +326,7 @@
         });
         return;
       }
-      if(b.dataset.action==='back'){if(state.page==='meal-form')state.date=state.mealBrowseDate;state.page=state.page==='entry'?state.entryReturn:state.page==='category-detail'?state.categoryDetailReturn:state.page==='category-owned'?'category-manager':state.page==='category-manager'?state.categoryReturn:['appearance','github','local-backup','csv-transfer'].includes(state.page)?'settings':state.page==='meal-form'?state.mealReturn:'ledger';render();return;}
+      if(b.dataset.action==='back'){if(state.page==='meal-form')state.date=state.mealBrowseDate;state.page=state.page==='entry'?state.entryReturn:state.page==='category-detail'?state.categoryDetailReturn:state.page==='category-owned'?'category-manager':state.page==='category-manager'?state.categoryReturn:['meal-methods','meal-preparations'].includes(state.page)?'meal-settings':['meal-settings','ledger-settings','appearance','github','local-backup','csv-transfer'].includes(state.page)?'settings':state.page==='meal-form'?state.mealReturn:'ledger';render();return;}
       if(b.dataset.addMealOption){state.addingMealOption=b.dataset.addMealOption;render();return;}
       if(b.dataset.action==='cancel-meal-option'){closeMealOption();return;}
     });
@@ -435,7 +435,7 @@
       if(e.matches('[data-note-toggle]')){toggleNoteDone(notesDemo.find(n=>n.id===e.dataset.noteToggle));render();return;}
       if(e.matches('[data-note-preferences] input')){
         notePreferences[e.name]=e.checked;
-        if(e.name==='completed')normalizeNoteStatusFilter();
+        if(e.name==='completed')normalizeNoteFilter();
         return;
       }
       if(e.matches('[data-filter-group] input[type=checkbox]')){

@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -144,7 +145,15 @@ internal fun NoteForm(records: Records, id: String?, now: LocalDateTime, model: 
                         picker = NoteFormPicker.AUTHOR
                     }
                     HorizontalDivider()
-                    MultiSelectionRow("置顶", draft.pinned, { draft = draft.copy(pinned = it) })
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .toggleable(draft.pinned, role = Role.Checkbox, onValueChange = { draft = draft.copy(pinned = it) }),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text("置顶", Modifier.weight(1f))
+                        Checkbox(draft.pinned, onCheckedChange = null)
+                    }
                 }
             }
         }
@@ -229,13 +238,16 @@ internal fun NoteSettings(records: Records, model: AppViewModel, open: (String) 
                 { range -> model.save { updateNotePreferences { it.copy(defaultRange = range) } } }, enabled = !busy)
             Select("默认排序", preferences.sort, NoteSort.entries, { it.label },
                 { sort -> model.save { updateNotePreferences { it.copy(sort = sort) } } }, enabled = !busy)
-            Paper {
-                MultiSelectionRow("在「全部」显示已完成", preferences.showCompletedInAll, {
-                    if (!busy) model.save { updateNotePreferences { it.copy(showCompletedInAll = !it.showCompletedInAll) } }
-                })
-                MultiSelectionRow("首页显示记事概览", preferences.showHomeOverview, {
-                    if (!busy) model.save { updateNotePreferences { it.copy(showHomeOverview = !it.showHomeOverview) } }
-                })
+            Paper(padding = 0) {
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    Toggle("在「全部」显示已完成", preferences.showCompletedInAll, enabled = !busy) { checked ->
+                        model.save { updateNotePreferences { it.copy(showCompletedInAll = checked) } }
+                    }
+                    HorizontalDivider()
+                    Toggle("首页显示记事概览", preferences.showHomeOverview, enabled = !busy) { checked ->
+                        model.save { updateNotePreferences { it.copy(showHomeOverview = checked) } }
+                    }
+                }
             }
             if (error != null) Text(error.orEmpty(), color = MaterialTheme.colorScheme.error)
         }
@@ -256,9 +268,7 @@ internal fun NoteVocabularyPage(records: Records, kind: NoteVocabulary, open: (S
     val options = remember(records.noteAuthors, records.noteCategories, kind) { kind.options(records) }
     val path = "noteOption/${kind.name}"
     Column {
-        Header(kind.label, back = back, action = {
-            SquareIcon(designIcon(R.drawable.ks_plus), "新增${kind.label}") { open("$path/-") }
-        })
+        Header(kind.label, back = back)
         Form {
             if (options.isEmpty()) EmptyState("暂无${kind.label}")
             else Paper(padding = 0) {
@@ -269,6 +279,7 @@ internal fun NoteVocabularyPage(records: Records, kind: NoteVocabulary, open: (S
                     }
                 }
             }
+            Primary("新增${kind.label}", { open("$path/-") }, Modifier.fillMaxWidth(), icon = designIcon(R.drawable.ks_plus))
         }
     }
 }
@@ -277,9 +288,10 @@ internal fun NoteVocabularyPage(records: Records, kind: NoteVocabulary, open: (S
 internal fun NoteVocabularyForm(
     records: Records, kind: NoteVocabulary, id: String?, model: AppViewModel, active: Boolean, back: () -> Unit,
 ) {
-    val original = remember(records.noteAuthors, records.noteCategories, kind, id) { kind.options(records).find { it.id == id } }
+    val options = remember(records.noteAuthors, records.noteCategories, kind) { kind.options(records) }
+    val original = options.find { it.id == id }
     val initialName = original?.name.orEmpty()
-    val initialOrder = original?.order?.toString().orEmpty()
+    val initialOrder = (original?.order ?: nextSortOrder(options.maxOfOrNull { it.order })).toString()
     val initialArchived = original?.archived ?: false
     var name by rememberSaveable { mutableStateOf(initialName) }
     var order by rememberSaveable { mutableStateOf(initialOrder) }
@@ -291,11 +303,11 @@ internal fun NoteVocabularyForm(
         Header((if (id == null) "新增" else "编辑") + kind.label, back = close)
         if (id != null && original == null) EmptyState("此项目已不存在")
         else Form {
-            Field("名称", name, { name = it })
-            Field("排序", order, { order = it }, keyboard = KeyboardOptions(keyboardType = KeyboardType.Number),
+            Field("名称", name, { name = it }, placeholder = "输入名称")
+            Field("排序（数字越小越靠前）", order, { order = it }, keyboard = KeyboardOptions(keyboardType = KeyboardType.Number),
                 placeholder = "留空使用原有顺序或追加到末尾")
-            if (id != null) MultiSelectionRow("停用", archived, { archived = !archived },
-                secondary = "已有记事会保留此引用")
+            Toggle("停用", archived, enabled = !busy) { archived = it }
+            if (id != null) Secondary("已有记事会保留此引用")
             SaveActions(busy, error, {
                 model.save(onSuccess = back) {
                     val sort = order.trim().takeIf(String::isNotEmpty)?.let {

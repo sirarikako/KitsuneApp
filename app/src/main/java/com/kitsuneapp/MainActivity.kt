@@ -124,8 +124,9 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
     var hasHomeNoteDeadline by rememberSaveable { mutableStateOf(false) }
     val noteRange = noteRangeOverride ?: records.notePreferences.defaultRange
     val showCompletedNotes = records.notePreferences.showCompletedInAll
-    val noteFilter = remember(storedNoteFilter, records.noteAuthors, records.noteCategories, noteRange, showCompletedNotes) {
-        storedNoteFilter.validIn(records).withCompatibleStatuses(noteStatusesInRange(noteRange, showCompletedNotes))
+    val clearHomeDeadline = hasHomeNoteDeadline && noteRange != NoteRange.PENDING
+    val noteFilter = remember(storedNoteFilter, records.noteAuthors, records.noteCategories, noteRange, showCompletedNotes, clearHomeDeadline) {
+        storedNoteFilter.validIn(records).forRange(noteRange, showCompletedNotes, fromHome = clearHomeDeadline)
     }
     // Conditions pointing at deleted methods or categories are dropped whenever the data changes.
     val filter = storedFilter?.validIn(records)?.takeUnless { it.isEmpty }
@@ -199,8 +200,9 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
         if (normalizedStats != storedStatsFilter) storedStatsFilter = normalizedStats
     }
 
-    LaunchedEffect(noteFilter) {
+    LaunchedEffect(noteFilter, clearHomeDeadline) {
         if (noteFilter != storedNoteFilter) storedNoteFilter = noteFilter
+        if (clearHomeDeadline) hasHomeNoteDeadline = false
     }
 
     val transition = updateTransition(stack, label = "页面过渡")
@@ -320,6 +322,8 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
                                     viewNote = { id -> openRecord("noteDetail/$id", id) })
                                 "noteDetail" -> NoteDetail(records, parts[1], now, model, ::open, goBack)
                                 "noteForm" -> NoteForm(records, parts[1].takeUnless { it == "-" }, now, model, active, goBack)
+                                "mealSettings" -> MealSettingsPage(::open, goBack)
+                                "ledgerSettings" -> LedgerSettingsPage(::open, goBack)
                                 "noteSettings" -> NoteSettings(records, model, ::open, goBack)
                                 "noteVocabulary" -> NoteVocabularyPage(records, NoteVocabulary.valueOf(parts[1]), ::open, goBack)
                                 "noteOption" -> NoteVocabularyForm(records, NoteVocabulary.valueOf(parts[1]),
