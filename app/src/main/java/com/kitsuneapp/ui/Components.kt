@@ -297,15 +297,16 @@ fun Field(label: String, value: String, set: (String) -> Unit, modifier: Modifie
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Tabs(options: List<String>, selected: Int, set: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(23.dp)) {
+    FlowRow(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEachIndexed { index, option ->
             val active = index == selected
-            Column(Modifier.width(IntrinsicSize.Max).heightIn(min = 44.dp)
+            Column(Modifier.width(IntrinsicSize.Max).heightIn(min = 44.dp).fillMaxRowHeight()
                 .selectable(active, role = Role.Tab, onClick = { set(index) }),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
-                Text(option, Modifier.padding(vertical = 10.dp),
+                Text(option, Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.fillMaxWidth().height(2.dp)

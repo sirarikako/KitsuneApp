@@ -2,9 +2,12 @@ package com.kitsuneapp.data
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.testing.MigrationTestHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.OutputStream
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.*
@@ -235,6 +238,88 @@ class SnapshotTest {
             store.restore(staged) { protection = true }
             assertTrue(protection)
             assertTrue(repository.read().notes.isEmpty())
+        }
+    }
+
+    @Test
+    fun fullLegacyJsonRestoresAndRoundTripsWithTheSystemAuthor() = runBlocking {
+        val legacy = File.createTempFile("legacy-capacity", ".json", context.cacheDir)
+        val current = File.createTempFile("current-capacity", ".json", context.cacheDir)
+        try {
+            val (prefix, suffix) = sample.split("\"importReceipts\": []", limit = 2)
+            // The fixture contains 11 entities and one preparation association.
+            val receiptCount = MAX_ARRAY_ELEMENTS - 12
+            legacy.bufferedWriter().use { writer ->
+                writer.append(prefix).append("\"importReceipts\": [")
+                repeat(receiptCount) { index ->
+                    if (index > 0) writer.append(',')
+                    val sha = index.toString(16).padStart(64, '0')
+                    writer.append("""{"kind":"MEALS","sha256":"$sha","importedAt":"2026-11-16T10:00:00.000Z"}""")
+                }
+                writer.append(']').append(suffix)
+            }
+            legacy.inputStream().use { input ->
+                store.stage(input).use { staged ->
+                    assertEquals(MAX_ARRAY_ELEMENTS + 1, staged.db.records().countElements())
+                    store.restore(staged) { fail("Fresh database should not require protection") }
+                }
+            }
+            repository.updateNotePreferences { it.copy(showHomeOverview = false) }
+            val state = repository.ownedState()
+            assertEquals(MAX_ARRAY_ELEMENTS + 1, state.arrayElements)
+            assertTrue(runCatching { repository.saveNoteAuthor(null, "额外记入者", null, false) }.isFailure)
+            assertEquals(state, repository.ownedState())
+            current.outputStream().use { store.export(BackupKind.MANUAL, it) }
+            current.inputStream().use { input ->
+                store.stage(input).use { staged ->
+                    assertEquals(3, staged.info.formatVersion)
+                    assertEquals(MAX_ARRAY_ELEMENTS + 1, staged.db.records().countElements())
+                    assertEquals(SELF_NOTE_AUTHOR_ID, staged.db.records().noteAuthors().single().id)
+                    assertEquals(false, staged.db.records().notePreferences()?.showHomeOverview)
+                }
+            }
+        } finally {
+            legacy.delete()
+            current.delete()
+        }
+    }
+
+    @Test
+    fun fullVersionFourDatabaseCanBeEditedAndExportedAfterMigration() = runBlocking {
+        val state = repository.ownedState()
+        val name = "capacity-migration-" + newId()
+        val migration = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), KitsuneDatabase::class.java)
+        try {
+            migration.createDatabase(name, 4).use { old ->
+                old.execSQL(
+                    "INSERT INTO DataState (`key`, installationId, datasetId, revision, generation, arrayElements) VALUES (0, ?, ?, 0, 0, ?)",
+                    arrayOf<Any>(state.installationId, state.datasetId, MAX_ARRAY_ELEMENTS),
+                )
+                old.execSQL(
+                    "INSERT INTO ThemePreferences (`key`, themeMode, colorSource, presetId, customSeedColor) VALUES (0, 'SYSTEM', 'PRESET', 'apricot', '#C47A4A')",
+                )
+                old.execSQL(
+                    """WITH RECURSIVE rows(n) AS (VALUES(1) UNION ALL SELECT n + 1 FROM rows WHERE n < $MAX_ARRAY_ELEMENTS)
+                        INSERT INTO ImportReceipt (kind, sha256, importedAt)
+                        SELECT 'MEALS', printf('%064x', n), '2026-11-16T10:00:00.000Z' FROM rows""",
+                )
+            }
+            val upgraded = Room.databaseBuilder(context, KitsuneDatabase::class.java, name).build()
+            try {
+                val migrated = Repository(upgraded, state.installationId)
+                migrated.initialize(false)
+                assertEquals(MAX_ARRAY_ELEMENTS + 1, migrated.ownedState().arrayElements)
+                migrated.updateNotePreferences { it.copy(defaultRange = NoteRange.DONE) }
+                assertEquals(NoteRange.DONE, migrated.dao.notePreferences()?.defaultRange)
+                assertEquals(1L, SnapshotStore(context, migrated).export(BackupKind.MANUAL, object : OutputStream() {
+                    override fun write(value: Int) = Unit
+                    override fun write(buffer: ByteArray, offset: Int, count: Int) = Unit
+                }).revision)
+            } finally {
+                upgraded.close()
+            }
+        } finally {
+            context.deleteDatabase(name)
         }
     }
 

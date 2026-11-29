@@ -18,7 +18,7 @@
           ${amount!==0n?statBar(name+'金额占比',Number(abs(amount))/Number(magnitude),income?'ks-bar-income':'ks-bar-expense'):''}
         </div>`).join('')}</div>`;
     }
-    const ledgerTabs=()=>`<div class="ks-segments" aria-label="记账视图">${['流水','钱包','统计'].map(tab=>`<button type="button" data-ledger-tab="${tab}" aria-pressed="${state.ledgerTab===tab}" class="cursor-interaction">${tab}</button>`).join('')}</div>`;
+    const ledgerTabs=()=>`<div class="ks-tabs" aria-label="记账视图">${['流水','钱包','统计'].map(tab=>`<button type="button" data-ledger-tab="${tab}" aria-pressed="${state.ledgerTab===tab}" class="cursor-interaction">${tab}</button>`).join('')}</div>`;
     function ledgerFilters(){
       if(state.ledgerTab==='钱包')return '';
       const empty=!selectedWallets().length&&wallets.length;

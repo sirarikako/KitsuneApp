@@ -3,7 +3,8 @@
       const previous=rendered,kind=modalKind(),key=localKey(),changingPage=previous&&previous.page!==state.page;
       if(previous?.page==='settings')settingsScrollTop=phone.querySelector('.ks-settings-screen .ks-main').scrollTop;
       const keepingForm=previous?.page===state.page&&['meal-form','entry','wallet-edit','note-form','note-option'].includes(state.page);
-      const formPosition=keepingForm?phone.querySelector('.ks-main').scrollTop:0;
+      const formScroller=state.page==='note-form'?'.ks-note-form-body':'.ks-main';
+      const formPosition=keepingForm?phone.querySelector(formScroller).scrollTop:0;
       const oldLedger=phone.querySelector('.ks-ledger-screen');
       const sameLedger=oldLedger&&state.page==='ledger'&&previous.local===key;
       const ledgerPosition=sameLedger?oldLedger.querySelector('.ks-main').scrollTop:0;
@@ -34,9 +35,9 @@
       const ledger=state.page==='ledger',fab=ledger&&state.ledgerTab==='流水';
       const settingsScreen=state.page==='settings'||state.page==='github'?`ks-${state.page}-screen`:'';
       const noteFilterAction=state.page==='notes'
-        ?`<button type="button" class="ks-icon-btn" aria-label="筛选记事" data-note-action="filter">${icon('list-filter')}</button>`:'';
+        ?`<button type="button" class="ks-icon-btn" aria-label="${noteList.search&&!noteList.filter.query?'收起搜索':'搜索记事'}" data-note-action="search">${icon('search')}</button><button type="button" class="ks-icon-btn" aria-label="筛选记事" data-note-action="filter">${icon('list-filter')}</button>`:'';
       const top=`<header class="ks-top ${form?'ks-subpage':''}">${header}${noteFilterAction}</header>`;
-      phone.innerHTML=`<div class="ks-status"><span>9:41</span><span class="ks-signal">${icon('signal')}${icon('wifi')}${icon('battery-full')}</span></div><div class="ks-page-motion ${settingsScreen} ${state.page==='notes'?'ks-notes-screen':''} ${ledger?'ks-ledger-screen':''} ${fab?'ks-ledger-with-fab':''}">${ledger?`<div class="ks-ledger-collapsible">${top}</div>${ledgerTabs()}${ledgerFilters()}`:top}<main class="ks-main">${pages[state.page]()}${state.notice?`<p class="ks-success" role="status">${escapeText(state.notice)}</p>`:''}</main>${fab?`<button type="button" class="ks-primary ks-ledger-fab" data-action="add-entry" aria-label="记一笔">${icon('plus')}<span>记一笔</span></button>`:''}</div>${form?'':`<nav class="ks-nav" aria-label="主导航">${navs.map(([id,name,ic])=>`<button type="button" data-page="${id}" class="cursor-interaction" ${state.page===id?'aria-current="page"':''}><span>${icon(ic)}</span>${name}</button>`).join('')}</nav>`}<div class="ks-home-indicator" aria-hidden="true"></div>`;
+      phone.innerHTML=`<div class="ks-status"><span>9:41</span><span class="ks-signal">${icon('signal')}${icon('wifi')}${icon('battery-full')}</span></div><div class="ks-page-motion ${settingsScreen} ${state.page==='notes'?'ks-notes-screen':state.page==='note-form'?'ks-note-form-screen':''} ${ledger?'ks-ledger-screen':''} ${fab?'ks-ledger-with-fab':''}">${ledger?`<div class="ks-ledger-collapsible">${top}</div>${ledgerTabs()}${ledgerFilters()}`:top}<main class="ks-main">${pages[state.page]()}${state.notice?`<p class="ks-success" role="status">${escapeText(state.notice)}</p>`:''}</main>${fab?`<button type="button" class="ks-primary ks-ledger-fab" data-action="add-entry" aria-label="记一笔">${icon('plus')}<span>记一笔</span></button>`:''}</div>${form?'':`<nav class="ks-nav" aria-label="主导航">${navs.map(([id,name,ic])=>`<button type="button" data-page="${id}" class="cursor-interaction" ${state.page===id?'aria-current="page"':''}><span>${icon(ic)}</span>${name}</button>`).join('')}</nav>`}<div class="ks-home-indicator" aria-hidden="true"></div>`;
       if(state.calcOpen){phone.insertAdjacentHTML('beforeend',calculatorSheet());phone.querySelector('.ks-top').inert=true;phone.querySelector('.ks-main').inert=true;updateCalculatorReadout();phone.querySelector('[data-calc-action=cancel]').focus({preventScroll:true});}
       if(state.deletePending){phone.insertAdjacentHTML('beforeend',deleteConfirmation());phone.querySelector('.ks-top').inert=true;phone.querySelector('.ks-main').inert=true;phone.querySelector('[data-delete-action=cancel]').focus({preventScroll:true});}
       if(noteList.confirmation){
@@ -87,7 +88,7 @@
         phone.querySelector('[data-entry-category] [name=categoryName]').focus({preventScroll:true});
       }
       if(state.page==='settings')phone.querySelector('.ks-settings-screen .ks-main').scrollTop=settingsScrollTop;
-      if(keepingForm)phone.querySelector('.ks-main').scrollTop=formPosition;
+      if(keepingForm)phone.querySelector(formScroller).scrollTop=formPosition;
       if(state.addingMealOption){
         phone.insertAdjacentHTML('beforeend',mealOptionDialog());
         for(const child of phone.children)if(!child.classList.contains('ks-modal-overlay'))child.inert=true;

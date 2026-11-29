@@ -77,9 +77,9 @@
   #kitsune-preview .ks-field-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ks-space-3)}
   #kitsune-preview .ks-error{font-size:12px;color:var(--ks-danger);min-height:0;margin:0}
   #kitsune-preview .ks-success{font-size:12px;color:var(--ks-good);margin:8px 0 0}
-  #kitsune-preview .ks-segments{display:flex;border-bottom:1px solid var(--ks-line);gap:23px;margin-bottom:20px}
-  #kitsune-preview .ks-segments button{border:0;border-bottom:2px solid transparent;background:transparent;padding:12px 0;color:var(--ks-dim);font-size:14px;min-height:44px}
-  #kitsune-preview .ks-segments button[aria-pressed=true]{color:var(--ks-ink);border-bottom-color:var(--ks-ink);font-weight:600}
+  #kitsune-preview .ks-tabs{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--ks-line);column-gap:8px}
+  #kitsune-preview .ks-tabs button{border:0;border-bottom:2px solid transparent;background:transparent;padding:10px 12px;color:var(--ks-dim);font-size:14px;min-height:44px;max-width:100%;overflow-wrap:anywhere}
+  #kitsune-preview .ks-tabs button:is([aria-pressed=true],[aria-selected=true]){color:var(--ks-ink);border-bottom-color:var(--ks-ink);font-weight:600}
   #kitsune-preview .ks-stats-panel{border:var(--ks-card-border);border-radius:var(--ks-radius);background:var(--ks-card-surface);padding:var(--ks-space-1) var(--ks-space-4)}
   #kitsune-preview .ks-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ks-space-2);margin:0 0 var(--ks-space-2)}
   #kitsune-preview .ks-summary>div{border:var(--ks-card-border);border-radius:var(--ks-radius);padding:var(--ks-space-3);background:var(--ks-card-surface)}
@@ -361,7 +361,7 @@
   #kitsune-preview .ks-ledger-screen{position:relative;min-height:0;overflow:hidden}
   #kitsune-preview .ks-ledger-screen .ks-main{min-height:0;overflow-y:auto;overflow-anchor:none;overscroll-behavior:contain;padding-top:12px}
   #kitsune-preview .ks-ledger-with-fab .ks-main{padding-bottom:84px}
-  #kitsune-preview .ks-ledger-screen .ks-segments{flex:none;margin:0 var(--ks-space-4);gap:clamp(8px,5vw,20px)}
+  #kitsune-preview .ks-ledger-screen .ks-tabs{flex:none;margin:0 var(--ks-space-4)}
   #kitsune-preview .ks-ledger-collapsible{flex:none;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
   #kitsune-preview .ks-ledger-collapsible>*{flex:none}
   #kitsune-preview .ks-ledger-filters{padding:8px var(--ks-space-4) 0;display:grid;gap:8px}
@@ -377,23 +377,40 @@
   #kitsune-preview .ks-ledger-fab span{display:block;overflow:hidden;white-space:nowrap;max-width:7em;padding-left:8px;transition:max-width 180ms ease,padding-left 180ms ease,opacity 140ms ease}
   #kitsune-preview .ks-ledger-fab.ks-fab-compact span{max-width:0;padding-left:0;opacity:0}
   @media(prefers-reduced-motion:reduce){#kitsune-preview .ks-ledger-fab span{transition:none}}
-  #kitsune-preview .ks-phone:has(>.ks-notes-screen){height:clamp(520px,92vh,776px);min-height:0}
+  #kitsune-preview .ks-phone:has(>:is(.ks-notes-screen,.ks-note-form-screen)){height:clamp(520px,92vh,776px);min-height:0}
   #kitsune-preview .ks-notes-screen{min-height:0}
   #kitsune-preview .ks-notes-screen .ks-main{display:flex;flex-direction:column;gap:8px;overflow:hidden;min-height:0}
   #kitsune-preview .ks-notes-screen .ks-top{display:flex;justify-content:space-between;align-items:center}
-  #kitsune-preview .ks-note-search{gap:8px}
-  #kitsune-preview .ks-note-search input{flex:1;min-width:0}
+  #kitsune-preview .ks-notes-screen .ks-top .ks-title{flex:1}
+  #kitsune-preview .ks-note-toolbar{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:0 12px}
+  #kitsune-preview .ks-note-toolbar button{min-height:44px}
   #kitsune-preview [data-note-results]{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
-  #kitsune-preview .ks-note-card{flex:none;align-items:flex-start}
-  #kitsune-preview .ks-note-card-body{flex:1;min-width:0;display:grid;gap:4px;text-align:left;background:transparent;color:inherit;border:0;padding:0}
+  #kitsune-preview .ks-note-card{flex:none;align-items:flex-start;padding:8px;min-height:0}
+  #kitsune-preview .ks-note-card-body{flex:1;min-width:0;display:grid;gap:3px;text-align:left;background:transparent;color:inherit;border:0;padding:0}
   #kitsune-preview .ks-note-card input[type=checkbox]{width:20px;height:20px;accent-color:var(--ks-accent)}
   #kitsune-preview .ks-note-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
   #kitsune-preview .ks-note-overdue{color:var(--ks-danger)}
   #kitsune-preview .ks-note-full{white-space:pre-wrap;overflow-wrap:anywhere}
   #kitsune-preview .ks-note-add{display:flex;justify-content:flex-end}
-  #kitsune-preview .ks-notes-screen .ks-tabs{display:flex}
-  #kitsune-preview .ks-notes-screen .ks-tabs button{flex:1;height:44px;background:transparent;border:0;border-bottom:1px solid var(--ks-line);color:var(--ks-dim)}
-  #kitsune-preview .ks-notes-screen .ks-tabs button[aria-pressed=true]{border-bottom:2px solid var(--ks-ink);color:var(--ks-ink);font-weight:600}
+  #kitsune-preview .ks-note-meta{display:flex;flex-wrap:wrap;column-gap:8px}
+  #kitsune-preview .ks-note-form-screen{min-height:0}
+  #kitsune-preview .ks-note-form-screen .ks-main,#kitsune-preview [data-note-form]{display:flex;flex-direction:column;min-height:0;flex:1}
+  #kitsune-preview .ks-note-form-screen .ks-main{padding-bottom:8px}
+  #kitsune-preview .ks-note-form-body{display:grid;align-content:start;gap:8px;min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 0}
+  #kitsune-preview .ks-note-form-screen .ks-form-footer{padding-top:8px}
+  #kitsune-preview .ks-note-form-screen .ks-error:empty{display:none}
+  #kitsune-preview .ks-note-form-card{display:grid;gap:8px;padding:12px}
+  #kitsune-preview .ks-note-properties{padding:0 12px}
+  #kitsune-preview .ks-note-form-row{width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:0 8px;padding:4px 0;background:transparent;border:0;text-align:start}
+  #kitsune-preview .ks-note-form-row+.ks-note-form-row{border-top:var(--ks-card-border)}
+  #kitsune-preview .ks-note-form-value{display:flex;align-items:center;justify-content:flex-end;gap:6px;text-align:end;color:var(--ks-dim);min-width:0}
+  #kitsune-preview .ks-note-form-value svg{flex:none}
+  #kitsune-preview .ks-note-recorded{flex-wrap:wrap}
+  #kitsune-preview .ks-note-recorded .ks-note-form-value{margin-inline-start:auto;flex-wrap:wrap}
+  #kitsune-preview .ks-note-form-value input{background:transparent;border:0;min-height:40px;max-width:100%}
+  #kitsune-preview .ks-note-form-value .ks-note-no-deadline{width:24px}
+  #kitsune-preview .ks-note-no-deadline::-webkit-datetime-edit{display:none}
+  #kitsune-preview .ks-note-form-row .ks-selection-option{width:100%;padding-inline:0}
   #kitsune-preview .ks-note-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   #kitsune-preview .ks-note-dates .ks-control{min-width:0}
   #kitsune-preview [data-note-filter] .ks-selection-footer .ks-choices>*{flex:1}
@@ -778,7 +795,7 @@
       </div>`;
     }
     function pageMeals(){
-      const tabs=`<div class="ks-segments" aria-label="用餐视图">${['记录','统计'].map(t=>`<button type="button" data-meal-tab="${t}" aria-pressed="${state.mealTab===t}" class="cursor-interaction">${t}</button>`).join('')}</div>`;
+      const tabs=`<div class="ks-tabs" aria-label="用餐视图">${['记录','统计'].map(t=>`<button type="button" data-meal-tab="${t}" aria-pressed="${state.mealTab===t}" class="cursor-interaction">${t}</button>`).join('')}</div>`;
       if(state.mealTab==='记录'){
         const chips=mealFilterChips(state.mealFilters),active=state.mealListMode&&chips.length>0;
         const filterButton=`<button type="button" class="ks-toolbar-action ${active?'ks-toolbar-active ':''}cursor-interaction" data-action="meal-filter" aria-pressed="${active}">${icon('list-filter')}筛选${active?` (${chips.length})`:''}</button>`;
@@ -830,7 +847,7 @@
           ${amount!==0n?statBar(name+'金额占比',Number(abs(amount))/Number(magnitude),income?'ks-bar-income':'ks-bar-expense'):''}
         </div>`).join('')}</div>`;
     }
-    const ledgerTabs=()=>`<div class="ks-segments" aria-label="记账视图">${['流水','钱包','统计'].map(tab=>`<button type="button" data-ledger-tab="${tab}" aria-pressed="${state.ledgerTab===tab}" class="cursor-interaction">${tab}</button>`).join('')}</div>`;
+    const ledgerTabs=()=>`<div class="ks-tabs" aria-label="记账视图">${['流水','钱包','统计'].map(tab=>`<button type="button" data-ledger-tab="${tab}" aria-pressed="${state.ledgerTab===tab}" class="cursor-interaction">${tab}</button>`).join('')}</div>`;
     function ledgerFilters(){
       if(state.ledgerTab==='钱包')return '';
       const empty=!selectedWallets().length&&wallets.length;
@@ -1684,8 +1701,9 @@
       {id:'n4',title:'归档会议纪要',content:'已归档到工作文件夹。',recorded:'2026-11-17T08:10',due:'2026-11-15',status:'DONE',pinned:false,author:'self',category:'work'},
     ];
     const blankNoteFilter=()=>({due:'ANY',from:'',to:'',dueFrom:'',dueTo:'',status:null,author:null,category:null,pinned:false,query:''});
-    const noteList={range:null,sort:null,filter:blankNoteFilter(),draft:null,editing:null,id:null,returnPage:'notes',domain:'author',option:null,confirmation:null};
+    const noteList={range:null,sort:null,search:false,homeDeadline:false,filter:blankNoteFilter(),draft:null,editing:null,id:null,returnPage:'notes',domain:'author',option:null,confirmation:null};
     const notePending=n=>n.status!=='NOTE'&&n.status!=='DONE';
+    const noteInRange=(status,range)=>({ALL:notePreferences.completed||status!=='DONE',PENDING:notePending({status}),MEMOS:status==='NOTE',DONE:status==='DONE'})[range];
     const noteOverdue=n=>notePending(n)&&!!n.due&&n.due<demoToday;
     const noteSoon=n=>n.due>=demoToday&&n.due<='2026-11-23';
     const noteTitle=n=>n.title||n.content.split(/\r?\n/).find(line=>line.trim())?.trim()||'';
@@ -1706,7 +1724,7 @@
       const {range,sort,filter:f}=noteList, selected=range??notePreferences.range, q=f.query.trim().toLowerCase();
       const within=(value,min,max)=>(!min||value>=min)&&(!max||value<=max);
       const due=n=>({ANY:true,NONE:!n.due,OVERDUE:noteOverdue(n),TODAY:n.due===demoToday,SOON:noteSoon(n),CUSTOM:!!n.due&&within(n.due,f.dueFrom,f.dueTo)})[f.due];
-      return notesDemo.filter(n=>({ALL:notePreferences.completed||n.status!=='DONE',PENDING:notePending(n),MEMOS:n.status==='NOTE',DONE:n.status==='DONE'})[selected]
+      return notesDemo.filter(n=>noteInRange(n.status,selected)
         &&[n.title,n.content].some(text=>text.toLowerCase().includes(q))&&within(n.recorded.slice(0,10),f.from,f.to)&&due(n)
         &&(!f.status||f.status.includes(n.status))&&(!f.author||f.author.includes(n.author))
         &&(!f.category||f.category.includes(n.category))&&(!f.pinned||n.pinned))
@@ -1729,9 +1747,9 @@
       const active=noteList.range??notePreferences.range;
       const filterActive=JSON.stringify(noteList.filter)!==JSON.stringify(blankNoteFilter());
       return `<div class="ks-tabs" aria-label="记事范围">${noteRanges.map(([value,label])=>`<button type="button" data-note-range="${value}" aria-pressed="${value===active}">${label}</button>`).join('')}</div>
-        <div class="ks-row ks-note-search"><input type="search" class="ks-control" data-note-search aria-label="搜索标题或内容" placeholder="搜索标题或内容" value="${escapeText(noteList.filter.query)}">
-          <button type="button" class="ks-icon-btn" aria-label="记事排序" data-select-open="note-sort">${icon('sliders-horizontal')}</button></div>
-        <div data-note-clear ${filterActive?'':'hidden'}>${noteAction('clear','清除筛选','x','ks-text-btn')}</div>
+        ${noteList.search||noteList.filter.query?`<input type="search" class="ks-control" data-note-search aria-label="搜索标题或内容" placeholder="搜索标题或内容" value="${escapeText(noteList.filter.query)}">`:''}
+        <div class="ks-note-toolbar"><div data-note-clear ${filterActive?'':'hidden'}>${noteAction('clear','清除筛选','x','ks-text-btn')}</div>
+          <button type="button" class="ks-text-btn" aria-label="记事排序 · ${noteName(noteSorts,noteList.sort??notePreferences.sort)}" data-select-open="note-sort">${icon('arrow-down-wide-narrow')}${noteName(noteSorts,noteList.sort??notePreferences.sort)}</button></div>
         <div class="ks-record-list" data-note-results>${noteResults()}</div>
         <div class="ks-note-add">${noteAction('new','新增记事','plus','ks-primary')}</div>`;
     }
@@ -1745,8 +1763,8 @@
           <strong class="ks-note-title">${escapeText(noteTitle(n))}</strong>
           ${noteSummary(n)?`<span class="ks-note ks-note-title">${escapeText(noteSummary(n))}</span>`:''}
           <span class="ks-choices">${noteChip(noteName(noteStatuses,n.status))}${noteChip(noteOption('category',n.category)?.name||'未分类')}${n.pinned?noteChip('置顶'):''}</span>
-          <small class="ks-note">${escapeText(noteOption('author',n.author)?.name||'')}</small>
-          <small class="ks-note ${noteOverdue(n)?'ks-note-overdue':''}">${noteDueText(n)}</small><small class="ks-note">${n.recorded.replace('T',' ')}</small>
+          <small class="ks-note ${noteOverdue(n)?'ks-note-overdue':''}">${noteDueText(n)}</small>
+          <span class="ks-note-meta"><small class="ks-note">${escapeText(noteOption('author',n.author)?.name||'')}</small><small class="ks-note">${n.recorded.replace('T',' ')}</small></span>
         </button>${icon('chevron-right')}</article>`).join('')||`<p class="ks-home-empty">${empty}</p>`;
     }
     function pageNoteDetail(){
@@ -1762,15 +1780,29 @@
     const noteCheck=(name,label,checked)=>`<label class="ks-selection-option"><span class="ks-selection-copy">${label}</span><input type="checkbox" name="${name}" ${checked?'checked':''}></label>`;
     function pageNoteForm(){
       const n=noteList.editing;
-      return `<form class="ks-form" data-note-form>
-        <label><span class="ks-label">标题（选填）</span><input class="ks-control" name="title" value="${escapeText(n.title)}"></label>
-        <label><span class="ks-label">内容（必填）</span><textarea class="ks-control" name="content" rows="4" required>${escapeText(n.content)}</textarea></label>
-        <div class="ks-note-dates"><label><span class="ks-label">记入日期</span><input class="ks-control" type="date" name="date" value="${n.recorded.slice(0,10)}" required></label>
-          <label><span class="ks-label">记入时间</span><input class="ks-control" type="time" name="time" value="${n.recorded.slice(11)}" required></label></div>
-        <label><span class="ks-label">期限</span><input class="ks-control" type="date" name="due" value="${n.due}"></label>
-        ${selectionControl('note-author','记入者',noteOption('author',n.author)?.name)}${selectionControl('note-category','分类',noteOption('category',n.category)?.name||'未分类')}
-        ${selectionControl('note-status','状态',noteName(noteStatuses,n.status))}${noteCheck('pinned','置顶',n.pinned)}
-        ${formFooter(saveButton('保存'))}</form>`;
+      const choice=(key,label,value)=>`<button type="button" class="ks-note-form-row" data-select-open="note-${key}">${label}<span class="ks-note-form-value">${escapeText(value)}${icon('chevron-down')}</span></button>`;
+      return `<form data-note-form><div class="ks-note-form-body">
+        <section class="ks-money-card ks-note-form-card">
+          <label><span class="ks-label">标题（选填）</span><input class="ks-control" name="title" value="${escapeText(n.title)}"></label>
+          <label><span class="ks-label">内容（必填）</span><textarea class="ks-control" name="content" rows="3" required>${escapeText(n.content)}</textarea></label>
+        </section>
+        <section class="ks-money-card ks-note-properties">
+          ${choice('category','分类',noteOption('category',n.category)?.name||'未分类')}
+          ${choice('status','状态',noteName(noteStatuses,n.status))}
+          <div class="ks-note-form-row"><label for="ks-note-due">期限</label><span class="ks-note-form-value">
+            ${n.due?'':'<span>无期限</span>'}<input id="ks-note-due" type="date" name="due" value="${n.due}" ${n.due?'':'class="ks-note-no-deadline"'}>
+            ${n.due?'<button type="button" class="ks-icon-btn" data-note-action="clear-due" aria-label="清空期限">'+icon('x')+'</button>':''}
+          </span></div>
+        </section>
+        <section class="ks-money-card ks-note-properties">
+          <div class="ks-note-form-row ks-note-recorded"><span>记入日期时间</span><span class="ks-note-form-value">
+            <input aria-label="记入日期" type="date" name="date" value="${n.recorded.slice(0,10)}" required>
+            <input aria-label="记入时间" type="time" name="time" value="${n.recorded.slice(11)}" required>
+          </span></div>
+          ${choice('author','记入者',noteOption('author',n.author)?.name||'请选择')}
+          <div class="ks-note-form-row">${noteCheck('pinned','置顶',n.pinned)}</div>
+        </section>
+        </div>${formFooter(saveButton('保存'))}</form>`;
     }
     function noteSelection(kind){
       const n=noteList.editing;
@@ -1877,7 +1909,14 @@
     function handleNoteClick(button){
       const {noteAction:action,noteRange:range,noteId:id,noteOption:option,noteDeadline:due,noteGroup:group,noteAll:all}=button.dataset;
       const current=notesDemo.find(n=>n.id===noteList.id);
-      if(range)noteList.range=range;
+      if(range){
+        if(range===(noteList.range??notePreferences.range))return true;
+        noteList.range=range;
+        const f=noteList.filter;
+        if(f.status&&!f.status.some(status=>noteInRange(status,range)))f.status=null;
+        if(noteList.homeDeadline||(f.due==='OVERDUE'&&['MEMOS','DONE'].includes(range)))Object.assign(f,{due:'ANY',dueFrom:'',dueTo:''});
+        noteList.homeDeadline=false;
+      }
       else if(id){noteList.id=id;noteList.returnPage=state.page;state.page='note-detail';}
       else if(due){if(due!==noteList.draft.due)Object.assign(noteList.draft,{due,dueFrom:'',dueTo:''});}
       else if(group)noteList.draft[group]=all?null:[];
@@ -1901,9 +1940,15 @@
           case 'authors':case 'categories':noteList.domain=action==='authors'?'author':'category';state.page='note-vocabulary';break;
           case 'filter':noteList.draft=structuredClone(noteList.filter);break;
           case 'reset-filter':noteList.draft=blankNoteFilter();break;
-          case 'clear':noteList.filter=blankNoteFilter();break;
+          case 'clear':noteList.filter=blankNoteFilter();noteList.homeDeadline=false;break;
+          case 'search':
+            noteList.search=!noteList.search||!!noteList.filter.query;
+            render();
+            phone.querySelector(noteList.search?'[data-note-search]':'[data-note-action=search]')?.focus({preventScroll:true});
+            return true;
+          case 'clear-due':noteList.editing.due='';break;
           case 'overdue':case 'soon':case 'pending':
-            noteList.range='PENDING';noteList.filter={...blankNoteFilter(),due:action==='pending'?'ANY':action.toUpperCase()};state.page='notes';break;
+            noteList.range='PENDING';noteList.homeDeadline=action!=='pending';noteList.filter={...blankNoteFilter(),due:action==='pending'?'ANY':action.toUpperCase()};state.page='notes';break;
         }
       }else return false;
       render();
@@ -1923,6 +1968,7 @@
       }else if(form.matches('[data-note-filter]')){
         const f=noteList.draft;
         if((f.from&&f.to&&f.from>f.to)||(f.dueFrom&&f.dueTo&&f.dueFrom>f.dueTo))return error('开始日期不能晚于结束日期');
+        if(['due','dueFrom','dueTo'].some(key=>f[key]!==noteList.filter[key]))noteList.homeDeadline=false;
         noteList.filter=f;noteList.draft=null;
       }else if(form.matches('[data-note-option-form]')){
         const o=noteList.option,options=noteOptions(noteList.domain);
@@ -2107,7 +2153,8 @@
       const previous=rendered,kind=modalKind(),key=localKey(),changingPage=previous&&previous.page!==state.page;
       if(previous?.page==='settings')settingsScrollTop=phone.querySelector('.ks-settings-screen .ks-main').scrollTop;
       const keepingForm=previous?.page===state.page&&['meal-form','entry','wallet-edit','note-form','note-option'].includes(state.page);
-      const formPosition=keepingForm?phone.querySelector('.ks-main').scrollTop:0;
+      const formScroller=state.page==='note-form'?'.ks-note-form-body':'.ks-main';
+      const formPosition=keepingForm?phone.querySelector(formScroller).scrollTop:0;
       const oldLedger=phone.querySelector('.ks-ledger-screen');
       const sameLedger=oldLedger&&state.page==='ledger'&&previous.local===key;
       const ledgerPosition=sameLedger?oldLedger.querySelector('.ks-main').scrollTop:0;
@@ -2138,9 +2185,9 @@
       const ledger=state.page==='ledger',fab=ledger&&state.ledgerTab==='流水';
       const settingsScreen=state.page==='settings'||state.page==='github'?`ks-${state.page}-screen`:'';
       const noteFilterAction=state.page==='notes'
-        ?`<button type="button" class="ks-icon-btn" aria-label="筛选记事" data-note-action="filter">${icon('list-filter')}</button>`:'';
+        ?`<button type="button" class="ks-icon-btn" aria-label="${noteList.search&&!noteList.filter.query?'收起搜索':'搜索记事'}" data-note-action="search">${icon('search')}</button><button type="button" class="ks-icon-btn" aria-label="筛选记事" data-note-action="filter">${icon('list-filter')}</button>`:'';
       const top=`<header class="ks-top ${form?'ks-subpage':''}">${header}${noteFilterAction}</header>`;
-      phone.innerHTML=`<div class="ks-status"><span>9:41</span><span class="ks-signal">${icon('signal')}${icon('wifi')}${icon('battery-full')}</span></div><div class="ks-page-motion ${settingsScreen} ${state.page==='notes'?'ks-notes-screen':''} ${ledger?'ks-ledger-screen':''} ${fab?'ks-ledger-with-fab':''}">${ledger?`<div class="ks-ledger-collapsible">${top}</div>${ledgerTabs()}${ledgerFilters()}`:top}<main class="ks-main">${pages[state.page]()}${state.notice?`<p class="ks-success" role="status">${escapeText(state.notice)}</p>`:''}</main>${fab?`<button type="button" class="ks-primary ks-ledger-fab" data-action="add-entry" aria-label="记一笔">${icon('plus')}<span>记一笔</span></button>`:''}</div>${form?'':`<nav class="ks-nav" aria-label="主导航">${navs.map(([id,name,ic])=>`<button type="button" data-page="${id}" class="cursor-interaction" ${state.page===id?'aria-current="page"':''}><span>${icon(ic)}</span>${name}</button>`).join('')}</nav>`}<div class="ks-home-indicator" aria-hidden="true"></div>`;
+      phone.innerHTML=`<div class="ks-status"><span>9:41</span><span class="ks-signal">${icon('signal')}${icon('wifi')}${icon('battery-full')}</span></div><div class="ks-page-motion ${settingsScreen} ${state.page==='notes'?'ks-notes-screen':state.page==='note-form'?'ks-note-form-screen':''} ${ledger?'ks-ledger-screen':''} ${fab?'ks-ledger-with-fab':''}">${ledger?`<div class="ks-ledger-collapsible">${top}</div>${ledgerTabs()}${ledgerFilters()}`:top}<main class="ks-main">${pages[state.page]()}${state.notice?`<p class="ks-success" role="status">${escapeText(state.notice)}</p>`:''}</main>${fab?`<button type="button" class="ks-primary ks-ledger-fab" data-action="add-entry" aria-label="记一笔">${icon('plus')}<span>记一笔</span></button>`:''}</div>${form?'':`<nav class="ks-nav" aria-label="主导航">${navs.map(([id,name,ic])=>`<button type="button" data-page="${id}" class="cursor-interaction" ${state.page===id?'aria-current="page"':''}><span>${icon(ic)}</span>${name}</button>`).join('')}</nav>`}<div class="ks-home-indicator" aria-hidden="true"></div>`;
       if(state.calcOpen){phone.insertAdjacentHTML('beforeend',calculatorSheet());phone.querySelector('.ks-top').inert=true;phone.querySelector('.ks-main').inert=true;updateCalculatorReadout();phone.querySelector('[data-calc-action=cancel]').focus({preventScroll:true});}
       if(state.deletePending){phone.insertAdjacentHTML('beforeend',deleteConfirmation());phone.querySelector('.ks-top').inert=true;phone.querySelector('.ks-main').inert=true;phone.querySelector('[data-delete-action=cancel]').focus({preventScroll:true});}
       if(noteList.confirmation){
@@ -2191,7 +2238,7 @@
         phone.querySelector('[data-entry-category] [name=categoryName]').focus({preventScroll:true});
       }
       if(state.page==='settings')phone.querySelector('.ks-settings-screen .ks-main').scrollTop=settingsScrollTop;
-      if(keepingForm)phone.querySelector('.ks-main').scrollTop=formPosition;
+      if(keepingForm)phone.querySelector(formScroller).scrollTop=formPosition;
       if(state.addingMealOption){
         phone.insertAdjacentHTML('beforeend',mealOptionDialog());
         for(const child of phone.children)if(!child.classList.contains('ks-modal-overlay'))child.inert=true;
@@ -2987,6 +3034,7 @@
         render();phone.querySelector('.ks-selection-body').scrollTop=scroll;
         phone.querySelector(`[data-wallet-option=${id}]`).focus({preventScroll:true});return;
       }
+      if(e.matches('[data-note-form] [name=due]')){captureNote();render();return;}
       if(e.matches('[data-meal-filter-form] input[type=date]')){
         const panelBody=phone.querySelector('.ks-selection-panel .ks-selection-body'),scroll=panelBody?panelBody.scrollTop:0;
         const name=e.name;
@@ -3004,6 +3052,8 @@
         noteList.filter.query=e.value;
         const results=phone.querySelector('[data-note-results]');
         results.innerHTML=noteResults();
+        results.scrollTop=0;
+        phone.querySelector('[data-note-action=search]').ariaLabel=e.value?'搜索记事':'收起搜索';
         phone.querySelector('[data-note-clear]').hidden=JSON.stringify(noteList.filter)===JSON.stringify(blankNoteFilter());
         globalThis.lucide?.createIcons({root:results,attrs:{width:18,height:18}});
         return;

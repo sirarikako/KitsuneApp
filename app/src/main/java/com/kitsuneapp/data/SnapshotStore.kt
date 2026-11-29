@@ -52,9 +52,9 @@ class SnapshotStore(private val context: Context, private val repository: Reposi
     suspend fun export(kind: BackupKind, output: OutputStream): SnapshotInfo = withContext(Dispatchers.IO) {
         repository.database.withTransaction {
             val data = repository.ownedState()
-            require(data.arrayElements <= MAX_ARRAY_ELEMENTS) { "当前数据超过完整备份的记录上限" }
-            val info = SnapshotInfo(data.datasetId, newId(), data.revision, backupTimestamp(), kind)
             val dao = repository.dao
+            require(dao.fitsSnapshot(dao.countElements())) { "当前数据超过完整备份的记录上限" }
+            val info = SnapshotInfo(data.datasetId, newId(), data.revision, backupTimestamp(), kind)
             jsonWriter(output).use { writer ->
                 writer.beginObject()
                 writer.field("format", "kitsune-backup")
@@ -226,7 +226,9 @@ class SnapshotStore(private val context: Context, private val repository: Reposi
         if (version >= 3) {
             require(sections.hasNotes && sections.hasNoteSettings) { "备份缺少记事模块或记事设置" }
             require(!sections.missingCurrentFields) { "备份缺少当前版本的分类或钱包字段" }
+            require(dao.fitsSnapshot(count)) { ARRAY_CAPACITY_ERROR }
         } else {
+            require(count <= MAX_ARRAY_ELEMENTS) { ARRAY_CAPACITY_ERROR }
             require(!sections.hasNotes && !sections.hasNoteSettings && !sections.hasNoteReceipts) {
                 "此备份版本不支持记事模块"
             }

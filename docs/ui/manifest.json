@@ -1,9 +1,9 @@
 {
   "designDate": "2026-11-25",
   "source": "kitsune-ui.fragment.html",
-  "sourceSha256": "d409fd30a4093c51225b6d486f981e53497039b1d4d61e4775f5911238ddc4bd",
+  "sourceSha256": "592f9785004fe8453ef0ca681be5bb44a1e25c58c1a8ef2aaad5b797b276d30c",
   "preview": "index.html",
-  "previewSha256": "44e7acc8f0faeec570d7b2ce8bf58ff55fa5bb33bf146a75a25ad3543802eeaa",
+  "previewSha256": "0b79dcbc73dd93cea3d587891329e61ec61f9d99fb79a71a6ada11f0e3238ad4",
   "icons": {
     "library": "lucide",
     "version": "1.8.0",

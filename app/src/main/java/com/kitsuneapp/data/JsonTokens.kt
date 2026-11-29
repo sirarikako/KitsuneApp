@@ -76,7 +76,7 @@ internal class JsonInput(val reader: JsonReader) {
         reader.beginArray()
         while (reader.hasNext()) {
             currentCoroutineContext().ensureActive()
-            require(++count <= MAX_ARRAY_ELEMENTS) { "备份记录和关联总数超过 200,000" }
+            require(++count <= arrayElementLimit(true)) { ARRAY_CAPACITY_ERROR }
             item()
         }
         reader.endArray()

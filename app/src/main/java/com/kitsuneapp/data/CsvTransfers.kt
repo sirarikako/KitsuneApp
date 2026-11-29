@@ -59,7 +59,7 @@ class CsvTransfers(private val repository: Repository, private val snapshots: Sn
     suspend fun preview(file: CsvDocument, mappings: CsvMappings, estimateCloud: Boolean = false): CsvPreview = try {
         repository.change {
             val result = apply(file, mappings)
-            val measured = if (estimateCloud && result.errors.isEmpty() && result.elements <= MAX_ARRAY_ELEMENTS)
+            val measured = if (estimateCloud && result.errors.isEmpty() && repository.dao.fitsSnapshot(result.elements))
                 snapshots?.measure() else null
             throw PreviewComplete(result.copy(snapshotBytes = measured))
         }
@@ -107,7 +107,7 @@ class CsvTransfers(private val repository: Repository, private val snapshots: Sn
         }
         if (added > 0 && receipt == null) dao.insert(ImportReceipt(file.kind, file.sha256, utcNow()))
         val elements = dao.countElements()
-        if (elements > MAX_ARRAY_ELEMENTS && elements >= baseline.arrayElements) errors += "完整备份的记录和关联总数超过 200,000"
+        if (elements >= baseline.arrayElements && !dao.fitsSnapshot(elements)) errors += ARRAY_CAPACITY_ERROR
         return CsvPreview(added, duplicates, errors, elements)
     }
 

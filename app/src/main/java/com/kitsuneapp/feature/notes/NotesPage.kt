@@ -11,6 +11,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -22,6 +24,7 @@ import com.kitsuneapp.data.*
 import com.kitsuneapp.ui.*
 import java.time.LocalDate
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun NotesPage(
     records: Records,
@@ -36,6 +39,9 @@ internal fun NotesPage(
 ) {
     val preferences = records.notePreferences
     var showFilter by rememberSaveable { mutableStateOf(false) }
+    var showSearch by rememberSaveable { mutableStateOf(false) }
+    var focusSearch by remember { mutableStateOf(false) }
+    val searchFocus = remember { FocusRequester() }
     var selectedSort by rememberSaveable(preferences.sort) { mutableStateOf<NoteSort?>(null) }
     var showSort by rememberSaveable { mutableStateOf(false) }
     val sort = selectedSort ?: preferences.sort
@@ -58,23 +64,36 @@ internal fun NotesPage(
     }
     Column(Modifier.fillMaxSize()) {
         Header("记事", action = {
+            SquareIcon(designIcon(R.drawable.ks_search), if (showSearch && filter.query.isEmpty()) "收起搜索" else "搜索记事") {
+                showSearch = !showSearch || filter.query.isNotEmpty()
+                focusSearch = showSearch
+            }
             SquareIcon(designIcon(R.drawable.ks_list_filter), "筛选记事") { showFilter = true }
         })
         Tabs(NoteRange.entries.map { it.label }, range.ordinal) { changeRange(NoteRange.entries[it]) }
-        Column(Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            if (showSearch || filter.query.isNotEmpty()) {
                 Field("搜索标题或内容", filter.query, { changeFilter(filter.copy(query = it)) },
-                    Modifier.weight(1f), placeholder = "搜索标题或内容", showLabel = false)
-                SquareIcon(designIcon(R.drawable.ks_sliders_horizontal), "记事排序") { showSort = true }
+                    Modifier.padding(top = 8.dp).focusRequester(searchFocus),
+                    placeholder = "搜索标题或内容", showLabel = false)
+                LaunchedEffect(focusSearch) {
+                    if (focusSearch) {
+                        searchFocus.requestFocus()
+                        focusSearch = false
+                    }
+                }
             }
-            if (filter.hasConditions || filter.query.isNotEmpty()) {
-                TextAction("清除筛选", { changeFilter(NoteFilter()) }, leading = designIcon(R.drawable.ks_x))
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
+                if (filter.hasConditions || filter.query.isNotEmpty()) {
+                    TextAction("清除筛选", { changeFilter(NoteFilter()) }, leading = designIcon(R.drawable.ks_x))
+                }
+                TextAction(sort.label, { showSort = true }, leading = designIcon(R.drawable.ks_arrow_down_wide_narrow),
+                    modifier = Modifier.semantics { contentDescription = "记事排序" })
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState,
-            contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 8.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (visible.isEmpty()) item {
                 EmptyState(if (filter.hasConditions || filter.query.isNotBlank()) "没有符合条件的记事"
@@ -112,7 +131,7 @@ private fun NoteCard(
     onClick: () -> Unit,
     toggle: (Boolean) -> Unit,
 ) {
-    Paper(recordBounds(Modifier, note.id).clip(CardShape).clickable(enabled = !busy, onClick = onClick), padding = 12) {
+    Paper(recordBounds(Modifier, note.id).clip(CardShape).clickable(enabled = !busy, onClick = onClick), padding = 8) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (note.status == NoteStatus.NOTE) {
                 Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
@@ -124,7 +143,7 @@ private fun NoteCard(
                 Checkbox(completed, toggle, enabled = !busy,
                     modifier = Modifier.semantics { contentDescription = if (completed) "恢复为未处理" else "完成记事" })
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(note.displayTitle, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val summary = remember(note) { note.summary }
                 if (summary.isNotEmpty()) Secondary(summary, lines = 2)
@@ -133,9 +152,11 @@ private fun NoteCard(
                     Tag(category)
                     if (note.pinned) Tag("置顶")
                 }
-                Secondary(author, lines = 1)
                 NoteDeadline(note, today)
-                Secondary("${note.recordedDate} ${note.recordedTime}")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Secondary(author, lines = 1)
+                    Secondary("${note.recordedDate} ${note.recordedTime}")
+                }
             }
             Icon(designIcon(R.drawable.ks_chevron_right), null, Modifier.padding(top = 4.dp).size(14.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant)

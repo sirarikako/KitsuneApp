@@ -469,6 +469,7 @@
         render();phone.querySelector('.ks-selection-body').scrollTop=scroll;
         phone.querySelector(`[data-wallet-option=${id}]`).focus({preventScroll:true});return;
       }
+      if(e.matches('[data-note-form] [name=due]')){captureNote();render();return;}
       if(e.matches('[data-meal-filter-form] input[type=date]')){
         const panelBody=phone.querySelector('.ks-selection-panel .ks-selection-body'),scroll=panelBody?panelBody.scrollTop:0;
         const name=e.name;
@@ -486,6 +487,8 @@
         noteList.filter.query=e.value;
         const results=phone.querySelector('[data-note-results]');
         results.innerHTML=noteResults();
+        results.scrollTop=0;
+        phone.querySelector('[data-note-action=search]').ariaLabel=e.value?'搜索记事':'收起搜索';
         phone.querySelector('[data-note-clear]').hidden=JSON.stringify(noteList.filter)===JSON.stringify(blankNoteFilter());
         globalThis.lucide?.createIcons({root:results,attrs:{width:18,height:18}});
         return;

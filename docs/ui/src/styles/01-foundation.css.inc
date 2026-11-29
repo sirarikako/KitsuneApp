@@ -74,9 +74,9 @@
   #kitsune-preview .ks-field-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ks-space-3)}
   #kitsune-preview .ks-error{font-size:12px;color:var(--ks-danger);min-height:0;margin:0}
   #kitsune-preview .ks-success{font-size:12px;color:var(--ks-good);margin:8px 0 0}
-  #kitsune-preview .ks-segments{display:flex;border-bottom:1px solid var(--ks-line);gap:23px;margin-bottom:20px}
-  #kitsune-preview .ks-segments button{border:0;border-bottom:2px solid transparent;background:transparent;padding:12px 0;color:var(--ks-dim);font-size:14px;min-height:44px}
-  #kitsune-preview .ks-segments button[aria-pressed=true]{color:var(--ks-ink);border-bottom-color:var(--ks-ink);font-weight:600}
+  #kitsune-preview .ks-tabs{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--ks-line);column-gap:8px}
+  #kitsune-preview .ks-tabs button{border:0;border-bottom:2px solid transparent;background:transparent;padding:10px 12px;color:var(--ks-dim);font-size:14px;min-height:44px;max-width:100%;overflow-wrap:anywhere}
+  #kitsune-preview .ks-tabs button:is([aria-pressed=true],[aria-selected=true]){color:var(--ks-ink);border-bottom-color:var(--ks-ink);font-weight:600}
   #kitsune-preview .ks-stats-panel{border:var(--ks-card-border);border-radius:var(--ks-radius);background:var(--ks-card-surface);padding:var(--ks-space-1) var(--ks-space-4)}
   #kitsune-preview .ks-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ks-space-2);margin:0 0 var(--ks-space-2)}
   #kitsune-preview .ks-summary>div{border:var(--ks-card-border);border-radius:var(--ks-radius);padding:var(--ks-space-3);background:var(--ks-card-surface)}

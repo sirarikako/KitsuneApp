@@ -52,6 +52,31 @@ class NoteFilterTest {
     }
 
     @Test
+    fun changingRangeClearsConflictsAndPreservesOtherConditions() {
+        val filter = NoteFilter(query = "正文", authors = setOf("author"), pinned = true,
+            statuses = setOf(NoteStatus.TODO), due = NoteDue.CUSTOM, dueFrom = "2026-11-01")
+        assertEquals(filter.copy(statuses = null), filter.forRange(NoteRange.DONE, false, false))
+        assertEquals(filter, filter.forRange(NoteRange.PENDING, false, false))
+        val mixed = filter.copy(statuses = setOf(NoteStatus.TODO, NoteStatus.DONE))
+        assertEquals(mixed, mixed.forRange(NoteRange.DONE, false, false))
+        val done = filter.copy(statuses = setOf(NoteStatus.DONE))
+        assertEquals(done.copy(statuses = null), done.forRange(NoteRange.ALL, false, false))
+        assertEquals(done, done.forRange(NoteRange.ALL, true, false))
+    }
+
+    @Test
+    fun changingRangeDropsHomeDeadlinesAndOverdueConflicts() {
+        for (due in listOf(NoteDue.OVERDUE, NoteDue.SOON)) {
+            val filter = NoteFilter(query = "正文", due = due)
+            assertEquals(NoteFilter(query = "正文"), filter.forRange(NoteRange.ALL, false, true))
+            assertEquals(filter, filter.forRange(NoteRange.ALL, false, false))
+        }
+        val overdue = NoteFilter(due = NoteDue.OVERDUE)
+        assertEquals(NoteFilter(), overdue.forRange(NoteRange.DONE, false, false))
+        assertEquals(NoteFilter(), overdue.forRange(NoteRange.MEMOS, false, false))
+    }
+
+    @Test
     fun sortsWithinStatusGroupsAndKeepsCompletedRangeAvailable() {
         val notes = listOf(
             note("done", "2026-11-28", NoteStatus.DONE),

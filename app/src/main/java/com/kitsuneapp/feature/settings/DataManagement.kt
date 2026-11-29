@@ -170,8 +170,8 @@ fun LocalBackupPage(records: Records, model: AppViewModel, back: () -> Unit) {
             }
             Secondary("完整备份包含所有业务数据和外观。文件为可读 JSON，不含凭据。")
 
-            if (records.state.arrayElements >= MAX_ARRAY_ELEMENTS * 8 / 10) {
-                Secondary("完整备份记录及关联已用 ${records.state.arrayElements} / $MAX_ARRAY_ELEMENTS，接近容量。")
+            if (records.state.arrayElements >= records.arrayElementLimit * 8 / 10) {
+                Secondary("完整备份记录及关联已用 ${records.state.arrayElements} / ${records.arrayElementLimit}，接近容量。")
             }
             val result = if (restored) "完整恢复成功" else status
             if (result.isNotBlank()) Text(result, color = incomeColor)
@@ -493,8 +493,8 @@ internal fun CsvImportPreviewDialog(
                         CsvMetric("错误", it.errors.size.toString(),
                             if (it.errors.isNotEmpty()) MaterialTheme.colorScheme.error else Color.Unspecified, Modifier.weight(1f))
                     }
-                    Secondary("预计完整备份记录及关联 ${it.elements} / $MAX_ARRAY_ELEMENTS")
-                    if (it.elements >= MAX_ARRAY_ELEMENTS * 8 / 10) Secondary("接近完整备份记录与关联上限")
+                    Secondary("预计完整备份记录及关联 ${it.elements} / ${records.arrayElementLimit}")
+                    if (it.elements >= records.arrayElementLimit * 8 / 10) Secondary("接近完整备份记录与关联上限")
                     val bytes = it.snapshotBytes
                     if (bytes != null && bytes >= CLOUD_LIMIT * 8 / 10) {
                         Secondary(if (bytes > CLOUD_LIMIT) "预计超过 GitHub 备份的 32 MiB 上限，仍可使用本地备份。"

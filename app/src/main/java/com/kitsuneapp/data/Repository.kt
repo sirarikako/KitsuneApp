@@ -26,6 +26,7 @@ data class Records(
     val methodNames = methods.associate { it.id to it.name }
     val categoryNames = categories.associate { it.id to it.name }
     val preparationCategoryIds = categories.filter { it.scope == Scope.PREPARATION }.map { it.id }.toSet()
+    internal val arrayElementLimit get() = arrayElementLimit(noteAuthors.any { it.id == SELF_NOTE_AUTHOR_ID })
 
     /** A null ID means the meal method was left empty; a non-null unknown ID is a stale reference. */
     fun methodName(id: String?) = if (id == null) UNFILLED_METHOD else methodNames[id] ?: DELETED_METHOD
@@ -107,7 +108,7 @@ class Repository internal constructor(
             val state = ownedState()
             if (!block(state)) return@withTransaction false
             val count = dao.countElements()
-            require(count <= MAX_ARRAY_ELEMENTS || count < state.arrayElements) { "完整备份的记录和关联总数超过 200,000" }
+            require(dao.fitsSnapshot(count) || count < state.arrayElements) { ARRAY_CAPACITY_ERROR }
             dao.updateRevision(Math.addExact(state.revision, 1L), count)
             true
         }

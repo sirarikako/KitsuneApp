@@ -121,6 +121,7 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
     var mealDate by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     var noteRangeOverride by rememberSaveable(records.notePreferences.defaultRange) { mutableStateOf<NoteRange?>(null) }
     var storedNoteFilter by rememberSaveable { mutableStateOf(NoteFilter()) }
+    var hasHomeNoteDeadline by rememberSaveable { mutableStateOf(false) }
     val noteFilter = remember(storedNoteFilter, records.noteAuthors, records.noteCategories) { storedNoteFilter.validIn(records) }
     val noteRange = noteRangeOverride ?: records.notePreferences.defaultRange
     // Conditions pointing at deleted methods or categories are dropped whenever the data changes.
@@ -138,7 +139,9 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
         model.clearError()
         if (destination.startsWith("notes/")) {
             noteRangeOverride = NoteRange.PENDING
-            storedNoteFilter = NoteFilter(due = NoteDue.valueOf(destination.substringAfter('/')))
+            val due = NoteDue.valueOf(destination.substringAfter('/'))
+            storedNoteFilter = NoteFilter(due = due)
+            hasHomeNoteDeadline = due != NoteDue.ANY
         }
         stack = when {
             // A previous form can still be composed during its exit animation.
@@ -298,7 +301,19 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
                                     SettingsPage(config?.pause(records.state) != null, ::open)
                                 }
                                 "notes" -> NotesPage(records, now.toLocalDate(), noteRange,
-                                    { noteRangeOverride = it }, noteFilter, { storedNoteFilter = it }, model, ::open,
+                                    { range ->
+                                        if (range != noteRange) {
+                                            noteRangeOverride = range
+                                            storedNoteFilter = noteFilter.forRange(
+                                                range, records.notePreferences.showCompletedInAll, hasHomeNoteDeadline,
+                                            )
+                                            hasHomeNoteDeadline = false
+                                        }
+                                    }, noteFilter, { next ->
+                                        if (next.due != noteFilter.due || next.dueFrom != noteFilter.dueFrom ||
+                                            next.dueTo != noteFilter.dueTo) hasHomeNoteDeadline = false
+                                        storedNoteFilter = next
+                                    }, model, ::open,
                                     viewNote = { id -> openRecord("noteDetail/$id", id) })
                                 "noteDetail" -> NoteDetail(records, parts[1], now, model, ::open, goBack)
                                 "noteForm" -> NoteForm(records, parts[1].takeUnless { it == "-" }, now, model, active, goBack)

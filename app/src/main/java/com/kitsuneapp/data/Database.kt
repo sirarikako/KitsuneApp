@@ -26,6 +26,10 @@ abstract class KitsuneDatabase : RoomDatabase() {
     abstract fun records(): RecordsDao
 }
 
+internal suspend fun RecordsDao.fitsSnapshot(elements: Int): Boolean =
+    elements <= MAX_ARRAY_ELEMENTS ||
+        (elements == arrayElementLimit(true) && noteAuthor(SELF_NOTE_AUTHOR_ID) != null)
+
 class SeedNotesOnMigration : AutoMigrationSpec {
     override fun onPostMigrate(connection: SQLiteConnection) {
         val author = initialNoteAuthor(utcNow())

@@ -29,6 +29,14 @@ internal data class NoteFilter(
         authors = authors.pruned(records.noteAuthors.map { it.id }),
     )
 
+    fun forRange(range: NoteRange, showCompleted: Boolean, fromHome: Boolean) = copy(
+        statuses = statuses?.takeIf { selected -> selected.any { it.inRange(range, showCompleted) } },
+    ).let {
+        if (fromHome || (due == NoteDue.OVERDUE && range in listOf(NoteRange.MEMOS, NoteRange.DONE))) {
+            it.copy(due = NoteDue.ANY, dueFrom = "", dueTo = "")
+        } else it
+    }
+
     fun matches(note: NoteRecord, today: LocalDate): Boolean {
         val keyword = query.trim()
         return (keyword.isEmpty() || note.title.contains(keyword, ignoreCase = true) ||
@@ -60,11 +68,13 @@ internal fun <T> toggleNoteFilter(selected: Set<T>?, options: Set<T>, value: T):
 private fun String.within(from: String, to: String): Boolean =
     (from.isEmpty() || this >= from) && (to.isEmpty() || this <= to)
 
-internal fun NoteRecord.inRange(range: NoteRange, showCompleted: Boolean) = when (range) {
-    NoteRange.ALL -> showCompleted || status != NoteStatus.DONE
-    NoteRange.PENDING -> status.pending
-    NoteRange.MEMOS -> status == NoteStatus.NOTE
-    NoteRange.DONE -> status == NoteStatus.DONE
+internal fun NoteRecord.inRange(range: NoteRange, showCompleted: Boolean) = status.inRange(range, showCompleted)
+
+private fun NoteStatus.inRange(range: NoteRange, showCompleted: Boolean) = when (range) {
+    NoteRange.ALL -> showCompleted || this != NoteStatus.DONE
+    NoteRange.PENDING -> pending
+    NoteRange.MEMOS -> this == NoteStatus.NOTE
+    NoteRange.DONE -> this == NoteStatus.DONE
 }
 
 internal fun NoteRecord.overdue(today: LocalDate): Boolean =
