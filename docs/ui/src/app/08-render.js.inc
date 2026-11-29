@@ -1,6 +1,7 @@
-    let settingsScrollTop=0;
+    let settingsScrollTop=0, noteScrollTop=0, noteScrollKey;
     function render(){
       const previous=rendered,kind=modalKind(),key=localKey(),changingPage=previous&&previous.page!==state.page;
+      if(previous?.page==='notes')noteScrollTop=phone.querySelector('[data-note-results]').scrollTop;
       if(previous?.page==='settings')settingsScrollTop=phone.querySelector('.ks-settings-screen .ks-main').scrollTop;
       const keepingForm=previous?.page===state.page&&['meal-form','entry','wallet-edit','note-form','note-option'].includes(state.page);
       const formScroller=state.page==='note-form'?'.ks-note-form-body':'.ks-main';
@@ -32,12 +33,13 @@
       const mealViewDay=state.page==='meal-form'&&state.editing&&state.mealFromFilter?`<button type="button" class="ks-toolbar-action cursor-interaction" data-action="meal-view-day">${icon('calendar-days')}查看当天</button>`:'';
       const header=state.page==='home'?`<div class="ks-home-brand"><span class="ks-app-mark"><img src="__KITSUNE_FOX_MARK__" alt=""></span><div>${heading}<p class="ks-sub">11 月 17 日 · 星期二</p></div></div>`:form?`<button type="button" class="ks-icon-btn cursor-interaction" data-action="back" aria-label="返回">${icon('arrow-left')}</button>${heading}${mealViewDay}`:heading;
       const pages={home:pageHome,meals:pageMeals,ledger:pageLedger,notes:pageNotes,'note-detail':pageNoteDetail,'note-form':pageNoteForm,'note-settings':pageNoteSettings,'note-vocabulary':pageNoteVocabulary,'note-option':pageNoteOption,settings:pageSettings,appearance:pageAppearance,'local-backup':pageLocalBackup,'csv-transfer':pageCsvTransfer,'wallet-edit':pageWalletEdit,'meal-form':pageMealForm,entry:pageEntry,'entry-detail':pageEntryDetail,'category-manager':pageCategoryManager,'category-owned':pageOwnedCategories,'category-detail':pageCategoryDetail,github:pageGitHubBackup};
-      const ledger=state.page==='ledger',fab=ledger&&state.ledgerTab==='流水';
+      const ledger=state.page==='ledger',notes=state.page==='notes',ledgerFab=ledger&&state.ledgerTab==='流水';
+      const fab=ledgerFab?listAddFab('记一笔','data-action="add-entry"'):notes?listAddFab('新增记事','data-note-action="new"'):'';
       const settingsScreen=state.page==='settings'||state.page==='github'?`ks-${state.page}-screen`:'';
       const noteFilterAction=state.page==='notes'
         ?`<button type="button" class="ks-icon-btn" aria-label="${noteList.search&&!noteList.filter.query?'收起搜索':'搜索记事'}" data-note-action="search">${icon('search')}</button><button type="button" class="ks-icon-btn" aria-label="筛选记事" data-note-action="filter">${icon('list-filter')}</button>`:'';
       const top=`<header class="ks-top ${form?'ks-subpage':''}">${header}${noteFilterAction}</header>`;
-      phone.innerHTML=`<div class="ks-status"><span>9:41</span><span class="ks-signal">${icon('signal')}${icon('wifi')}${icon('battery-full')}</span></div><div class="ks-page-motion ${settingsScreen} ${state.page==='notes'?'ks-notes-screen':state.page==='note-form'?'ks-note-form-screen':''} ${ledger?'ks-ledger-screen':''} ${fab?'ks-ledger-with-fab':''}">${ledger?`<div class="ks-ledger-collapsible">${top}</div>${ledgerTabs()}${ledgerFilters()}`:top}<main class="ks-main">${pages[state.page]()}${state.notice?`<p class="ks-success" role="status">${escapeText(state.notice)}</p>`:''}</main>${fab?`<button type="button" class="ks-primary ks-ledger-fab" data-action="add-entry" aria-label="记一笔">${icon('plus')}<span>记一笔</span></button>`:''}</div>${form?'':`<nav class="ks-nav" aria-label="主导航">${navs.map(([id,name,ic])=>`<button type="button" data-page="${id}" class="cursor-interaction" ${state.page===id?'aria-current="page"':''}><span>${icon(ic)}</span>${name}</button>`).join('')}</nav>`}<div class="ks-home-indicator" aria-hidden="true"></div>`;
+      phone.innerHTML=`<div class="ks-status"><span>9:41</span><span class="ks-signal">${icon('signal')}${icon('wifi')}${icon('battery-full')}</span></div><div class="ks-page-motion ${settingsScreen} ${state.page==='notes'?'ks-notes-screen':state.page==='note-form'?'ks-note-form-screen':''} ${ledger?'ks-ledger-screen':''}">${ledger?`<div class="ks-ledger-collapsible">${top}</div>${ledgerTabs()}${ledgerFilters()}`:top}<main class="ks-main ${ledgerFab?'ks-list-add-fab-space':''}">${pages[state.page]()}${state.notice?`<p class="ks-success" role="status">${escapeText(state.notice)}</p>`:''}</main>${fab}</div>${form?'':`<nav class="ks-nav" aria-label="主导航">${navs.map(([id,name,ic])=>`<button type="button" data-page="${id}" class="cursor-interaction" ${state.page===id?'aria-current="page"':''}><span>${icon(ic)}</span>${name}</button>`).join('')}</nav>`}<div class="ks-home-indicator" aria-hidden="true"></div>`;
       if(state.calcOpen){phone.insertAdjacentHTML('beforeend',calculatorSheet());phone.querySelector('.ks-top').inert=true;phone.querySelector('.ks-main').inert=true;updateCalculatorReadout();phone.querySelector('[data-calc-action=cancel]').focus({preventScroll:true});}
       if(state.deletePending){phone.insertAdjacentHTML('beforeend',deleteConfirmation());phone.querySelector('.ks-top').inert=true;phone.querySelector('.ks-main').inert=true;phone.querySelector('[data-delete-action=cancel]').focus({preventScroll:true});}
       if(noteList.confirmation){
@@ -97,6 +99,16 @@
       if(state.page==='appearance')updateAppearancePreview();
       globalThis.lucide?.createIcons({root:phone,attrs:{width:18,height:18}});
       if(ledger)attachLedgerScroll(ledgerPosition,ledgerCollapse,ledgerCompact);
+      if(notes){
+        const list=phone.querySelector('[data-note-results]'),button=phone.querySelector('.ks-list-add-fab');
+        const nextKey=noteListQueryKey();
+        const update=()=>button.classList.toggle('ks-fab-compact',list.scrollTop>0);
+        list.scrollTop=noteScrollKey===nextKey?noteScrollTop:0;
+        noteScrollKey=nextKey;
+        update();
+        list.addEventListener('scroll',update,{passive:true});
+        forwardListAddFabScroll(button,list);
+      }
       rendering=false;
       const previousStack=previous?.stack??[],pageIndex=previousStack.indexOf(state.page);
       const stack=primary(state.page)?[state.page]:pageIndex<0?[...previousStack,state.page]:previousStack.slice(0,pageIndex+1);

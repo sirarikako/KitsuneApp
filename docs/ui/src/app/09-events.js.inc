@@ -485,6 +485,7 @@
       const e=event.target;
       if(e.matches('[data-note-search]')){
         noteList.filter.query=e.value;
+        noteScrollKey=noteListQueryKey();
         const results=phone.querySelector('[data-note-results]');
         results.innerHTML=noteResults();
         results.scrollTop=0;

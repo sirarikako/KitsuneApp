@@ -18,6 +18,7 @@
     ];
     const blankNoteFilter=()=>({due:'ANY',from:'',to:'',dueFrom:'',dueTo:'',status:null,author:null,category:null,pinned:false,query:''});
     const noteList={range:null,sort:null,search:false,homeDeadline:false,filter:blankNoteFilter(),draft:null,editing:null,id:null,returnPage:'notes',domain:'author',option:null,confirmation:null};
+    const noteListQueryKey=()=>JSON.stringify([noteList.range??notePreferences.range,noteList.sort??notePreferences.sort,noteList.filter]);
     const notePending=n=>n.status!=='NOTE'&&n.status!=='DONE';
     const noteInRange=(status,range)=>({ALL:notePreferences.completed||status!=='DONE',PENDING:notePending({status}),MEMOS:status==='NOTE',DONE:status==='DONE'})[range];
     const noteOverdue=n=>notePending(n)&&!!n.due&&n.due<demoToday;
@@ -66,8 +67,7 @@
         ${noteList.search||noteList.filter.query?`<input type="search" class="ks-control" data-note-search aria-label="搜索标题或内容" placeholder="搜索标题或内容" value="${escapeText(noteList.filter.query)}">`:''}
         <div class="ks-note-toolbar"><div data-note-clear ${filterActive?'':'hidden'}>${noteAction('clear','清除筛选','x','ks-text-btn')}</div>
           <button type="button" class="ks-text-btn" aria-label="记事排序 · ${noteName(noteSorts,noteList.sort??notePreferences.sort)}" data-select-open="note-sort">${icon('arrow-down-wide-narrow')}${noteName(noteSorts,noteList.sort??notePreferences.sort)}</button></div>
-        <div class="ks-record-list" data-note-results>${noteResults()}</div>
-        <div class="ks-note-add">${noteAction('new','新增记事','plus','ks-primary')}</div>`;
+        <div class="ks-record-list ks-list-add-fab-space" data-note-results>${noteResults()}</div>`;
     }
     function noteResults(){
       const visible=notesVisible();

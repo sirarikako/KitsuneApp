@@ -2251,7 +2251,6 @@ html&gt;body{padding:0}&lt;/style&gt;
   #kitsune-preview .ks-phone:has(&gt;.ks-ledger-screen){height:clamp(570px,92vh,740px);min-height:0}
   #kitsune-preview .ks-ledger-screen{position:relative;min-height:0;overflow:hidden}
   #kitsune-preview .ks-ledger-screen .ks-main{min-height:0;overflow-y:auto;overflow-anchor:none;overscroll-behavior:contain;padding-top:12px}
-  #kitsune-preview .ks-ledger-with-fab .ks-main{padding-bottom:84px}
   #kitsune-preview .ks-ledger-screen .ks-tabs{flex:none;margin:0 var(--ks-space-4)}
   #kitsune-preview .ks-ledger-collapsible{flex:none;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
   #kitsune-preview .ks-ledger-collapsible&gt;*{flex:none}
@@ -2264,25 +2263,25 @@ html&gt;body{padding:0}&lt;/style&gt;
   #kitsune-preview .ks-ledger-list-actions{display:flex;align-items:center;gap:8px}
   #kitsune-preview .ks-ledger-list-actions .ks-choice{display:flex;align-items:center;gap:6px}
   #kitsune-preview .ks-ledger-list-actions svg{width:18px;height:18px}
-  #kitsune-preview .ks-ledger-fab{position:absolute;z-index:1;inset:auto 16px 16px auto;border-radius:999px;min-height:56px;min-width:56px;justify-content:center;gap:0;padding:8px 16px;box-shadow:0 4px 10px #0003;touch-action:pan-x}
-  #kitsune-preview .ks-ledger-fab span{display:block;overflow:hidden;white-space:nowrap;max-width:7em;padding-left:8px;transition:max-width 180ms ease,padding-left 180ms ease,opacity 140ms ease}
-  #kitsune-preview .ks-ledger-fab.ks-fab-compact span{max-width:0;padding-left:0;opacity:0}
-  @media(prefers-reduced-motion:reduce){#kitsune-preview .ks-ledger-fab span{transition:none}}
+  #kitsune-preview .ks-list-add-fab{position:absolute;z-index:1;inset:auto 16px 16px auto;border-radius:999px;min-height:56px;min-width:56px;justify-content:center;gap:0;padding:8px 16px;box-shadow:0 4px 10px #0003;touch-action:pan-x}
+  #kitsune-preview .ks-list-add-fab span{display:block;overflow:hidden;white-space:nowrap;max-width:7em;padding-left:8px;transition:max-width 180ms ease,padding-left 180ms ease,opacity 140ms ease}
+  #kitsune-preview .ks-list-add-fab.ks-fab-compact span{max-width:0;padding-left:0;opacity:0}
+  @media(prefers-reduced-motion:reduce){#kitsune-preview .ks-list-add-fab span{transition:none}}
   #kitsune-preview .ks-phone:has(&gt;:is(.ks-notes-screen,.ks-note-form-screen)){height:clamp(520px,92vh,776px);min-height:0}
-  #kitsune-preview .ks-notes-screen{min-height:0}
-  #kitsune-preview .ks-notes-screen .ks-main{display:flex;flex-direction:column;gap:8px;overflow:hidden;min-height:0}
+  #kitsune-preview .ks-notes-screen{position:relative;min-height:0;overflow:hidden}
+  #kitsune-preview .ks-notes-screen .ks-main{display:flex;flex-direction:column;gap:8px;overflow:hidden;min-height:0;padding-bottom:0}
   #kitsune-preview .ks-notes-screen .ks-top{display:flex;justify-content:space-between;align-items:center}
   #kitsune-preview .ks-notes-screen .ks-top .ks-title{flex:1}
   #kitsune-preview .ks-note-toolbar{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:0 12px}
   #kitsune-preview .ks-note-toolbar button{min-height:44px}
   #kitsune-preview [data-note-results]{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  #kitsune-preview .ks-list-add-fab-space{padding-bottom:84px}
   #kitsune-preview .ks-note-card{flex:none;align-items:flex-start;padding:8px;min-height:0}
   #kitsune-preview .ks-note-card-body{flex:1;min-width:0;display:grid;gap:3px;text-align:left;background:transparent;color:inherit;border:0;padding:0}
   #kitsune-preview .ks-note-card input[type=checkbox]{width:20px;height:20px;accent-color:var(--ks-accent)}
   #kitsune-preview .ks-note-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
   #kitsune-preview .ks-note-overdue{color:var(--ks-danger)}
   #kitsune-preview .ks-note-full{white-space:pre-wrap;overflow-wrap:anywhere}
-  #kitsune-preview .ks-note-add{display:flex;justify-content:flex-end}
   #kitsune-preview .ks-note-meta{display:flex;flex-wrap:wrap;column-gap:8px}
   #kitsune-preview .ks-note-form-screen{min-height:0}
   #kitsune-preview .ks-note-form-screen .ks-main,#kitsune-preview [data-note-form]{display:flex;flex-direction:column;min-height:0;flex:1}
@@ -2751,7 +2750,7 @@ html&gt;body{padding:0}&lt;/style&gt;
       const main=phone.querySelector(&#x27;.ks-ledger-screen .ks-main&#x27;);
       if(!main)return;
       const parts=[...phone.querySelectorAll(&#x27;.ks-ledger-screen .ks-ledger-collapsible&#x27;)];
-      const fab=phone.querySelector(&#x27;.ks-ledger-fab&#x27;);
+      const fab=phone.querySelector(&#x27;.ks-list-add-fab&#x27;);
       let sizes=[],height=0,previous=position;
       const layout=()=&gt;{
         const visible=height?1-collapsed/height:1;
@@ -2785,45 +2784,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         previous=main.scrollTop;
       });
       parts.forEach(part=&gt;observer.observe(part.firstElementChild));
-      if(fab){
-        let drag=null,suppressClick=false;
-        fab.addEventListener(&#x27;wheel&#x27;,event=&gt;{
-          if(!event.deltaY)return;
-          event.preventDefault();
-          main.scrollTop+=event.deltaY;
-        },{passive:false});
-        fab.addEventListener(&#x27;pointerdown&#x27;,event=&gt;{
-          if(!event.isPrimary||(event.pointerType===&#x27;mouse&#x27;&amp;&amp;event.button!==0))return;
-          drag={id:event.pointerId,x:event.clientX,y:event.clientY,lastY:event.clientY,dragging:false};
-        });
-        fab.addEventListener(&#x27;pointermove&#x27;,event=&gt;{
-          if(drag?.id!==event.pointerId)return;
-          const dy=event.clientY-drag.y,dx=event.clientX-drag.x;
-          if(!drag.dragging){
-            if(Math.abs(dy)&lt;=8||Math.abs(dy)&lt;Math.abs(dx))return;
-            drag.dragging=true;suppressClick=true;
-            try{fab.setPointerCapture(event.pointerId);}catch{}
-            main.scrollTop-=dy;
-          }else{
-            main.scrollTop-=event.clientY-drag.lastY;
-          }
-          drag.lastY=event.clientY;
-        });
-        const finishDrag=event=&gt;{
-          if(drag?.id!==event.pointerId)return;
-          const wasDragging=drag.dragging;
-          drag=null;
-          if(wasDragging)setTimeout(()=&gt;{suppressClick=false;},0);
-        };
-        fab.addEventListener(&#x27;pointerup&#x27;,finishDrag);
-        fab.addEventListener(&#x27;pointercancel&#x27;,finishDrag);
-        fab.addEventListener(&#x27;click&#x27;,event=&gt;{
-          if(!suppressClick)return;
-          suppressClick=false;
-          event.preventDefault();
-          event.stopPropagation();
-        });
-      }
+      if(fab)forwardListAddFabScroll(fab,main);
     }
     function ledgerFiltersDialog(){
       const draft=state.ledgerFilterDraft;
@@ -3593,6 +3554,7 @@ html&gt;body{padding:0}&lt;/style&gt;
     ];
     const blankNoteFilter=()=&gt;({due:&#x27;ANY&#x27;,from:&#x27;&#x27;,to:&#x27;&#x27;,dueFrom:&#x27;&#x27;,dueTo:&#x27;&#x27;,status:null,author:null,category:null,pinned:false,query:&#x27;&#x27;});
     const noteList={range:null,sort:null,search:false,homeDeadline:false,filter:blankNoteFilter(),draft:null,editing:null,id:null,returnPage:&#x27;notes&#x27;,domain:&#x27;author&#x27;,option:null,confirmation:null};
+    const noteListQueryKey=()=&gt;JSON.stringify([noteList.range??notePreferences.range,noteList.sort??notePreferences.sort,noteList.filter]);
     const notePending=n=&gt;n.status!==&#x27;NOTE&#x27;&amp;&amp;n.status!==&#x27;DONE&#x27;;
     const noteInRange=(status,range)=&gt;({ALL:notePreferences.completed||status!==&#x27;DONE&#x27;,PENDING:notePending({status}),MEMOS:status===&#x27;NOTE&#x27;,DONE:status===&#x27;DONE&#x27;})[range];
     const noteOverdue=n=&gt;notePending(n)&amp;&amp;!!n.due&amp;&amp;n.due&lt;demoToday;
@@ -3641,8 +3603,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         ${noteList.search||noteList.filter.query?`&lt;input type=&quot;search&quot; class=&quot;ks-control&quot; data-note-search aria-label=&quot;搜索标题或内容&quot; placeholder=&quot;搜索标题或内容&quot; value=&quot;${escapeText(noteList.filter.query)}&quot;&gt;`:&#x27;&#x27;}
         &lt;div class=&quot;ks-note-toolbar&quot;&gt;&lt;div data-note-clear ${filterActive?&#x27;&#x27;:&#x27;hidden&#x27;}&gt;${noteAction(&#x27;clear&#x27;,&#x27;清除筛选&#x27;,&#x27;x&#x27;,&#x27;ks-text-btn&#x27;)}&lt;/div&gt;
           &lt;button type=&quot;button&quot; class=&quot;ks-text-btn&quot; aria-label=&quot;记事排序 · ${noteName(noteSorts,noteList.sort??notePreferences.sort)}&quot; data-select-open=&quot;note-sort&quot;&gt;${icon(&#x27;arrow-down-wide-narrow&#x27;)}${noteName(noteSorts,noteList.sort??notePreferences.sort)}&lt;/button&gt;&lt;/div&gt;
-        &lt;div class=&quot;ks-record-list&quot; data-note-results&gt;${noteResults()}&lt;/div&gt;
-        &lt;div class=&quot;ks-note-add&quot;&gt;${noteAction(&#x27;new&#x27;,&#x27;新增记事&#x27;,&#x27;plus&#x27;,&#x27;ks-primary&#x27;)}&lt;/div&gt;`;
+        &lt;div class=&quot;ks-record-list ks-list-add-fab-space&quot; data-note-results&gt;${noteResults()}&lt;/div&gt;`;
     }
     function noteResults(){
       const visible=notesVisible();
@@ -4039,9 +4000,52 @@ html&gt;body{padding:0}&lt;/style&gt;
         themeAnimation=phone.animate([from,themeValues()],{duration:motion.theme,easing:motion.easing});
       }
     }
-    let settingsScrollTop=0;
+
+    const listAddFab=(label,actionAttribute)=&gt;`&lt;button type=&quot;button&quot; class=&quot;ks-primary ks-list-add-fab&quot; ${actionAttribute} aria-label=&quot;${label}&quot;&gt;${icon(&#x27;plus&#x27;)}&lt;span aria-hidden=&quot;true&quot;&gt;${label}&lt;/span&gt;&lt;/button&gt;`;
+
+    function forwardListAddFabScroll(fab,list){
+      let drag=null,suppressClick=false;
+      fab.addEventListener(&#x27;wheel&#x27;,event=&gt;{
+        if(!event.deltaY)return;
+        event.preventDefault();
+        list.scrollTop+=event.deltaY;
+      },{passive:false});
+      fab.addEventListener(&#x27;pointerdown&#x27;,event=&gt;{
+        if(!event.isPrimary||(event.pointerType===&#x27;mouse&#x27;&amp;&amp;event.button!==0))return;
+        drag={id:event.pointerId,x:event.clientX,y:event.clientY,lastY:event.clientY,dragging:false};
+      });
+      fab.addEventListener(&#x27;pointermove&#x27;,event=&gt;{
+        if(drag?.id!==event.pointerId)return;
+        const dy=event.clientY-drag.y,dx=event.clientX-drag.x;
+        if(!drag.dragging){
+          if(Math.abs(dy)&lt;=8||Math.abs(dy)&lt;Math.abs(dx))return;
+          drag.dragging=true;suppressClick=true;
+          try{fab.setPointerCapture(event.pointerId);}catch{}
+          list.scrollTop-=dy;
+        }else{
+          list.scrollTop-=event.clientY-drag.lastY;
+        }
+        drag.lastY=event.clientY;
+      });
+      const finishDrag=event=&gt;{
+        if(drag?.id!==event.pointerId)return;
+        const wasDragging=drag.dragging;
+        drag=null;
+        if(wasDragging)setTimeout(()=&gt;{suppressClick=false;},0);
+      };
+      fab.addEventListener(&#x27;pointerup&#x27;,finishDrag);
+      fab.addEventListener(&#x27;pointercancel&#x27;,finishDrag);
+      fab.addEventListener(&#x27;click&#x27;,event=&gt;{
+        if(!suppressClick)return;
+        suppressClick=false;
+        event.preventDefault();
+        event.stopPropagation();
+      });
+    }
+    let settingsScrollTop=0, noteScrollTop=0, noteScrollKey;
     function render(){
       const previous=rendered,kind=modalKind(),key=localKey(),changingPage=previous&amp;&amp;previous.page!==state.page;
+      if(previous?.page===&#x27;notes&#x27;)noteScrollTop=phone.querySelector(&#x27;[data-note-results]&#x27;).scrollTop;
       if(previous?.page===&#x27;settings&#x27;)settingsScrollTop=phone.querySelector(&#x27;.ks-settings-screen .ks-main&#x27;).scrollTop;
       const keepingForm=previous?.page===state.page&amp;&amp;[&#x27;meal-form&#x27;,&#x27;entry&#x27;,&#x27;wallet-edit&#x27;,&#x27;note-form&#x27;,&#x27;note-option&#x27;].includes(state.page);
       const formScroller=state.page===&#x27;note-form&#x27;?&#x27;.ks-note-form-body&#x27;:&#x27;.ks-main&#x27;;
@@ -4073,12 +4077,13 @@ html&gt;body{padding:0}&lt;/style&gt;
       const mealViewDay=state.page===&#x27;meal-form&#x27;&amp;&amp;state.editing&amp;&amp;state.mealFromFilter?`&lt;button type=&quot;button&quot; class=&quot;ks-toolbar-action cursor-interaction&quot; data-action=&quot;meal-view-day&quot;&gt;${icon(&#x27;calendar-days&#x27;)}查看当天&lt;/button&gt;`:&#x27;&#x27;;
       const header=state.page===&#x27;home&#x27;?`&lt;div class=&quot;ks-home-brand&quot;&gt;&lt;span class=&quot;ks-app-mark&quot;&gt;&lt;img src=&quot;data:image/webp;base64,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&quot; alt=&quot;&quot;&gt;&lt;/span&gt;&lt;div&gt;${heading}&lt;p class=&quot;ks-sub&quot;&gt;11 月 17 日 · 星期二&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;`:form?`&lt;button type=&quot;button&quot; class=&quot;ks-icon-btn cursor-interaction&quot; data-action=&quot;back&quot; aria-label=&quot;返回&quot;&gt;${icon(&#x27;arrow-left&#x27;)}&lt;/button&gt;${heading}${mealViewDay}`:heading;
       const pages={home:pageHome,meals:pageMeals,ledger:pageLedger,notes:pageNotes,&#x27;note-detail&#x27;:pageNoteDetail,&#x27;note-form&#x27;:pageNoteForm,&#x27;note-settings&#x27;:pageNoteSettings,&#x27;note-vocabulary&#x27;:pageNoteVocabulary,&#x27;note-option&#x27;:pageNoteOption,settings:pageSettings,appearance:pageAppearance,&#x27;local-backup&#x27;:pageLocalBackup,&#x27;csv-transfer&#x27;:pageCsvTransfer,&#x27;wallet-edit&#x27;:pageWalletEdit,&#x27;meal-form&#x27;:pageMealForm,entry:pageEntry,&#x27;entry-detail&#x27;:pageEntryDetail,&#x27;category-manager&#x27;:pageCategoryManager,&#x27;category-owned&#x27;:pageOwnedCategories,&#x27;category-detail&#x27;:pageCategoryDetail,github:pageGitHubBackup};
-      const ledger=state.page===&#x27;ledger&#x27;,fab=ledger&amp;&amp;state.ledgerTab===&#x27;流水&#x27;;
+      const ledger=state.page===&#x27;ledger&#x27;,notes=state.page===&#x27;notes&#x27;,ledgerFab=ledger&amp;&amp;state.ledgerTab===&#x27;流水&#x27;;
+      const fab=ledgerFab?listAddFab(&#x27;记一笔&#x27;,&#x27;data-action=&quot;add-entry&quot;&#x27;):notes?listAddFab(&#x27;新增记事&#x27;,&#x27;data-note-action=&quot;new&quot;&#x27;):&#x27;&#x27;;
       const settingsScreen=state.page===&#x27;settings&#x27;||state.page===&#x27;github&#x27;?`ks-${state.page}-screen`:&#x27;&#x27;;
       const noteFilterAction=state.page===&#x27;notes&#x27;
         ?`&lt;button type=&quot;button&quot; class=&quot;ks-icon-btn&quot; aria-label=&quot;${noteList.search&amp;&amp;!noteList.filter.query?&#x27;收起搜索&#x27;:&#x27;搜索记事&#x27;}&quot; data-note-action=&quot;search&quot;&gt;${icon(&#x27;search&#x27;)}&lt;/button&gt;&lt;button type=&quot;button&quot; class=&quot;ks-icon-btn&quot; aria-label=&quot;筛选记事&quot; data-note-action=&quot;filter&quot;&gt;${icon(&#x27;list-filter&#x27;)}&lt;/button&gt;`:&#x27;&#x27;;
       const top=`&lt;header class=&quot;ks-top ${form?&#x27;ks-subpage&#x27;:&#x27;&#x27;}&quot;&gt;${header}${noteFilterAction}&lt;/header&gt;`;
-      phone.innerHTML=`&lt;div class=&quot;ks-status&quot;&gt;&lt;span&gt;9:41&lt;/span&gt;&lt;span class=&quot;ks-signal&quot;&gt;${icon(&#x27;signal&#x27;)}${icon(&#x27;wifi&#x27;)}${icon(&#x27;battery-full&#x27;)}&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;ks-page-motion ${settingsScreen} ${state.page===&#x27;notes&#x27;?&#x27;ks-notes-screen&#x27;:state.page===&#x27;note-form&#x27;?&#x27;ks-note-form-screen&#x27;:&#x27;&#x27;} ${ledger?&#x27;ks-ledger-screen&#x27;:&#x27;&#x27;} ${fab?&#x27;ks-ledger-with-fab&#x27;:&#x27;&#x27;}&quot;&gt;${ledger?`&lt;div class=&quot;ks-ledger-collapsible&quot;&gt;${top}&lt;/div&gt;${ledgerTabs()}${ledgerFilters()}`:top}&lt;main class=&quot;ks-main&quot;&gt;${pages[state.page]()}${state.notice?`&lt;p class=&quot;ks-success&quot; role=&quot;status&quot;&gt;${escapeText(state.notice)}&lt;/p&gt;`:&#x27;&#x27;}&lt;/main&gt;${fab?`&lt;button type=&quot;button&quot; class=&quot;ks-primary ks-ledger-fab&quot; data-action=&quot;add-entry&quot; aria-label=&quot;记一笔&quot;&gt;${icon(&#x27;plus&#x27;)}&lt;span&gt;记一笔&lt;/span&gt;&lt;/button&gt;`:&#x27;&#x27;}&lt;/div&gt;${form?&#x27;&#x27;:`&lt;nav class=&quot;ks-nav&quot; aria-label=&quot;主导航&quot;&gt;${navs.map(([id,name,ic])=&gt;`&lt;button type=&quot;button&quot; data-page=&quot;${id}&quot; class=&quot;cursor-interaction&quot; ${state.page===id?&#x27;aria-current=&quot;page&quot;&#x27;:&#x27;&#x27;}&gt;&lt;span&gt;${icon(ic)}&lt;/span&gt;${name}&lt;/button&gt;`).join(&#x27;&#x27;)}&lt;/nav&gt;`}&lt;div class=&quot;ks-home-indicator&quot; aria-hidden=&quot;true&quot;&gt;&lt;/div&gt;`;
+      phone.innerHTML=`&lt;div class=&quot;ks-status&quot;&gt;&lt;span&gt;9:41&lt;/span&gt;&lt;span class=&quot;ks-signal&quot;&gt;${icon(&#x27;signal&#x27;)}${icon(&#x27;wifi&#x27;)}${icon(&#x27;battery-full&#x27;)}&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;ks-page-motion ${settingsScreen} ${state.page===&#x27;notes&#x27;?&#x27;ks-notes-screen&#x27;:state.page===&#x27;note-form&#x27;?&#x27;ks-note-form-screen&#x27;:&#x27;&#x27;} ${ledger?&#x27;ks-ledger-screen&#x27;:&#x27;&#x27;}&quot;&gt;${ledger?`&lt;div class=&quot;ks-ledger-collapsible&quot;&gt;${top}&lt;/div&gt;${ledgerTabs()}${ledgerFilters()}`:top}&lt;main class=&quot;ks-main ${ledgerFab?&#x27;ks-list-add-fab-space&#x27;:&#x27;&#x27;}&quot;&gt;${pages[state.page]()}${state.notice?`&lt;p class=&quot;ks-success&quot; role=&quot;status&quot;&gt;${escapeText(state.notice)}&lt;/p&gt;`:&#x27;&#x27;}&lt;/main&gt;${fab}&lt;/div&gt;${form?&#x27;&#x27;:`&lt;nav class=&quot;ks-nav&quot; aria-label=&quot;主导航&quot;&gt;${navs.map(([id,name,ic])=&gt;`&lt;button type=&quot;button&quot; data-page=&quot;${id}&quot; class=&quot;cursor-interaction&quot; ${state.page===id?&#x27;aria-current=&quot;page&quot;&#x27;:&#x27;&#x27;}&gt;&lt;span&gt;${icon(ic)}&lt;/span&gt;${name}&lt;/button&gt;`).join(&#x27;&#x27;)}&lt;/nav&gt;`}&lt;div class=&quot;ks-home-indicator&quot; aria-hidden=&quot;true&quot;&gt;&lt;/div&gt;`;
       if(state.calcOpen){phone.insertAdjacentHTML(&#x27;beforeend&#x27;,calculatorSheet());phone.querySelector(&#x27;.ks-top&#x27;).inert=true;phone.querySelector(&#x27;.ks-main&#x27;).inert=true;updateCalculatorReadout();phone.querySelector(&#x27;[data-calc-action=cancel]&#x27;).focus({preventScroll:true});}
       if(state.deletePending){phone.insertAdjacentHTML(&#x27;beforeend&#x27;,deleteConfirmation());phone.querySelector(&#x27;.ks-top&#x27;).inert=true;phone.querySelector(&#x27;.ks-main&#x27;).inert=true;phone.querySelector(&#x27;[data-delete-action=cancel]&#x27;).focus({preventScroll:true});}
       if(noteList.confirmation){
@@ -4138,6 +4143,16 @@ html&gt;body{padding:0}&lt;/style&gt;
       if(state.page===&#x27;appearance&#x27;)updateAppearancePreview();
       globalThis.lucide?.createIcons({root:phone,attrs:{width:18,height:18}});
       if(ledger)attachLedgerScroll(ledgerPosition,ledgerCollapse,ledgerCompact);
+      if(notes){
+        const list=phone.querySelector(&#x27;[data-note-results]&#x27;),button=phone.querySelector(&#x27;.ks-list-add-fab&#x27;);
+        const nextKey=noteListQueryKey();
+        const update=()=&gt;button.classList.toggle(&#x27;ks-fab-compact&#x27;,list.scrollTop&gt;0);
+        list.scrollTop=noteScrollKey===nextKey?noteScrollTop:0;
+        noteScrollKey=nextKey;
+        update();
+        list.addEventListener(&#x27;scroll&#x27;,update,{passive:true});
+        forwardListAddFabScroll(button,list);
+      }
       rendering=false;
       const previousStack=previous?.stack??[],pageIndex=previousStack.indexOf(state.page);
       const stack=primary(state.page)?[state.page]:pageIndex&lt;0?[...previousStack,state.page]:previousStack.slice(0,pageIndex+1);
@@ -4941,6 +4956,7 @@ html&gt;body{padding:0}&lt;/style&gt;
       const e=event.target;
       if(e.matches(&#x27;[data-note-search]&#x27;)){
         noteList.filter.query=e.value;
+        noteScrollKey=noteListQueryKey();
         const results=phone.querySelector(&#x27;[data-note-results]&#x27;);
         results.innerHTML=noteResults();
         results.scrollTop=0;

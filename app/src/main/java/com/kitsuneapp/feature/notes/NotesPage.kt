@@ -92,22 +92,23 @@ internal fun NotesPage(
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (visible.isEmpty()) item {
-                EmptyState(if (filter.hasConditions || filter.query.isNotBlank()) "没有符合条件的记事"
-                    else if (range == NoteRange.ALL) "暂无记事" else "暂无${range.label}事项")
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            LazyColumn(Modifier.fillMaxSize(), state = listState,
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = ListAddFabBottomPadding),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (visible.isEmpty()) item {
+                    EmptyState(if (filter.hasConditions || filter.query.isNotBlank()) "没有符合条件的记事"
+                        else if (range == NoteRange.ALL) "暂无记事" else "暂无${range.label}事项")
+                }
+                items(visible, key = { it.id }) { note ->
+                    NoteCard(
+                        note, today, authorNames.getValue(note.authorId), categoryNames[note.categoryId] ?: "未分类",
+                        busy, { viewNote(note.id) },
+                    ) { checked -> model.save { setNoteCompleted(note.id, checked) } }
+                }
             }
-            items(visible, key = { it.id }) { note ->
-                NoteCard(
-                    note, today, authorNames.getValue(note.authorId), categoryNames[note.categoryId] ?: "未分类",
-                    busy, { viewNote(note.id) },
-                ) { checked -> model.save { setNoteCompleted(note.id, checked) } }
-            }
-        }
-        Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp), contentAlignment = Alignment.CenterEnd) {
-            Primary("新增记事", { open("noteForm/-") }, enabled = !busy, icon = designIcon(R.drawable.ks_plus))
+            ListAddFab("新增记事", !listState.canScrollBackward, { open("noteForm/-") },
+                remember(listState) { ListFabScrollTarget(listState) }, enabled = !busy)
         }
     }
     if (showFilter) NotesFilterSheet(records, filter, { showFilter = false }) {

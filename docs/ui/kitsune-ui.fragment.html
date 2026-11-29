@@ -360,7 +360,6 @@
   #kitsune-preview .ks-phone:has(>.ks-ledger-screen){height:clamp(570px,92vh,740px);min-height:0}
   #kitsune-preview .ks-ledger-screen{position:relative;min-height:0;overflow:hidden}
   #kitsune-preview .ks-ledger-screen .ks-main{min-height:0;overflow-y:auto;overflow-anchor:none;overscroll-behavior:contain;padding-top:12px}
-  #kitsune-preview .ks-ledger-with-fab .ks-main{padding-bottom:84px}
   #kitsune-preview .ks-ledger-screen .ks-tabs{flex:none;margin:0 var(--ks-space-4)}
   #kitsune-preview .ks-ledger-collapsible{flex:none;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
   #kitsune-preview .ks-ledger-collapsible>*{flex:none}
@@ -373,25 +372,25 @@
   #kitsune-preview .ks-ledger-list-actions{display:flex;align-items:center;gap:8px}
   #kitsune-preview .ks-ledger-list-actions .ks-choice{display:flex;align-items:center;gap:6px}
   #kitsune-preview .ks-ledger-list-actions svg{width:18px;height:18px}
-  #kitsune-preview .ks-ledger-fab{position:absolute;z-index:1;inset:auto 16px 16px auto;border-radius:999px;min-height:56px;min-width:56px;justify-content:center;gap:0;padding:8px 16px;box-shadow:0 4px 10px #0003;touch-action:pan-x}
-  #kitsune-preview .ks-ledger-fab span{display:block;overflow:hidden;white-space:nowrap;max-width:7em;padding-left:8px;transition:max-width 180ms ease,padding-left 180ms ease,opacity 140ms ease}
-  #kitsune-preview .ks-ledger-fab.ks-fab-compact span{max-width:0;padding-left:0;opacity:0}
-  @media(prefers-reduced-motion:reduce){#kitsune-preview .ks-ledger-fab span{transition:none}}
+  #kitsune-preview .ks-list-add-fab{position:absolute;z-index:1;inset:auto 16px 16px auto;border-radius:999px;min-height:56px;min-width:56px;justify-content:center;gap:0;padding:8px 16px;box-shadow:0 4px 10px #0003;touch-action:pan-x}
+  #kitsune-preview .ks-list-add-fab span{display:block;overflow:hidden;white-space:nowrap;max-width:7em;padding-left:8px;transition:max-width 180ms ease,padding-left 180ms ease,opacity 140ms ease}
+  #kitsune-preview .ks-list-add-fab.ks-fab-compact span{max-width:0;padding-left:0;opacity:0}
+  @media(prefers-reduced-motion:reduce){#kitsune-preview .ks-list-add-fab span{transition:none}}
   #kitsune-preview .ks-phone:has(>:is(.ks-notes-screen,.ks-note-form-screen)){height:clamp(520px,92vh,776px);min-height:0}
-  #kitsune-preview .ks-notes-screen{min-height:0}
-  #kitsune-preview .ks-notes-screen .ks-main{display:flex;flex-direction:column;gap:8px;overflow:hidden;min-height:0}
+  #kitsune-preview .ks-notes-screen{position:relative;min-height:0;overflow:hidden}
+  #kitsune-preview .ks-notes-screen .ks-main{display:flex;flex-direction:column;gap:8px;overflow:hidden;min-height:0;padding-bottom:0}
   #kitsune-preview .ks-notes-screen .ks-top{display:flex;justify-content:space-between;align-items:center}
   #kitsune-preview .ks-notes-screen .ks-top .ks-title{flex:1}
   #kitsune-preview .ks-note-toolbar{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:0 12px}
   #kitsune-preview .ks-note-toolbar button{min-height:44px}
   #kitsune-preview [data-note-results]{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  #kitsune-preview .ks-list-add-fab-space{padding-bottom:84px}
   #kitsune-preview .ks-note-card{flex:none;align-items:flex-start;padding:8px;min-height:0}
   #kitsune-preview .ks-note-card-body{flex:1;min-width:0;display:grid;gap:3px;text-align:left;background:transparent;color:inherit;border:0;padding:0}
   #kitsune-preview .ks-note-card input[type=checkbox]{width:20px;height:20px;accent-color:var(--ks-accent)}
   #kitsune-preview .ks-note-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
   #kitsune-preview .ks-note-overdue{color:var(--ks-danger)}
   #kitsune-preview .ks-note-full{white-space:pre-wrap;overflow-wrap:anywhere}
-  #kitsune-preview .ks-note-add{display:flex;justify-content:flex-end}
   #kitsune-preview .ks-note-meta{display:flex;flex-wrap:wrap;column-gap:8px}
   #kitsune-preview .ks-note-form-screen{min-height:0}
   #kitsune-preview .ks-note-form-screen .ks-main,#kitsune-preview [data-note-form]{display:flex;flex-direction:column;min-height:0;flex:1}
@@ -860,7 +859,7 @@
       const main=phone.querySelector('.ks-ledger-screen .ks-main');
       if(!main)return;
       const parts=[...phone.querySelectorAll('.ks-ledger-screen .ks-ledger-collapsible')];
-      const fab=phone.querySelector('.ks-ledger-fab');
+      const fab=phone.querySelector('.ks-list-add-fab');
       let sizes=[],height=0,previous=position;
       const layout=()=>{
         const visible=height?1-collapsed/height:1;
@@ -894,45 +893,7 @@
         previous=main.scrollTop;
       });
       parts.forEach(part=>observer.observe(part.firstElementChild));
-      if(fab){
-        let drag=null,suppressClick=false;
-        fab.addEventListener('wheel',event=>{
-          if(!event.deltaY)return;
-          event.preventDefault();
-          main.scrollTop+=event.deltaY;
-        },{passive:false});
-        fab.addEventListener('pointerdown',event=>{
-          if(!event.isPrimary||(event.pointerType==='mouse'&&event.button!==0))return;
-          drag={id:event.pointerId,x:event.clientX,y:event.clientY,lastY:event.clientY,dragging:false};
-        });
-        fab.addEventListener('pointermove',event=>{
-          if(drag?.id!==event.pointerId)return;
-          const dy=event.clientY-drag.y,dx=event.clientX-drag.x;
-          if(!drag.dragging){
-            if(Math.abs(dy)<=8||Math.abs(dy)<Math.abs(dx))return;
-            drag.dragging=true;suppressClick=true;
-            try{fab.setPointerCapture(event.pointerId);}catch{}
-            main.scrollTop-=dy;
-          }else{
-            main.scrollTop-=event.clientY-drag.lastY;
-          }
-          drag.lastY=event.clientY;
-        });
-        const finishDrag=event=>{
-          if(drag?.id!==event.pointerId)return;
-          const wasDragging=drag.dragging;
-          drag=null;
-          if(wasDragging)setTimeout(()=>{suppressClick=false;},0);
-        };
-        fab.addEventListener('pointerup',finishDrag);
-        fab.addEventListener('pointercancel',finishDrag);
-        fab.addEventListener('click',event=>{
-          if(!suppressClick)return;
-          suppressClick=false;
-          event.preventDefault();
-          event.stopPropagation();
-        });
-      }
+      if(fab)forwardListAddFabScroll(fab,main);
     }
     function ledgerFiltersDialog(){
       const draft=state.ledgerFilterDraft;
@@ -1702,6 +1663,7 @@
     ];
     const blankNoteFilter=()=>({due:'ANY',from:'',to:'',dueFrom:'',dueTo:'',status:null,author:null,category:null,pinned:false,query:''});
     const noteList={range:null,sort:null,search:false,homeDeadline:false,filter:blankNoteFilter(),draft:null,editing:null,id:null,returnPage:'notes',domain:'author',option:null,confirmation:null};
+    const noteListQueryKey=()=>JSON.stringify([noteList.range??notePreferences.range,noteList.sort??notePreferences.sort,noteList.filter]);
     const notePending=n=>n.status!=='NOTE'&&n.status!=='DONE';
     const noteInRange=(status,range)=>({ALL:notePreferences.completed||status!=='DONE',PENDING:notePending({status}),MEMOS:status==='NOTE',DONE:status==='DONE'})[range];
     const noteOverdue=n=>notePending(n)&&!!n.due&&n.due<demoToday;
@@ -1750,8 +1712,7 @@
         ${noteList.search||noteList.filter.query?`<input type="search" class="ks-control" data-note-search aria-label="搜索标题或内容" placeholder="搜索标题或内容" value="${escapeText(noteList.filter.query)}">`:''}
         <div class="ks-note-toolbar"><div data-note-clear ${filterActive?'':'hidden'}>${noteAction('clear','清除筛选','x','ks-text-btn')}</div>
           <button type="button" class="ks-text-btn" aria-label="记事排序 · ${noteName(noteSorts,noteList.sort??notePreferences.sort)}" data-select-open="note-sort">${icon('arrow-down-wide-narrow')}${noteName(noteSorts,noteList.sort??notePreferences.sort)}</button></div>
-        <div class="ks-record-list" data-note-results>${noteResults()}</div>
-        <div class="ks-note-add">${noteAction('new','新增记事','plus','ks-primary')}</div>`;
+        <div class="ks-record-list ks-list-add-fab-space" data-note-results>${noteResults()}</div>`;
     }
     function noteResults(){
       const visible=notesVisible();
@@ -2148,9 +2109,52 @@
         themeAnimation=phone.animate([from,themeValues()],{duration:motion.theme,easing:motion.easing});
       }
     }
-    let settingsScrollTop=0;
+
+    const listAddFab=(label,actionAttribute)=>`<button type="button" class="ks-primary ks-list-add-fab" ${actionAttribute} aria-label="${label}">${icon('plus')}<span aria-hidden="true">${label}</span></button>`;
+
+    function forwardListAddFabScroll(fab,list){
+      let drag=null,suppressClick=false;
+      fab.addEventListener('wheel',event=>{
+        if(!event.deltaY)return;
+        event.preventDefault();
+        list.scrollTop+=event.deltaY;
+      },{passive:false});
+      fab.addEventListener('pointerdown',event=>{
+        if(!event.isPrimary||(event.pointerType==='mouse'&&event.button!==0))return;
+        drag={id:event.pointerId,x:event.clientX,y:event.clientY,lastY:event.clientY,dragging:false};
+      });
+      fab.addEventListener('pointermove',event=>{
+        if(drag?.id!==event.pointerId)return;
+        const dy=event.clientY-drag.y,dx=event.clientX-drag.x;
+        if(!drag.dragging){
+          if(Math.abs(dy)<=8||Math.abs(dy)<Math.abs(dx))return;
+          drag.dragging=true;suppressClick=true;
+          try{fab.setPointerCapture(event.pointerId);}catch{}
+          list.scrollTop-=dy;
+        }else{
+          list.scrollTop-=event.clientY-drag.lastY;
+        }
+        drag.lastY=event.clientY;
+      });
+      const finishDrag=event=>{
+        if(drag?.id!==event.pointerId)return;
+        const wasDragging=drag.dragging;
+        drag=null;
+        if(wasDragging)setTimeout(()=>{suppressClick=false;},0);
+      };
+      fab.addEventListener('pointerup',finishDrag);
+      fab.addEventListener('pointercancel',finishDrag);
+      fab.addEventListener('click',event=>{
+        if(!suppressClick)return;
+        suppressClick=false;
+        event.preventDefault();
+        event.stopPropagation();
+      });
+    }
+    let settingsScrollTop=0, noteScrollTop=0, noteScrollKey;
     function render(){
       const previous=rendered,kind=modalKind(),key=localKey(),changingPage=previous&&previous.page!==state.page;
+      if(previous?.page==='notes')noteScrollTop=phone.querySelector('[data-note-results]').scrollTop;
       if(previous?.page==='settings')settingsScrollTop=phone.querySelector('.ks-settings-screen .ks-main').scrollTop;
       const keepingForm=previous?.page===state.page&&['meal-form','entry','wallet-edit','note-form','note-option'].includes(state.page);
       const formScroller=state.page==='note-form'?'.ks-note-form-body':'.ks-main';
@@ -2182,12 +2186,13 @@
       const mealViewDay=state.page==='meal-form'&&state.editing&&state.mealFromFilter?`<button type="button" class="ks-toolbar-action cursor-interaction" data-action="meal-view-day">${icon('calendar-days')}查看当天</button>`:'';
       const header=state.page==='home'?`<div class="ks-home-brand"><span class="ks-app-mark"><img src="data:image/webp;base64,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" alt=""></span><div>${heading}<p class="ks-sub">11 月 17 日 · 星期二</p></div></div>`:form?`<button type="button" class="ks-icon-btn cursor-interaction" data-action="back" aria-label="返回">${icon('arrow-left')}</button>${heading}${mealViewDay}`:heading;
       const pages={home:pageHome,meals:pageMeals,ledger:pageLedger,notes:pageNotes,'note-detail':pageNoteDetail,'note-form':pageNoteForm,'note-settings':pageNoteSettings,'note-vocabulary':pageNoteVocabulary,'note-option':pageNoteOption,settings:pageSettings,appearance:pageAppearance,'local-backup':pageLocalBackup,'csv-transfer':pageCsvTransfer,'wallet-edit':pageWalletEdit,'meal-form':pageMealForm,entry:pageEntry,'entry-detail':pageEntryDetail,'category-manager':pageCategoryManager,'category-owned':pageOwnedCategories,'category-detail':pageCategoryDetail,github:pageGitHubBackup};
-      const ledger=state.page==='ledger',fab=ledger&&state.ledgerTab==='流水';
+      const ledger=state.page==='ledger',notes=state.page==='notes',ledgerFab=ledger&&state.ledgerTab==='流水';
+      const fab=ledgerFab?listAddFab('记一笔','data-action="add-entry"'):notes?listAddFab('新增记事','data-note-action="new"'):'';
       const settingsScreen=state.page==='settings'||state.page==='github'?`ks-${state.page}-screen`:'';
       const noteFilterAction=state.page==='notes'
         ?`<button type="button" class="ks-icon-btn" aria-label="${noteList.search&&!noteList.filter.query?'收起搜索':'搜索记事'}" data-note-action="search">${icon('search')}</button><button type="button" class="ks-icon-btn" aria-label="筛选记事" data-note-action="filter">${icon('list-filter')}</button>`:'';
       const top=`<header class="ks-top ${form?'ks-subpage':''}">${header}${noteFilterAction}</header>`;
-      phone.innerHTML=`<div class="ks-status"><span>9:41</span><span class="ks-signal">${icon('signal')}${icon('wifi')}${icon('battery-full')}</span></div><div class="ks-page-motion ${settingsScreen} ${state.page==='notes'?'ks-notes-screen':state.page==='note-form'?'ks-note-form-screen':''} ${ledger?'ks-ledger-screen':''} ${fab?'ks-ledger-with-fab':''}">${ledger?`<div class="ks-ledger-collapsible">${top}</div>${ledgerTabs()}${ledgerFilters()}`:top}<main class="ks-main">${pages[state.page]()}${state.notice?`<p class="ks-success" role="status">${escapeText(state.notice)}</p>`:''}</main>${fab?`<button type="button" class="ks-primary ks-ledger-fab" data-action="add-entry" aria-label="记一笔">${icon('plus')}<span>记一笔</span></button>`:''}</div>${form?'':`<nav class="ks-nav" aria-label="主导航">${navs.map(([id,name,ic])=>`<button type="button" data-page="${id}" class="cursor-interaction" ${state.page===id?'aria-current="page"':''}><span>${icon(ic)}</span>${name}</button>`).join('')}</nav>`}<div class="ks-home-indicator" aria-hidden="true"></div>`;
+      phone.innerHTML=`<div class="ks-status"><span>9:41</span><span class="ks-signal">${icon('signal')}${icon('wifi')}${icon('battery-full')}</span></div><div class="ks-page-motion ${settingsScreen} ${state.page==='notes'?'ks-notes-screen':state.page==='note-form'?'ks-note-form-screen':''} ${ledger?'ks-ledger-screen':''}">${ledger?`<div class="ks-ledger-collapsible">${top}</div>${ledgerTabs()}${ledgerFilters()}`:top}<main class="ks-main ${ledgerFab?'ks-list-add-fab-space':''}">${pages[state.page]()}${state.notice?`<p class="ks-success" role="status">${escapeText(state.notice)}</p>`:''}</main>${fab}</div>${form?'':`<nav class="ks-nav" aria-label="主导航">${navs.map(([id,name,ic])=>`<button type="button" data-page="${id}" class="cursor-interaction" ${state.page===id?'aria-current="page"':''}><span>${icon(ic)}</span>${name}</button>`).join('')}</nav>`}<div class="ks-home-indicator" aria-hidden="true"></div>`;
       if(state.calcOpen){phone.insertAdjacentHTML('beforeend',calculatorSheet());phone.querySelector('.ks-top').inert=true;phone.querySelector('.ks-main').inert=true;updateCalculatorReadout();phone.querySelector('[data-calc-action=cancel]').focus({preventScroll:true});}
       if(state.deletePending){phone.insertAdjacentHTML('beforeend',deleteConfirmation());phone.querySelector('.ks-top').inert=true;phone.querySelector('.ks-main').inert=true;phone.querySelector('[data-delete-action=cancel]').focus({preventScroll:true});}
       if(noteList.confirmation){
@@ -2247,6 +2252,16 @@
       if(state.page==='appearance')updateAppearancePreview();
       globalThis.lucide?.createIcons({root:phone,attrs:{width:18,height:18}});
       if(ledger)attachLedgerScroll(ledgerPosition,ledgerCollapse,ledgerCompact);
+      if(notes){
+        const list=phone.querySelector('[data-note-results]'),button=phone.querySelector('.ks-list-add-fab');
+        const nextKey=noteListQueryKey();
+        const update=()=>button.classList.toggle('ks-fab-compact',list.scrollTop>0);
+        list.scrollTop=noteScrollKey===nextKey?noteScrollTop:0;
+        noteScrollKey=nextKey;
+        update();
+        list.addEventListener('scroll',update,{passive:true});
+        forwardListAddFabScroll(button,list);
+      }
       rendering=false;
       const previousStack=previous?.stack??[],pageIndex=previousStack.indexOf(state.page);
       const stack=primary(state.page)?[state.page]:pageIndex<0?[...previousStack,state.page]:previousStack.slice(0,pageIndex+1);
@@ -3050,6 +3065,7 @@
       const e=event.target;
       if(e.matches('[data-note-search]')){
         noteList.filter.query=e.value;
+        noteScrollKey=noteListQueryKey();
         const results=phone.querySelector('[data-note-results]');
         results.innerHTML=noteResults();
         results.scrollTop=0;

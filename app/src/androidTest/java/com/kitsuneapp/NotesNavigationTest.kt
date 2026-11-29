@@ -1,7 +1,10 @@
 package com.kitsuneapp
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.espresso.Espresso.closeSoftKeyboard
@@ -12,6 +15,8 @@ import com.kitsuneapp.data.saveNote
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import java.time.LocalDateTime
 import java.util.UUID
 
@@ -30,7 +35,7 @@ class NotesNavigationTest {
             compose.onNodeWithContentDescription("搜索标题或内容").assertIsDisplayed()
             compose.onNodeWithContentDescription("收起搜索").performClick()
             compose.onNodeWithContentDescription("搜索标题或内容").assertDoesNotExist()
-            compose.onNodeWithText("新增记事").performClick()
+            compose.onNodeWithContentDescription("新增记事").performClick()
             val contentField = compose.onNodeWithContentDescription("内容（必填）")
             contentField.performTouchInput { click() }
             contentField.performTextInput(body)
@@ -64,6 +69,62 @@ class NotesNavigationTest {
         } finally {
             val repository = runBlocking { (compose.activity.application as KitsuneApplication).repository() }
             runBlocking { repository.read().notes.filter { it.content == body }.forEach { repository.deleteNote(it.id) } }
+        }
+    }
+
+    @Test
+    fun draggingFromExpandedAndCircularAddButtonScrollsNotesWithoutOpeningForms() {
+        compose.waitUntilAtLeastOneExists(hasText("日常记录"), 20_000)
+        val repository = runBlocking { (compose.activity.application as KitsuneApplication).repository() }
+        val prefix = "滑动记事 ${UUID.randomUUID()} "
+        val recordedAt = LocalDateTime.of(2000, 1, 1, 12, 0)
+        try {
+            runBlocking {
+                val preferences = repository.read().notePreferences
+                repeat(24) { index ->
+                    repository.saveNote(NoteDraft.new(recordedAt.plusMinutes(index.toLong()), preferences)
+                        .copy(title = "$prefix$index", content = "纵向滑动测试", status = NoteStatus.NOTE))
+                }
+            }
+            compose.onNodeWithText("记事").performClick()
+            compose.onNodeWithText("备忘").performClick()
+            compose.waitUntilAtLeastOneExists(hasText("${prefix}23"), 20_000)
+            val fab = compose.onNodeWithContentDescription("新增记事")
+            val list = compose.onNode(hasScrollToNodeAction())
+            fun bounds() = fab.fetchSemanticsNode().boundsInRoot
+            fun position() = list.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+            fun dragFromButton() {
+                val button = bounds()
+                compose.onRoot().performTouchInput {
+                    val start = Offset(button.left + button.width * 0.3f, button.center.y)
+                    swipe(start, start - Offset(0f, 180.dp.toPx()), durationMillis = 450)
+                }
+                compose.onNodeWithText("新增记事").assertDoesNotExist()
+                compose.onNodeWithText("记事详情").assertDoesNotExist()
+            }
+
+            val expandedWidth = bounds().width
+            assertEquals(0f, position(), 0f)
+            dragFromButton()
+            val firstDragPosition = position()
+            assertTrue(firstDragPosition > 0f)
+            assertTrue(bounds().width < expandedWidth)
+            dragFromButton()
+            assertTrue(position() > firstDragPosition)
+
+            val lastTitle = hasText("${prefix}0")
+            list.performScrollToNode(lastTitle)
+            dragFromButton()
+            assertTrue(compose.onNode(lastTitle).assertIsDisplayed().fetchSemanticsNode().boundsInRoot.bottom < bounds().top)
+            list.performScrollToIndex(0)
+            assertEquals(expandedWidth, bounds().width, 0f)
+            val expandedCenter = bounds().center
+            compose.onRoot().performTouchInput { click(expandedCenter) }
+            compose.onNodeWithContentDescription("内容（必填）").assertIsDisplayed()
+        } finally {
+            runBlocking {
+                repository.read().notes.filter { it.title.startsWith(prefix) }.forEach { repository.deleteNote(it.id) }
+            }
         }
     }
 
