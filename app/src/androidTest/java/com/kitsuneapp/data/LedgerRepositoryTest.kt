@@ -53,7 +53,7 @@ class LedgerRepositoryTest {
         val context = instrumentation.targetContext
         val state = repo.read().state
         val migration = MigrationTestHelper(instrumentation, KitsuneDatabase::class.java)
-        for (version in 1..3) {
+        for (version in 1..4) {
             val name = "wallet-migration-" + newId()
             val defaultWalletId = a.id.takeIf { version >= 2 }
             try {
@@ -79,7 +79,12 @@ class LedgerRepositoryTest {
                 }
                 val upgraded = Room.databaseBuilder(context, KitsuneDatabase::class.java, name).build()
                 try {
-                    assertEquals(state.copy(defaultWalletId = defaultWalletId), upgraded.records().state())
+                    assertEquals(state.copy(defaultWalletId = defaultWalletId, arrayElements = state.arrayElements + 1),
+                        upgraded.records().state())
+                    val authors = upgraded.records().noteAuthors()
+                    assertEquals(listOf("本人"), authors.map { it.name })
+                    assertEquals(authors.single().id, upgraded.records().notePreferences()?.defaultAuthorId)
+                    assertTrue(upgraded.records().notes().isEmpty())
                     assertEquals(a, upgraded.records().wallet(a.id))
                     assertEquals(expenseCategory, upgraded.records().category(expenseCategory.id))
                 } finally {

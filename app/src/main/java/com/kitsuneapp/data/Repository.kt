@@ -18,6 +18,10 @@ data class Records(
     val preparation: Map<String, List<String>>,
     val wallets: List<Wallet>,
     val entries: List<FinancialEntry>,
+    val notes: List<NoteRecord> = emptyList(),
+    val noteAuthors: List<NoteAuthor> = emptyList(),
+    val noteCategories: List<NoteCategory> = emptyList(),
+    val notePreferences: NotePreferences = NotePreferences(),
 ) {
     val methodNames = methods.associate { it.id to it.name }
     val categoryNames = categories.associate { it.id to it.name }
@@ -74,7 +78,9 @@ class Repository internal constructor(
             seedCategory("3", Scope.EXPENSE, "未分类", now, default = true, sort = 0),
         ))
         dao.put(ThemePreferences())
-        dao.put(DataState(installationId = installationId, datasetId = newId(), arrayElements = 6))
+        dao.put(initialNoteAuthor(now))
+        dao.put(NotePreferences())
+        dao.put(DataState(installationId = installationId, datasetId = newId(), arrayElements = dao.countElements()))
     }
 
     private fun seedCategory(suffix: String, scope: Scope, name: String, now: String, sort: Int, default: Boolean = false) =
@@ -92,7 +98,8 @@ class Repository internal constructor(
 
     suspend fun read(): Records = database.withTransaction {
         Records(ownedState(), checkNotNull(dao.theme()), dao.methods(), dao.categories(), dao.meals(),
-            dao.preparation().groupBy({ it.mealId }, { it.categoryId }), dao.wallets(), dao.entries())
+            dao.preparation().groupBy({ it.mealId }, { it.categoryId }), dao.wallets(), dao.entries(),
+            dao.notes(), dao.noteAuthors(), dao.noteCategories(), checkNotNull(dao.notePreferences()))
     }
 
     internal suspend fun change(block: suspend (DataState) -> Boolean): Boolean = writes.withLock {
@@ -234,4 +241,4 @@ class Repository internal constructor(
     }
 }
 
-private fun nextSortOrder(lastOrder: Int?): Int = lastOrder?.let { if (it == Int.MAX_VALUE) it else it + 1 } ?: 0
+internal fun nextSortOrder(lastOrder: Int?): Int = lastOrder?.let { if (it == Int.MAX_VALUE) it else it + 1 } ?: 0

@@ -7,16 +7,49 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.migration.AutoMigrationSpec
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.execSQL
 
 @Database(
     entities = [MealMethod::class, Category::class, MealRecord::class, MealPreparationCategory::class,
-        Wallet::class, FinancialEntry::class, ThemePreferences::class, ImportReceipt::class, DataState::class],
-    version = 4,
+        Wallet::class, FinancialEntry::class, ThemePreferences::class, ImportReceipt::class, DataState::class,
+        NoteAuthor::class, NoteCategory::class, NoteRecord::class, NotePreferences::class],
+    version = 5,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4),
+        AutoMigration(from = 4, to = 5, spec = SeedNotesOnMigration::class),
+    ],
 )
 abstract class KitsuneDatabase : RoomDatabase() {
     abstract fun records(): RecordsDao
+}
+
+class SeedNotesOnMigration : AutoMigrationSpec {
+    override fun onPostMigrate(connection: SQLiteConnection) {
+        val author = initialNoteAuthor(utcNow())
+        val settings = NotePreferences()
+        connection.prepare(
+            "INSERT INTO NoteAuthor (id, name, normalizedName, sortOrder, archived, createdAt, updatedAt) VALUES (?, ?, ?, 0, 0, ?, ?)",
+        ).use { statement ->
+            statement.bindText(1, author.id)
+            statement.bindText(2, author.name)
+            statement.bindText(3, author.normalizedName)
+            statement.bindText(4, author.createdAt)
+            statement.bindText(5, author.updatedAt)
+            statement.step()
+        }
+        connection.prepare(
+            "INSERT INTO NotePreferences (`key`, defaultAuthorId, defaultRange, sort, showCompletedInAll, showHomeOverview) VALUES (0, ?, ?, ?, 0, 1)",
+        ).use { statement ->
+            statement.bindText(1, settings.defaultAuthorId)
+            statement.bindText(2, settings.defaultRange.name)
+            statement.bindText(3, settings.sort.name)
+            statement.step()
+        }
+        connection.execSQL("UPDATE DataState SET arrayElements = arrayElements + 1 WHERE `key` = 0")
+    }
 }
 
 @Dao
@@ -29,6 +62,27 @@ interface RecordsDao {
     suspend fun setDefaultWallet(id: String?)
     @Query("SELECT * FROM ThemePreferences WHERE `key` = 0") suspend fun theme(): ThemePreferences?
     @Upsert suspend fun put(theme: ThemePreferences)
+
+    @Query("SELECT * FROM NoteRecord ORDER BY recordedDate DESC, recordedTime DESC, id") suspend fun notes(): List<NoteRecord>
+    @Query("SELECT * FROM NoteRecord WHERE id = :id") suspend fun note(id: String): NoteRecord?
+    @Upsert suspend fun put(note: NoteRecord)
+    @Query("DELETE FROM NoteRecord WHERE id = :id") suspend fun deleteNote(id: String): Int
+
+    @Query("SELECT * FROM NoteAuthor ORDER BY sortOrder, id") suspend fun noteAuthors(): List<NoteAuthor>
+    @Query("SELECT * FROM NoteAuthor WHERE id = :id") suspend fun noteAuthor(id: String): NoteAuthor?
+    @Query("SELECT * FROM NoteAuthor WHERE normalizedName = :name") suspend fun noteAuthorByName(name: String): NoteAuthor?
+    @Query("SELECT * FROM NoteAuthor WHERE archived = 0 ORDER BY sortOrder, id LIMIT 1") suspend fun activeNoteAuthor(): NoteAuthor?
+    @Query("SELECT MAX(sortOrder) FROM NoteAuthor") suspend fun maxNoteAuthorOrder(): Int?
+    @Upsert suspend fun put(author: NoteAuthor)
+
+    @Query("SELECT * FROM NoteCategory ORDER BY sortOrder, id") suspend fun noteCategories(): List<NoteCategory>
+    @Query("SELECT * FROM NoteCategory WHERE id = :id") suspend fun noteCategory(id: String): NoteCategory?
+    @Query("SELECT * FROM NoteCategory WHERE normalizedName = :name") suspend fun noteCategoryByName(name: String): NoteCategory?
+    @Query("SELECT MAX(sortOrder) FROM NoteCategory") suspend fun maxNoteCategoryOrder(): Int?
+    @Upsert suspend fun put(category: NoteCategory)
+
+    @Query("SELECT * FROM NotePreferences WHERE `key` = 0") suspend fun notePreferences(): NotePreferences?
+    @Upsert suspend fun put(preferences: NotePreferences)
 
     @Query("SELECT * FROM MealMethod ORDER BY sortOrder, id") suspend fun methods(): List<MealMethod>
     @Query("SELECT MAX(sortOrder) FROM MealMethod") suspend fun maxMethodOrder(): Int?
@@ -89,7 +143,7 @@ interface RecordsDao {
     @Query("SELECT * FROM ImportReceipt WHERE kind = :kind AND sha256 = :sha") suspend fun receipt(kind: CsvKind, sha: String): ImportReceipt?
     @Insert suspend fun insert(receipt: ImportReceipt)
 
-    @Query("SELECT (SELECT COUNT(*) FROM MealMethod) + (SELECT COUNT(*) FROM Category) + (SELECT COUNT(*) FROM MealRecord) + (SELECT COUNT(*) FROM MealPreparationCategory) + (SELECT COUNT(*) FROM Wallet) + (SELECT COUNT(*) FROM FinancialEntry) + (SELECT COUNT(*) FROM ImportReceipt)")
+    @Query("SELECT (SELECT COUNT(*) FROM MealMethod) + (SELECT COUNT(*) FROM Category) + (SELECT COUNT(*) FROM MealRecord) + (SELECT COUNT(*) FROM MealPreparationCategory) + (SELECT COUNT(*) FROM Wallet) + (SELECT COUNT(*) FROM FinancialEntry) + (SELECT COUNT(*) FROM ImportReceipt) + (SELECT COUNT(*) FROM NoteRecord) + (SELECT COUNT(*) FROM NoteAuthor) + (SELECT COUNT(*) FROM NoteCategory)")
     suspend fun countElements(): Int
 
     @Query("SELECT * FROM MealMethod WHERE id > :after ORDER BY id LIMIT 32")
