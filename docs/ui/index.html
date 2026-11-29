@@ -2271,10 +2271,11 @@ html&gt;body{padding:0}&lt;/style&gt;
   #kitsune-preview .ks-phone:has(&gt;.ks-notes-screen){height:clamp(520px,92vh,776px);min-height:0}
   #kitsune-preview .ks-notes-screen{min-height:0}
   #kitsune-preview .ks-notes-screen .ks-main{display:flex;flex-direction:column;gap:8px;overflow:hidden;min-height:0}
+  #kitsune-preview .ks-notes-screen .ks-top{display:flex;justify-content:space-between;align-items:center}
   #kitsune-preview .ks-note-search{gap:8px}
   #kitsune-preview .ks-note-search input{flex:1;min-width:0}
-  #kitsune-preview [data-note-results]{flex:1;min-height:0;overflow:auto}
-  #kitsune-preview .ks-note-card{align-items:flex-start}
+  #kitsune-preview [data-note-results]{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  #kitsune-preview .ks-note-card{flex:none;align-items:flex-start}
   #kitsune-preview .ks-note-card-body{flex:1;min-width:0;display:grid;gap:4px;text-align:left;background:transparent;color:inherit;border:0;padding:0}
   #kitsune-preview .ks-note-card input[type=checkbox]{width:20px;height:20px;accent-color:var(--ks-accent)}
   #kitsune-preview .ks-note-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
@@ -2921,8 +2922,8 @@ html&gt;body{padding:0}&lt;/style&gt;
       unconfigured:[&#x27;未配置&#x27;,&#x27;&#x27;],
     };
     const localBackupCandidates=[
-      {time:&#x27;2026-11-18 09:30:15 (+08:00)&#x27;,size:&#x27;18.4 KB&#x27;},
-      {time:&#x27;2026-11-17 21:12:04 (+08:00)&#x27;,size:&#x27;17.9 KB&#x27;},
+      {time:&#x27;2026-11-18 09:30:15 (+08:00)&#x27;,size:&#x27;18.4 KB&#x27;,version:&#x27;current&#x27;},
+      {time:&#x27;2026-11-17 21:12:04 (+08:00)&#x27;,size:&#x27;17.9 KB&#x27;,version:&#x27;legacy&#x27;},
     ];
     function pageLocalBackup(){
       const demo=state.localBackupDemo,sc=localBackupScenarios[demo.scenario];
@@ -2945,7 +2946,7 @@ html&gt;body{padding:0}&lt;/style&gt;
           &lt;button type=&quot;button&quot; class=&quot;ks-setting ks-setting-link cursor-interaction&quot; data-local-backup-action=&quot;manual&quot;&gt;${icon(&#x27;files&#x27;)}&lt;span&gt;手动备份&lt;small class=&quot;ks-note&quot; style=&quot;display:block&quot;&gt;导出完整 JSON 到自选位置，不参与自动清理&lt;/small&gt;&lt;/span&gt;${icon(&#x27;chevron-right&#x27;)}&lt;/button&gt;
           &lt;button type=&quot;button&quot; class=&quot;ks-setting ks-setting-link cursor-interaction&quot; data-local-backup-action=&quot;open-restore&quot;&gt;${icon(&#x27;undo-2&#x27;)}&lt;span&gt;恢复备份&lt;small class=&quot;ks-note&quot; style=&quot;display:block&quot;&gt;从自动备份候选或本地 JSON 文件恢复&lt;/small&gt;&lt;/span&gt;${icon(&#x27;chevron-right&#x27;)}&lt;/button&gt;
         &lt;/div&gt;
-        &lt;p class=&quot;ks-note&quot;&gt;完整备份包含所有业务数据和外观。文件为可读 JSON，不含凭据。&lt;/p&gt;
+        &lt;p class=&quot;ks-note&quot;&gt;完整备份包含业务数据、记事与可迁移设置。文件为可读 JSON，不含凭据。&lt;/p&gt;
         &lt;label class=&quot;ks-footnote&quot;&gt;交互预览 · 自动备份状态
           &lt;select data-local-backup-scenario aria-label=&quot;本地自动备份示例状态&quot;&gt;
             ${[[&#x27;normal&#x27;,&#x27;自动备份正常&#x27;],[&#x27;checking&#x27;,&#x27;正在检查完整性&#x27;],[&#x27;failed&#x27;,&#x27;目录暂时无法访问&#x27;],[&#x27;reauth&#x27;,&#x27;目录授权异常&#x27;],[&#x27;unconfigured&#x27;,&#x27;未配置目录&#x27;]].map(([v,l])=&gt;`&lt;option value=&quot;${v}&quot; ${demo.scenario===v?&#x27;selected&#x27;:&#x27;&#x27;}&gt;${l}&lt;/option&gt;`).join(&#x27;&#x27;)}
@@ -2958,7 +2959,7 @@ html&gt;body{padding:0}&lt;/style&gt;
       const body=demo.scenario===&#x27;reauth&#x27;?&#x27;&lt;p class=&quot;ks-note&quot;&gt;自动备份目录授权异常，无法读取目录中的备份。仍可选择其他本地备份文件。&lt;/p&gt;&#x27;
         :demo.scenario===&#x27;unconfigured&#x27;?&#x27;&lt;p class=&quot;ks-note&quot;&gt;尚未配置自动备份目录，可直接选择本地备份文件。&lt;/p&gt;&#x27;
         :demo.scenario===&#x27;failed&#x27;?&#x27;&lt;p class=&quot;ks-error&quot;&gt;无法读取已授权目录中的自动备份&lt;/p&gt;&#x27;
-        :`&lt;p class=&quot;ks-note&quot;&gt;已授权目录中的自动备份（按时间倒序）&lt;/p&gt;&lt;div class=&quot;ks-form&quot;&gt;${localBackupCandidates.map(c=&gt;`&lt;button type=&quot;button&quot; class=&quot;ks-choice ks-full cursor-interaction&quot; style=&quot;justify-content:space-between&quot; data-local-backup-action=&quot;pick-candidate&quot;&gt;&lt;span&gt;&lt;strong&gt;${c.time}&lt;/strong&gt;&lt;small class=&quot;ks-note&quot; style=&quot;display:block;text-align:left&quot;&gt;${c.size}&lt;/small&gt;&lt;/span&gt;${icon(&#x27;chevron-right&#x27;)}&lt;/button&gt;`).join(&#x27;&#x27;)}&lt;/div&gt;`;
+        :`&lt;p class=&quot;ks-note&quot;&gt;已授权目录中的自动备份（按时间倒序）&lt;/p&gt;&lt;div class=&quot;ks-form&quot;&gt;${localBackupCandidates.map(c=&gt;`&lt;button type=&quot;button&quot; class=&quot;ks-choice ks-full cursor-interaction&quot; style=&quot;justify-content:space-between&quot; data-local-backup-action=&quot;pick-candidate&quot; data-backup-version=&quot;${c.version}&quot;&gt;&lt;span&gt;&lt;strong&gt;${c.time}&lt;/strong&gt;&lt;small class=&quot;ks-note&quot; style=&quot;display:block;text-align:left&quot;&gt;${c.size}&lt;/small&gt;&lt;/span&gt;${icon(&#x27;chevron-right&#x27;)}&lt;/button&gt;`).join(&#x27;&#x27;)}&lt;/div&gt;`;
       return `&lt;div class=&quot;ks-modal-overlay ks-delete-overlay&quot;&gt;&lt;section class=&quot;ks-delete-sheet&quot; role=&quot;alertdialog&quot; aria-modal=&quot;true&quot; aria-label=&quot;恢复备份&quot;&gt;
         &lt;h3&gt;恢复备份&lt;/h3&gt;
         ${body}
@@ -2966,13 +2967,30 @@ html&gt;body{padding:0}&lt;/style&gt;
         &lt;div class=&quot;ks-period-actions&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ks-text-btn cursor-interaction&quot; data-local-backup-action=&quot;close-restore&quot;&gt;取消&lt;/button&gt;&lt;/div&gt;
       &lt;/section&gt;&lt;/div&gt;`;
     }
+    const csvLabels={MEALS:&#x27;用餐&#x27;,LEDGER:&#x27;记账&#x27;,NOTES:&#x27;记事&#x27;};
+    const legacyNotesWarning=()=&gt;notesDemo.length
+      ?`&lt;p class=&quot;ks-error&quot;&gt;此旧备份不含记事。继续恢复将替换本机现有 ${notesDemo.length} 条记事。&lt;/p&gt;`
+      :&#x27;&lt;p class=&quot;ks-note&quot;&gt;此旧备份不含记事，恢复后使用初始记事设置。&lt;/p&gt;&#x27;;
+    function localRestoreSummary(){
+      const legacy=state.localBackupDemo.summary===&#x27;legacy&#x27;;
+      const data=legacy?legacyNotesWarning():&#x27;&lt;p&gt;记事 2 条 · 分类 2 个 · 记入者 1 位&lt;/p&gt;&#x27;;
+      return `&lt;div class=&quot;ks-modal-overlay ks-delete-overlay&quot;&gt;&lt;section class=&quot;ks-delete-sheet&quot; role=&quot;alertdialog&quot; aria-modal=&quot;true&quot; aria-label=&quot;确认完整恢复&quot;&gt;
+        &lt;h3&gt;确认完整恢复&lt;/h3&gt;&lt;p&gt;用餐 2 条 · 钱包 3 个 · 账目 10 笔&lt;/p&gt;${data}
+        &lt;p&gt;恢复将替换本机全部业务数据与可迁移设置。&lt;/p&gt;&lt;p class=&quot;ks-note&quot;&gt;恢复前需写入并校验本机保护文件。&lt;/p&gt;
+        &lt;div class=&quot;ks-period-actions&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ks-text-btn&quot; data-local-backup-action=&quot;cancel-summary&quot;&gt;取消&lt;/button&gt;
+        &lt;button type=&quot;button&quot; class=&quot;ks-primary&quot; data-local-backup-action=&quot;restore&quot;&gt;导出保护文件并恢复&lt;/button&gt;&lt;/div&gt;
+      &lt;/section&gt;&lt;/div&gt;`;
+    }
     function pageCsvTransfer(){
-      const demo=state.csvDemo,meals=demo.kind===&#x27;MEALS&#x27;,label=meals?&#x27;用餐&#x27;:&#x27;记账&#x27;;
+      const demo=state.csvDemo,meals=demo.kind===&#x27;MEALS&#x27;,label=csvLabels[demo.kind];
       const guide=meals
         ?`&lt;p class=&quot;ks-note&quot;&gt;表头：id, date, meal_slot, planned_at_home, meal_method, preparation_categories, dishes, note&lt;/p&gt;&lt;p class=&quot;ks-note&quot;&gt;日期：YYYY-MM-DD；餐次：BREAKFAST / LUNCH / DINNER；计划在家：true / false（必填）。&lt;/p&gt;`
+        :demo.kind===&#x27;NOTES&#x27;
+        ?`&lt;p class=&quot;ks-note&quot;&gt;表头：id, recorded_at, due_date, author, category, title, content, status, pinned, completed_at&lt;/p&gt;
+          &lt;p class=&quot;ks-note&quot;&gt;记入时间：YYYY-MM-DDTHH:mm；期限可空。状态：TODO / IN_PROGRESS / ON_HOLD / DONE / NOTE。仅 DONE 填完成时间。&lt;/p&gt;`
         :`&lt;p class=&quot;ks-note&quot;&gt;表头：id, date, time, type, wallet, currency, amount, category, to_wallet, to_currency, to_amount, original_expense_id, note&lt;/p&gt;&lt;p class=&quot;ks-note&quot;&gt;日期：YYYY-MM-DD；时间：24 小时制 HH:mm（必填）；类型：INCOME / EXPENSE / TRANSFER / REFUND。&lt;/p&gt;`;
       return `&lt;div class=&quot;ks-tabs&quot; role=&quot;tablist&quot; aria-label=&quot;CSV 类型&quot;&gt;
-        ${[[&#x27;MEALS&#x27;,&#x27;用餐&#x27;],[&#x27;LEDGER&#x27;,&#x27;记账&#x27;]].map(([v,l])=&gt;`&lt;button type=&quot;button&quot; role=&quot;tab&quot; class=&quot;cursor-interaction&quot; data-csv-kind=&quot;${v}&quot; aria-selected=&quot;${demo.kind===v}&quot;&gt;${l}&lt;/button&gt;`).join(&#x27;&#x27;)}
+        ${Object.entries(csvLabels).map(([v,l])=&gt;`&lt;button type=&quot;button&quot; role=&quot;tab&quot; class=&quot;cursor-interaction&quot; data-csv-kind=&quot;${v}&quot; aria-selected=&quot;${demo.kind===v}&quot;&gt;${l}&lt;/button&gt;`).join(&#x27;&#x27;)}
       &lt;/div&gt;
       &lt;div class=&quot;ks-form&quot;&gt;
         ${section(&#x27;导入&#x27;)}
@@ -2990,16 +3008,19 @@ html&gt;body{padding:0}&lt;/style&gt;
       &lt;/div&gt;`;
     }
     function csvPreviewDialog(){
-      const demo=state.csvDemo,meals=demo.kind===&#x27;MEALS&#x27;,wallet=wallets.find(w=&gt;w.id===state.csvWallet);
-      const canCommit=demo.additions&gt;0&amp;&amp;demo.errors===0;
-      return `&lt;div class=&quot;ks-modal-overlay ks-delete-overlay&quot;&gt;&lt;section class=&quot;ks-delete-sheet&quot; role=&quot;alertdialog&quot; aria-modal=&quot;true&quot; aria-label=&quot;${meals?&#x27;用餐&#x27;:&#x27;记账&#x27;} CSV 导入预览&quot;&gt;
-        &lt;h3&gt;${meals?&#x27;用餐&#x27;:&#x27;记账&#x27;} CSV 导入预览&lt;/h3&gt;
+      const demo=state.csvDemo,label=csvLabels[demo.kind],wallet=wallets.find(w=&gt;w.id===state.csvWallet);
+      const errors=demo.kind===&#x27;NOTES&#x27;&amp;&amp;!state.csvNoteAuthor?1:demo.errors;
+      const canCommit=demo.additions&gt;0&amp;&amp;errors===0;
+      return `&lt;div class=&quot;ks-modal-overlay ks-delete-overlay&quot;&gt;&lt;section class=&quot;ks-delete-sheet&quot; role=&quot;alertdialog&quot; aria-modal=&quot;true&quot; aria-label=&quot;${label} CSV 导入预览&quot;&gt;
+        &lt;h3&gt;${label} CSV 导入预览&lt;/h3&gt;
         &lt;div class=&quot;ks-choices&quot;&gt;
           &lt;div class=&quot;ks-money-card&quot; style=&quot;flex:1;text-align:center;padding:8px&quot;&gt;&lt;span class=&quot;ks-note&quot;&gt;新增&lt;/span&gt;&lt;strong style=&quot;display:block&quot;&gt;${demo.additions}&lt;/strong&gt;&lt;/div&gt;
           &lt;div class=&quot;ks-money-card&quot; style=&quot;flex:1;text-align:center;padding:8px&quot;&gt;&lt;span class=&quot;ks-note&quot;&gt;重复&lt;/span&gt;&lt;strong style=&quot;display:block&quot;&gt;${demo.duplicates}&lt;/strong&gt;&lt;/div&gt;
-          &lt;div class=&quot;ks-money-card&quot; style=&quot;flex:1;text-align:center;padding:8px&quot;&gt;&lt;span class=&quot;ks-note&quot;&gt;错误&lt;/span&gt;&lt;strong style=&quot;display:block;${demo.errors?&#x27;color:var(--ks-danger)&#x27;:&#x27;&#x27;}&quot;&gt;${demo.errors}&lt;/strong&gt;&lt;/div&gt;
+          &lt;div class=&quot;ks-money-card&quot; style=&quot;flex:1;text-align:center;padding:8px&quot;&gt;&lt;span class=&quot;ks-note&quot;&gt;错误&lt;/span&gt;&lt;strong style=&quot;display:block;${errors?&#x27;color:var(--ks-danger)&#x27;:&#x27;&#x27;}&quot;&gt;${errors}&lt;/strong&gt;&lt;/div&gt;
         &lt;/div&gt;
-        ${meals?selectionControl(&#x27;csv-method&#x27;,&#x27;映射 外送&#x27;,state.csvMethod):selectionControl(&#x27;csv-wallet&#x27;,&#x27;映射 随身账户 · CNY&#x27;,wallet?.name)}
+        ${demo.kind===&#x27;MEALS&#x27;?selectionControl(&#x27;csv-method&#x27;,&#x27;映射 外送&#x27;,state.csvMethod)
+          :demo.kind===&#x27;NOTES&#x27;?selectionControl(&#x27;csv-note-author&#x27;,&#x27;映射记入者 随手记录&#x27;,noteOption(&#x27;author&#x27;,state.csvNoteAuthor)?.name)
+          :selectionControl(&#x27;csv-wallet&#x27;,&#x27;映射 随身账户 · CNY&#x27;,wallet?.name)}
         &lt;div class=&quot;ks-period-actions&quot;&gt;
           &lt;button type=&quot;button&quot; class=&quot;ks-text-btn cursor-interaction&quot; data-csv-action=&quot;close-preview&quot;&gt;取消&lt;/button&gt;
           &lt;button type=&quot;button&quot; class=&quot;ks-primary cursor-interaction&quot; data-csv-action=&quot;commit&quot; ${canCommit?&#x27;&#x27;:&#x27;disabled&#x27;}&gt;确认导入（${demo.additions} 条）&lt;/button&gt;
@@ -3142,7 +3163,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         &lt;select data-github-scenario aria-label=&quot;GitHub 示例状态&quot;&gt;
           ${Object.entries(githubScenarios).map(([value,[label]])=&gt;`&lt;option value=&quot;${value}&quot; ${demo.scenario===value?&#x27;selected&#x27;:&#x27;&#x27;}&gt;${label}&lt;/option&gt;`).join(&#x27;&#x27;)}
         &lt;/select&gt;
-      &lt;/label&gt;`;
+      &lt;/label&gt;&lt;label class=&quot;ks-footnote&quot;&gt;&lt;input type=&quot;checkbox&quot; data-github-legacy ${demo.legacy?&#x27;checked&#x27;:&#x27;&#x27;}&gt; 预览旧版备份&lt;/label&gt;`;
     }
     function githubDemoDialog(){
       const demo=state.githubDemo, step=demo.review, missing=demo.scenario===&#x27;missing&#x27;;
@@ -3151,10 +3172,11 @@ html&gt;body{padding:0}&lt;/style&gt;
         restore:&#x27;确认完整恢复&#x27;, upload:missing?&#x27;重新创建 GitHub 备份&#x27;:&#x27;保留本机数据并覆盖 GitHub&#x27;,
         notice:&#x27;GitHub 自动备份已暂停&#x27;,
       }[step];
-      const summary = `&lt;p class=&quot;ks-delete-summary&quot;&gt;本机 · 用餐 2 条 · 钱包 3 个 · 账目 11 笔&lt;/p&gt;
+      const summary = `&lt;p class=&quot;ks-delete-summary&quot;&gt;本机 · 用餐 2 条 · 钱包 3 个 · 账目 11 笔 · 记事 ${notesDemo.length} 条&lt;/p&gt;
         ${missing?&#x27;&lt;p&gt;GitHub 尚无备份&lt;/p&gt;&#x27;:`&lt;p class=&quot;ks-delete-summary&quot;&gt;GitHub 备份时间 · 2026-11-17 09:30
 用餐 2 条 · 钱包 3 个 · 账目 10 笔&lt;/p&gt;
-          ${step===&#x27;resolve&#x27;&amp;&amp;demo.scenario===&#x27;restored&#x27;?&#x27;&#x27;:&#x27;&lt;p class=&quot;ks-note&quot;&gt;恢复会替换本机全部业务数据与外观。继续恢复前需写入并校验本机保护文件。&lt;/p&gt;&#x27;}`}`;
+          ${demo.legacy?legacyNotesWarning():&#x27;&lt;p class=&quot;ks-note&quot;&gt;记事 2 条 · 分类 2 个 · 记入者 1 位&lt;/p&gt;&#x27;}
+          ${step===&#x27;resolve&#x27;&amp;&amp;demo.scenario===&#x27;restored&#x27;?&#x27;&#x27;:&#x27;&lt;p class=&quot;ks-note&quot;&gt;恢复会替换本机全部业务数据与可迁移设置。继续恢复前需写入并校验本机保护文件。&lt;/p&gt;&#x27;}`}`;
       let body=summary, primary=&#x27;&#x27;, cancel=&#x27;取消&#x27;;
       if(step===&#x27;notice&#x27;){
         body=`&lt;p&gt;${githubPause()}&lt;/p&gt;&lt;p class=&quot;ks-note&quot;&gt;${githubLocalSaved}&lt;/p&gt;`;
@@ -3167,7 +3189,7 @@ html&gt;body{padding:0}&lt;/style&gt;
           ?githubAction(&#x27;使用 GitHub 数据恢复本机&#x27;,&#x27;restore&#x27;,&#x27;choice&#x27;,&#x27;ks-full&#x27;):&#x27;&#x27;}
           ${githubAction(missing?&#x27;重新创建 GitHub 备份&#x27;:&#x27;保留本机数据并覆盖 GitHub&#x27;,&#x27;upload&#x27;,&#x27;choice&#x27;,&#x27;ks-full&#x27;)}&lt;/div&gt;`;
       }else if(step===&#x27;restore&#x27;){
-        body=&#x27;&lt;p&gt;恢复会替换本机全部业务数据与外观。&lt;/p&gt;&lt;p class=&quot;ks-note&quot;&gt;恢复前需写入并校验本机保护文件。&lt;/p&gt;&#x27;;
+        body=summary+&#x27;&lt;p class=&quot;ks-note&quot;&gt;恢复前需写入并校验本机保护文件。&lt;/p&gt;&#x27;;
         primary=githubAction(&#x27;导出保护文件并恢复&#x27;,&#x27;apply-restore&#x27;,&#x27;primary&#x27;);
       }else if(step===&#x27;upload&#x27;){
         body=`&lt;p&gt;${missing?&#x27;这会将本机完整数据写入 GitHub，建立新的备份文件。&#x27;:&#x27;这会用本机完整数据覆盖当前 GitHub 备份。&#x27;}&lt;/p&gt;
@@ -3251,6 +3273,9 @@ html&gt;body{padding:0}&lt;/style&gt;
           title=&#x27;选择调色板&#x27;;choices=appearancePalettes;current=state.appearanceDraft.presetColor;break;
         case &#x27;csv-method&#x27;:
           title=&#x27;选择映射 外送&#x27;;choices=mealMethods.map(m=&gt;[m,m]);current=state.csvMethod;break;
+        case &#x27;csv-note-author&#x27;:
+          title=&#x27;映射记入者 随手记录&#x27;;choices=noteAuthors.map(o=&gt;[o.id,o.name,o.archived?&#x27;已停用&#x27;:&#x27;&#x27;]);
+          current=state.csvNoteAuthor;break;
         case &#x27;csv-wallet&#x27;:
           title=&#x27;选择映射 随身账户 · CNY&#x27;;choices=wallets.filter(w=&gt;w.code===&#x27;CNY&#x27;).map(walletSelectionOption);current=state.csvWallet;break;
         case &#x27;currency&#x27;:
@@ -3596,8 +3621,7 @@ html&gt;body{padding:0}&lt;/style&gt;
       const filterActive=JSON.stringify(noteList.filter)!==JSON.stringify(blankNoteFilter());
       return `&lt;div class=&quot;ks-tabs&quot; aria-label=&quot;记事范围&quot;&gt;${noteRanges.map(([value,label])=&gt;`&lt;button type=&quot;button&quot; data-note-range=&quot;${value}&quot; aria-pressed=&quot;${value===active}&quot;&gt;${label}&lt;/button&gt;`).join(&#x27;&#x27;)}&lt;/div&gt;
         &lt;div class=&quot;ks-row ks-note-search&quot;&gt;&lt;input type=&quot;search&quot; class=&quot;ks-control&quot; data-note-search aria-label=&quot;搜索标题或内容&quot; placeholder=&quot;搜索标题或内容&quot; value=&quot;${escapeText(noteList.filter.query)}&quot;&gt;
-          &lt;button type=&quot;button&quot; class=&quot;ks-icon-btn&quot; aria-label=&quot;记事排序&quot; data-select-open=&quot;note-sort&quot;&gt;${icon(&#x27;sliders-horizontal&#x27;)}&lt;/button&gt;
-          &lt;button type=&quot;button&quot; class=&quot;ks-icon-btn&quot; aria-label=&quot;筛选记事&quot; data-note-action=&quot;filter&quot;&gt;${icon(&#x27;list-filter&#x27;)}&lt;/button&gt;&lt;/div&gt;
+          &lt;button type=&quot;button&quot; class=&quot;ks-icon-btn&quot; aria-label=&quot;记事排序&quot; data-select-open=&quot;note-sort&quot;&gt;${icon(&#x27;sliders-horizontal&#x27;)}&lt;/button&gt;&lt;/div&gt;
         &lt;div data-note-clear ${filterActive?&#x27;&#x27;:&#x27;hidden&#x27;}&gt;${noteAction(&#x27;clear&#x27;,&#x27;清除筛选&#x27;,&#x27;x&#x27;,&#x27;ks-text-btn&#x27;)}&lt;/div&gt;
         &lt;div class=&quot;ks-record-list&quot; data-note-results&gt;${noteResults()}&lt;/div&gt;
         &lt;div class=&quot;ks-note-add&quot;&gt;${noteAction(&#x27;new&#x27;,&#x27;新增记事&#x27;,&#x27;plus&#x27;,&#x27;ks-primary&#x27;)}&lt;/div&gt;`;
@@ -3872,7 +3896,7 @@ html&gt;body{padding:0}&lt;/style&gt;
     const discard=group=&gt;()=&gt;group?.remove();
     const pageNode=()=&gt;phone.querySelector(&#x27;:scope &gt; .ks-page-motion&#x27;);
     const modalNode=()=&gt;phone.querySelector(&#x27;:scope &gt; .ks-modal-overlay&#x27;);
-    const modalKind=()=&gt;noteList.confirmation?&#x27;dialog&#x27;:noteList.draft?&#x27;notes-filter&#x27;:state.deletePending?&#x27;dialog&#x27;:state.calcOpen?&#x27;calculator&#x27;:state.singleSelection?&#x27;single-selection&#x27;:state.mealPrepPickerDraft?&#x27;meal-preps&#x27;:state.walletPickerOpen?&#x27;wallet&#x27;:state.periodDraft?&#x27;period&#x27;:state.ledgerFilterDraft?&#x27;ledger-filters&#x27;:state.mealFilterOpen?&#x27;meal-filters&#x27;:state.githubDemo.review?&#x27;github-review&#x27;:state.localBackupDemo.restoreOpen?&#x27;local-restore&#x27;:state.csvDemo.previewOpen?&#x27;csv-preview&#x27;:state.mealCalendar?&#x27;date-calendar&#x27;:state.entryTimeDraft?&#x27;entry-time&#x27;:state.addingEntryCategory?&#x27;entry-category&#x27;:state.addingMealOption?&#x27;meal-option&#x27;:null;
+    const modalKind=()=&gt;noteList.confirmation?&#x27;dialog&#x27;:noteList.draft?&#x27;notes-filter&#x27;:state.deletePending?&#x27;dialog&#x27;:state.calcOpen?&#x27;calculator&#x27;:state.singleSelection?&#x27;single-selection&#x27;:state.mealPrepPickerDraft?&#x27;meal-preps&#x27;:state.walletPickerOpen?&#x27;wallet&#x27;:state.periodDraft?&#x27;period&#x27;:state.ledgerFilterDraft?&#x27;ledger-filters&#x27;:state.mealFilterOpen?&#x27;meal-filters&#x27;:state.githubDemo.review?&#x27;github-review&#x27;:(state.localBackupDemo.restoreOpen||state.localBackupDemo.summary)?&#x27;local-restore&#x27;:state.csvDemo.previewOpen?&#x27;csv-preview&#x27;:state.mealCalendar?&#x27;date-calendar&#x27;:state.entryTimeDraft?&#x27;entry-time&#x27;:state.addingEntryCategory?&#x27;entry-category&#x27;:state.addingMealOption?&#x27;meal-option&#x27;:null;
     const primary=page=&gt;navs.some(n=&gt;n[0]===page);
     const localKey=()=&gt;state.page===&#x27;meals&#x27;?JSON.stringify([state.mealTab,state.date,state.mealStatsFilters,state.mealListMode,state.mealFilters]):state.page===&#x27;ledger&#x27;?JSON.stringify([state.ledgerTab,state.ledgerMonth,state.ledgerRange,state.walletFilterIds,state.ledgerFilters]):&#x27;&#x27;;
     const localNodes=()=&gt;{
@@ -4004,7 +4028,9 @@ html&gt;body{padding:0}&lt;/style&gt;
       const pages={home:pageHome,meals:pageMeals,ledger:pageLedger,notes:pageNotes,&#x27;note-detail&#x27;:pageNoteDetail,&#x27;note-form&#x27;:pageNoteForm,&#x27;note-settings&#x27;:pageNoteSettings,&#x27;note-vocabulary&#x27;:pageNoteVocabulary,&#x27;note-option&#x27;:pageNoteOption,settings:pageSettings,appearance:pageAppearance,&#x27;local-backup&#x27;:pageLocalBackup,&#x27;csv-transfer&#x27;:pageCsvTransfer,&#x27;wallet-edit&#x27;:pageWalletEdit,&#x27;meal-form&#x27;:pageMealForm,entry:pageEntry,&#x27;entry-detail&#x27;:pageEntryDetail,&#x27;category-manager&#x27;:pageCategoryManager,&#x27;category-owned&#x27;:pageOwnedCategories,&#x27;category-detail&#x27;:pageCategoryDetail,github:pageGitHubBackup};
       const ledger=state.page===&#x27;ledger&#x27;,fab=ledger&amp;&amp;state.ledgerTab===&#x27;流水&#x27;;
       const settingsScreen=state.page===&#x27;settings&#x27;||state.page===&#x27;github&#x27;?`ks-${state.page}-screen`:&#x27;&#x27;;
-      const top=`&lt;header class=&quot;ks-top ${form?&#x27;ks-subpage&#x27;:&#x27;&#x27;}&quot;&gt;${header}&lt;/header&gt;`;
+      const noteFilterAction=state.page===&#x27;notes&#x27;
+        ?`&lt;button type=&quot;button&quot; class=&quot;ks-icon-btn&quot; aria-label=&quot;筛选记事&quot; data-note-action=&quot;filter&quot;&gt;${icon(&#x27;list-filter&#x27;)}&lt;/button&gt;`:&#x27;&#x27;;
+      const top=`&lt;header class=&quot;ks-top ${form?&#x27;ks-subpage&#x27;:&#x27;&#x27;}&quot;&gt;${header}${noteFilterAction}&lt;/header&gt;`;
       phone.innerHTML=`&lt;div class=&quot;ks-status&quot;&gt;&lt;span&gt;9:41&lt;/span&gt;&lt;span class=&quot;ks-signal&quot;&gt;${icon(&#x27;signal&#x27;)}${icon(&#x27;wifi&#x27;)}${icon(&#x27;battery-full&#x27;)}&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;ks-page-motion ${settingsScreen} ${state.page===&#x27;notes&#x27;?&#x27;ks-notes-screen&#x27;:&#x27;&#x27;} ${ledger?&#x27;ks-ledger-screen&#x27;:&#x27;&#x27;} ${fab?&#x27;ks-ledger-with-fab&#x27;:&#x27;&#x27;}&quot;&gt;${ledger?`&lt;div class=&quot;ks-ledger-collapsible&quot;&gt;${top}&lt;/div&gt;${ledgerTabs()}${ledgerFilters()}`:top}&lt;main class=&quot;ks-main&quot;&gt;${pages[state.page]()}${state.notice?`&lt;p class=&quot;ks-success&quot; role=&quot;status&quot;&gt;${escapeText(state.notice)}&lt;/p&gt;`:&#x27;&#x27;}&lt;/main&gt;${fab?`&lt;button type=&quot;button&quot; class=&quot;ks-primary ks-ledger-fab&quot; data-action=&quot;add-entry&quot; aria-label=&quot;记一笔&quot;&gt;${icon(&#x27;plus&#x27;)}&lt;span&gt;记一笔&lt;/span&gt;&lt;/button&gt;`:&#x27;&#x27;}&lt;/div&gt;${form?&#x27;&#x27;:`&lt;nav class=&quot;ks-nav&quot; aria-label=&quot;主导航&quot;&gt;${navs.map(([id,name,ic])=&gt;`&lt;button type=&quot;button&quot; data-page=&quot;${id}&quot; class=&quot;cursor-interaction&quot; ${state.page===id?&#x27;aria-current=&quot;page&quot;&#x27;:&#x27;&#x27;}&gt;&lt;span&gt;${icon(ic)}&lt;/span&gt;${name}&lt;/button&gt;`).join(&#x27;&#x27;)}&lt;/nav&gt;`}&lt;div class=&quot;ks-home-indicator&quot; aria-hidden=&quot;true&quot;&gt;&lt;/div&gt;`;
       if(state.calcOpen){phone.insertAdjacentHTML(&#x27;beforeend&#x27;,calculatorSheet());phone.querySelector(&#x27;.ks-top&#x27;).inert=true;phone.querySelector(&#x27;.ks-main&#x27;).inert=true;updateCalculatorReadout();phone.querySelector(&#x27;[data-calc-action=cancel]&#x27;).focus({preventScroll:true});}
       if(state.deletePending){phone.insertAdjacentHTML(&#x27;beforeend&#x27;,deleteConfirmation());phone.querySelector(&#x27;.ks-top&#x27;).inert=true;phone.querySelector(&#x27;.ks-main&#x27;).inert=true;phone.querySelector(&#x27;[data-delete-action=cancel]&#x27;).focus({preventScroll:true});}
@@ -4029,10 +4055,10 @@ html&gt;body{padding:0}&lt;/style&gt;
         for(const child of phone.children)if(!child.classList.contains(&#x27;ks-modal-overlay&#x27;))child.inert=true;
         phone.querySelector(&#x27;[data-github-action=cancel]&#x27;).focus({preventScroll:true});
       }
-      if(state.localBackupDemo.restoreOpen){
-        phone.insertAdjacentHTML(&#x27;beforeend&#x27;,localRestoreDialog());
+      if(state.localBackupDemo.restoreOpen||state.localBackupDemo.summary){
+        phone.insertAdjacentHTML(&#x27;beforeend&#x27;,state.localBackupDemo.summary?localRestoreSummary():localRestoreDialog());
         for(const child of phone.children)if(!child.classList.contains(&#x27;ks-modal-overlay&#x27;))child.inert=true;
-        phone.querySelector(&#x27;[data-local-backup-action=close-restore]&#x27;).focus({preventScroll:true});
+        phone.querySelector(&#x27;[data-local-backup-action=close-restore],[data-local-backup-action=cancel-summary]&#x27;).focus({preventScroll:true});
       }
       if(state.csvDemo.previewOpen&amp;&amp;!state.singleSelection){
         phone.insertAdjacentHTML(&#x27;beforeend&#x27;,csvPreviewDialog());
@@ -4240,6 +4266,8 @@ html&gt;body{padding:0}&lt;/style&gt;
             state.csvMethod=value;break;
           case &#x27;csv-wallet&#x27;:
             state.csvWallet=value;break;
+          case &#x27;csv-note-author&#x27;:
+            state.csvNoteAuthor=value;break;
           case &#x27;currency&#x27;:
             state.walletEditDraft.code=value;break;
           default: chooseNote(kind,value);
@@ -4418,7 +4446,9 @@ html&gt;body{padding:0}&lt;/style&gt;
         else if(action===&#x27;manual&#x27;){state.notice=&#x27;完整备份已导出并校验（示意）&#x27;;}
         else if(action===&#x27;open-restore&#x27;){demo.restoreOpen=true;}
         else if(action===&#x27;close-restore&#x27;){demo.restoreOpen=false;}
-        else if(action===&#x27;pick-candidate&#x27;||action===&#x27;pick-file&#x27;){demo.restoreOpen=false;state.notice=&#x27;已进入完整恢复预览（示意）&#x27;;}
+        else if(action===&#x27;pick-candidate&#x27;||action===&#x27;pick-file&#x27;){demo.restoreOpen=false;demo.summary=b.dataset.backupVersion||&#x27;legacy&#x27;;}
+        else if(action===&#x27;cancel-summary&#x27;)demo.summary=null;
+        else if(action===&#x27;restore&#x27;){demo.summary=null;state.notice=&#x27;保护文件已校验，完整恢复已提交（示意）&#x27;;}
         render();return;
       }
       if(b.dataset.csvKind){state.csvDemo.kind=b.dataset.csvKind;render();return;}
@@ -4428,8 +4458,8 @@ html&gt;body{padding:0}&lt;/style&gt;
         else if(action===&#x27;preview&#x27;){demo.previewOpen=true;}
         else if(action===&#x27;close-preview&#x27;){demo.previewOpen=false;}
         else if(action===&#x27;commit&#x27;){demo.previewOpen=false;state.notice=`CSV 导入已提交（新增 ${demo.additions} 条）`;}
-        else if(action===&#x27;template&#x27;){state.notice=`${demo.kind===&#x27;MEALS&#x27;?&#x27;用餐&#x27;:&#x27;记账&#x27;} CSV 模板已导出（示意）`;}
-        else if(action===&#x27;export&#x27;){state.notice=`${demo.kind===&#x27;MEALS&#x27;?&#x27;用餐&#x27;:&#x27;记账&#x27;} CSV 已导出（示意）`;}
+        else if(action===&#x27;template&#x27;){state.notice=`${csvLabels[demo.kind]} CSV 模板已导出（示意）`;}
+        else if(action===&#x27;export&#x27;){state.notice=`${csvLabels[demo.kind]} CSV 已导出（示意）`;}
         render();return;
       }
       if(b.dataset.action===&#x27;cancel-entry-category&#x27;){closeEntryCategory();return;}
@@ -4785,7 +4815,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         else if(noteList.draft)cancelSelection();
         else if(state.githubDemo.review){
           state.githubDemo.review=null;render();phone.querySelector(&#x27;[data-github-action=restore-preview]&#x27;)?.focus({preventScroll:true});
-        }else if(state.localBackupDemo.restoreOpen){state.localBackupDemo.restoreOpen=false;render();}
+        }else if(state.localBackupDemo.restoreOpen||state.localBackupDemo.summary){state.localBackupDemo.restoreOpen=false;state.localBackupDemo.summary=null;render();}
         else if(state.csvDemo.previewOpen&amp;&amp;!state.singleSelection){state.csvDemo.previewOpen=false;render();}
         else if(state.addingMealOption)closeMealOption();
         else if(state.mealCalendar)closeMealCalendar(false);
@@ -4810,6 +4840,7 @@ html&gt;body{padding:0}&lt;/style&gt;
     });
     phone.addEventListener(&#x27;change&#x27;,event=&gt;{
       const e=event.target;
+      if(e.matches(&#x27;[data-github-legacy]&#x27;)){state.githubDemo.legacy=e.checked;return;}
       if(e.matches(&#x27;[data-note-toggle]&#x27;)){toggleNoteDone(notesDemo.find(n=&gt;n.id===e.dataset.noteToggle));render();return;}
       if(e.matches(&#x27;[data-note-preferences] input&#x27;)){notePreferences[e.name]=e.checked;return;}
       if(e.matches(&#x27;[data-filter-group] input[type=checkbox]&#x27;)){

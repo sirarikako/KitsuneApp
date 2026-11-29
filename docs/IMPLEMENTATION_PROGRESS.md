@@ -219,3 +219,8 @@
 - 同步更新 `docs/features/03-meals.md`、`docs/features/01-common.md`、`docs/testing/ACCEPTANCE.md`、`docs/ui/README.md` 与 `docs/ui/src/` 离线网页预览；补充 `MealFilterTest` 单元测试，并更新 `SelectionSheetsTest` 与 `NavigationTest` 用例。
 - 排查 PR #45 的 API 35 仪器测试超时：诊断截图与 `dumpsys window`／`logcat` 确认冷启动阶段 `com.google.android.apps.nexuslauncher` 首帧耗时临界触发系统 ANR 弹窗（`Application Not Responding: com.google.android.apps.nexuslauncher`），长期占据顶层窗口焦点并拦截软键盘、`KEYCODE_BACK` 与遮罩 `input tap`；新增 `.github/scripts/prepare-android-emulator.sh` 在开测前抑制并清理冷启动系统异常弹窗，同时修正仪器测试中 `executeShellCommand` 未等待管道结束与弹窗／主窗口焦点切换的竞态，补充真实页面遮罩点击丢弃草稿及系统返回键／边缘返回手势回到原浏览日期的端到端断言。
 
+## 记事模块 P1～P3
+
+- P1（`7d3eb62`）新增 Room v5 记事实体、初始记入者、完成时间维护、停用和统一修订。生成的 Room 迁移 SQL 在 SQLite 验证了旧表结构、归属、修订和外键，并将迁移用例扩展至从 v1～v4 升级。
+- P2（`f1e3ad0`）接入五项导航、记事及设置页面、列表筛选与首页概览。Debug、仪器 APK 和 46 项 JVM 测试通过。生成网页在 Chromium 320 px 浅色／420 px 深色执行了搜索、筛选、保存、退出确认、删除与首页开关。
+- P3 接入 JSON v3、v1／v2 恢复提示与保护、记事 CSV。新增往返、旧版恢复保护、非法引用、重复及事务回滚用例；固定签名覆盖测试增加记事正文、主数据引用与偏好。阶段测试和最终交付证据以本分支对应的 Actions 运行结果为准。

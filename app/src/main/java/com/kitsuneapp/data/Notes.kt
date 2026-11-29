@@ -118,3 +118,7 @@ internal fun validateNoteText(title: String, content: String) {
 internal fun validateNoteCompletion(status: NoteStatus, completedAt: String?) {
     require((status == NoteStatus.DONE) == (completedAt != null)) { "已完成状态和完成时间必须一致" }
 }
+
+internal fun validateNoteCategoryName(clean: String) {
+    require(normalizedName(clean) != "未分类") { "“未分类”是保留名称" }
+}

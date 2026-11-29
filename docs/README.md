@@ -20,7 +20,7 @@
 ## 数据契约
 
 - [通用约定、实体模型](data/01-model.md)
-- [JSON v1](data/02-json.md)
+- [完整 JSON](data/02-json.md)
 - [CSV v1](data/03-csv.md)
 - [校验、版本迁移及格式验收](data/04-compatibility.md)
 
@@ -38,4 +38,4 @@
 2. 修改实体或导入导出字段时，同步更新相应数据契约与对应验收场景。
 3. 修改 UI 时编辑 `ui/src/`，再运行 `python docs/ui/build_preview.py`；生成的 `ui/kitsune-ui.fragment.html`、`ui/index.html`、`ui/manifest.json` 不手工编辑。
 4. 文档跨文件引用采用相对链接；历史章节索引只负责导航，业务规范以模块正文为准。修改模块标题或章节编号时，应同步更新 `PLAN.md`、`DATA_FORMAT.md` 的对应兼容入口及其他引用，并重新检查内部链接和锚点。
-5. 没有 Android 工程，不能把网页预览静态检查称作 APK 或设备测试。
+5. 网页预览检查、Android 构建和设备测试分别记录实际结果。

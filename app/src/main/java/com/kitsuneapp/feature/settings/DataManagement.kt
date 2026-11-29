@@ -200,7 +200,7 @@ fun LocalBackupPage(records: Records, model: AppViewModel, back: () -> Unit) {
     }
 
     localRestore?.let { source ->
-        RestoreDialog(source.snapshot, records.state.revision != 0L, configured, busy, error,
+        RestoreDialog(source.snapshot, records.notes.size, records.needsRestoreProtection, configured, busy, error,
             { model.discardRestorePreview(source) }, { model.restoreBackup(source, null) },
             { protect.launch(suggestedBackupFilename(BackupKind.PRE_RESTORE)) })
     }
@@ -276,14 +276,15 @@ private fun RestoreSourceDialog(
 }
 
 @Composable
-internal fun RestoreDialog(staged: StagedSnapshot, needsProtection: Boolean, folder: Boolean, busy: Boolean,
+internal fun RestoreDialog(staged: StagedSnapshot, currentNotes: Int, needsProtection: Boolean, folder: Boolean, busy: Boolean,
                            error: String?, dismiss: () -> Unit, apply: () -> Unit, chooseProtection: () -> Unit) {
     AlertDialog(onDismissRequest = { if (!busy) dismiss() }, title = { Text("确认完整恢复") }, shape = DialogShape,
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("备份时间 · ${staged.info.exportedAt}")
-                Text("用餐 ${staged.counts.meals} 条 · 钱包 ${staged.counts.wallets} 个 · 账目 ${staged.counts.entries} 笔")
-                Text("恢复将替换本机全部业务数据与外观。")
+                RestoreCounts(staged)
+                Text("恢复将替换本机全部业务数据与可迁移设置。")
+                LegacyNoteRestoreWarning(staged, currentNotes)
                 if (needsProtection) Secondary("恢复前需写入并校验本机保护文件。")
                 if (needsProtection && folder) TextButton(chooseProtection, enabled = !busy) { Text("另选位置导出保护文件") }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -294,6 +295,26 @@ internal fun RestoreDialog(staged: StagedSnapshot, needsProtection: Boolean, fol
             Primary(if (choose) "导出保护文件并恢复" else "恢复全部数据",
                 if (choose) chooseProtection else apply, enabled = !busy)
         }, dismissButton = { TextButton(dismiss, enabled = !busy) { Text("取消") } })
+}
+
+internal val Records.needsRestoreProtection get() = state.revision != 0L || notes.isNotEmpty()
+
+@Composable
+internal fun RestoreCounts(staged: StagedSnapshot) {
+    val counts = staged.counts
+    Text("用餐 ${counts.meals} 条 · 钱包 ${counts.wallets} 个 · 账目 ${counts.entries} 笔")
+    if (staged.info.includesNotes) {
+        Text("记事 ${counts.notes} 条 · 分类 ${counts.noteCategories} 个 · 记入者 ${counts.noteAuthors} 位")
+    }
+}
+
+@Composable
+internal fun LegacyNoteRestoreWarning(staged: StagedSnapshot, currentNotes: Int) {
+    if (!staged.info.includesNotes) {
+        if (currentNotes > 0) Text("此旧备份不含记事。继续恢复将替换本机现有 $currentNotes 条记事。",
+            color = MaterialTheme.colorScheme.error)
+        else Secondary("此旧备份不含记事，恢复后使用初始记事设置。")
+    }
 }
 
 @Composable
@@ -331,9 +352,9 @@ fun CsvPage(records: Records, model: AppViewModel, back: () -> Unit) {
     Column {
         Header("CSV 导入与导出", back = back)
         Column(Modifier.padding(horizontal = 16.dp)) {
-            Tabs(listOf("用餐", "记账"), if (kind == CsvKind.MEALS) 0 else 1) { index ->
+            Tabs(CsvKind.entries.map { it.label }, kind.ordinal) { index ->
                 if (!busy) {
-                    val next = if (index == 0) CsvKind.MEALS else CsvKind.LEDGER
+                    val next = CsvKind.entries[index]
                     if (next != kind) {
                         kind = next
                         status = ""
@@ -374,11 +395,7 @@ fun CsvPage(records: Records, model: AppViewModel, back: () -> Unit) {
 
             Section("导出")
             Paper {
-                Secondary(if (kind == CsvKind.MEALS) {
-                    "导出全部用餐记录为 UTF-8 CSV 文件，保留稳定记录 ID。"
-                } else {
-                    "导出全部记账记录为 UTF-8 CSV 文件，保留稳定记录 ID。"
-                })
+                Secondary("导出全部${kind.label}记录为 UTF-8 CSV 文件，保留稳定记录 ID。")
                 Choice("导出全部${kind.label}记录", {
                     template = false
                     exportKind = kind
@@ -422,16 +439,25 @@ fun CsvPage(records: Records, model: AppViewModel, back: () -> Unit) {
 @Composable
 private fun CsvFormatGuide(kind: CsvKind) {
     Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (kind == CsvKind.MEALS) {
-            Secondary("表头：id, date, meal_slot, planned_at_home, meal_method, preparation_categories, dishes, note")
-            Secondary("日期：YYYY-MM-DD；餐次：BREAKFAST / LUNCH / DINNER；计划在家：true / false（必填）。")
-            Secondary("计划在家为 true 时须填写 meal_method；preparation_categories 为 JSON 字符串数组（如 [\"炒菜\"]，无分类填 []）。")
-            Secondary("使用 UTF-8 编码（支持 BOM）。未知用餐方式可在导入预览中映射到已有方式。")
-        } else {
-            Secondary("表头：id, date, time, type, wallet, currency, amount, category, to_wallet, to_currency, to_amount, original_expense_id, note")
-            Secondary("日期：YYYY-MM-DD；时间：24 小时制 HH:mm（必填）；类型：INCOME / EXPENSE / TRANSFER / REFUND。")
-            Secondary("金额为十进制文本（不含千分位和货币符号），精度不得超过钱包币种支持范围。")
-            Secondary("TRANSFER 须填写转入钱包、币种和金额；REFUND 须填写 original_expense_id。未知钱包可在预览中映射到同币种钱包。")
+        when (kind) {
+            CsvKind.MEALS -> {
+                Secondary("表头：id, date, meal_slot, planned_at_home, meal_method, preparation_categories, dishes, note")
+                Secondary("日期：YYYY-MM-DD；餐次：BREAKFAST / LUNCH / DINNER；计划在家：true / false（必填）。")
+                Secondary("计划在家为 true 时须填写 meal_method；preparation_categories 为 JSON 字符串数组（如 [\"炒菜\"]，无分类填 []）。")
+                Secondary("使用 UTF-8 编码（支持 BOM）。未知用餐方式可在导入预览中映射到已有方式。")
+            }
+            CsvKind.LEDGER -> {
+                Secondary("表头：id, date, time, type, wallet, currency, amount, category, to_wallet, to_currency, to_amount, original_expense_id, note")
+                Secondary("日期：YYYY-MM-DD；时间：24 小时制 HH:mm（必填）；类型：INCOME / EXPENSE / TRANSFER / REFUND。")
+                Secondary("金额为十进制文本（不含千分位和货币符号），精度不得超过钱包币种支持范围。")
+                Secondary("TRANSFER 须填写转入钱包、币种和金额；REFUND 须填写 original_expense_id。未知钱包可在预览中映射到同币种钱包。")
+            }
+            CsvKind.NOTES -> {
+                Secondary("表头：id, recorded_at, due_date, author, category, title, content, status, pinned, completed_at")
+                Secondary("记入时间：YYYY-MM-DDTHH:mm；期限：YYYY-MM-DD，可留空。记入者和内容必填，分类和标题可留空。")
+                Secondary("状态：TODO / IN_PROGRESS / ON_HOLD / DONE / NOTE；置顶：true / false。")
+                Secondary("仅 DONE 必填完成时间，格式如 2026-11-29T09:30:00.000+08:00。未知记入者需映射或先创建。")
+            }
         }
     }
 }
@@ -492,6 +518,14 @@ internal fun CsvImportPreviewDialog(
                             onRecheck(mappings.copy(wallets = mappings.wallets + ((name to code) to id)))
                         }, enabled = !busy, secondary = { id -> choices[id]?.let(::walletSelectionDetails) })
                 }
+                val authors = records.noteAuthors.associateBy { it.id }
+                source.noteAuthors().filter { name -> records.noteAuthors.none { it.normalizedName == normalizedName(name) } }
+                    .forEach { name ->
+                        SheetSelect("映射记入者 $name", mappings.noteAuthors[name], authors.keys.toList(),
+                            { id -> authors.getValue(id).name }, { id ->
+                                onRecheck(mappings.copy(noteAuthors = mappings.noteAuthors + (name to id)))
+                            }, enabled = !busy, secondary = { id -> "已停用".takeIf { authors.getValue(id).archived } })
+                    }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
@@ -521,5 +555,3 @@ private fun CsvMetric(label: String, value: String, color: Color, modifier: Modi
         }
     }
 }
-
-private val CsvKind.label get() = if (this == CsvKind.MEALS) "用餐" else "记账"

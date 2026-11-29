@@ -37,7 +37,7 @@ class SnapshotTest {
     @Test
     fun documentedFixtureRoundTripsWithHistoricalFieldsAndAccurateBalances() = runBlocking {
         store.stage(sample.byteInputStream()).use { staged ->
-            assertEquals(SnapshotCounts(1, 2, 3), staged.counts)
+            assertEquals(SnapshotCounts(1, 2, 3, 0, 1, 0), staged.counts)
             assertEquals("2026-11-16T20:00:00.000+08:00", staged.info.exportedAt)
             store.restore(staged) { fail("Fresh database should not require protection") }
             assertEquals(1L, repository.read().state.revision)
@@ -53,7 +53,7 @@ class SnapshotTest {
         val output = ByteArrayOutputStream()
         store.export(BackupKind.MANUAL, output)
         assertTrue(output.toString("UTF-8").contains("\"openingBalanceMinor\": \"10000\""))
-        store.stage(output.toByteArray().inputStream()).use { assertEquals(SnapshotCounts(1, 2, 3), it.counts) }
+        store.stage(output.toByteArray().inputStream()).use { assertEquals(SnapshotCounts(1, 2, 3, 0, 1, 0), it.counts) }
     }
 
     @Test
@@ -65,7 +65,7 @@ class SnapshotTest {
         val output = ByteArrayOutputStream()
         store.export(BackupKind.MANUAL, output)
         val backup = output.toString("UTF-8")
-        assertTrue(backup.contains("\"formatVersion\": 2"))
+        assertTrue(backup.contains("\"formatVersion\": 3"))
         assertTrue(backup.contains("\"icon\": \"WORK\""))
         store.stage(backup.byteInputStream()).use { staged ->
             assertEquals(category, staged.db.records().category(category.id))
@@ -107,7 +107,7 @@ class SnapshotTest {
             val info = store.export(kind, output)
             val json = output.toString("UTF-8")
             val times = absoluteTime.findAll(json).map { it.groupValues[1] }.toList()
-            assertEquals(24, times.size)
+            assertEquals(26, times.size)
             assertEquals(info.exportedAt, times.first())
             assertTrue(times.all { it.endsWith("+08:00") })
             assertTrue(json.contains("\"importedAt\": \"2026-11-17T04:30:00.456+08:00\""))
@@ -153,4 +153,119 @@ class SnapshotTest {
         malformed.forEach { assertTrue(runCatching { store.stage(it.byteInputStream()).close() }.isFailure) }
         assertEquals(before, repository.read())
     }
+
+    @Test
+    fun documentedV3BackupRestoresMealsLedgerAndNotesTogether() = runBlocking {
+        val assets = InstrumentationRegistry.getInstrumentation().context.assets
+        assets.open("backup-v3.json").use { input ->
+            store.stage(input).use { staged ->
+                assertEquals(SnapshotCounts(1, 2, 3, 1, 1, 0), staged.counts)
+                store.restore(staged) { fail("Fresh database should not require protection") }
+            }
+        }
+        val records = repository.read()
+        val note = records.notes.single()
+        assertEquals("整理购物清单", note.title)
+        assertEquals("核对库存\n补充常用干货", note.content)
+        assertTrue(note.pinned)
+        assertEquals(NoteStatus.TODO, note.status)
+        assertEquals(records.notePreferences.defaultAuthorId, note.authorId)
+        assertEquals(records.state.arrayElements, database.records().countElements())
+    }
+
+    @Test
+    fun notesRoundTripAndOldVersionsRequireProtectionBeforeReplacement() = runBlocking {
+        val initial = repository.read()
+        repository.saveNoteAuthor(null, "同事", null, false)
+        repository.saveNoteCategory(null, "生活", null, false)
+        val category = repository.read().noteCategories.single()
+        val originalAuthor = initial.noteAuthors.single()
+        repository.saveNote(NoteDraft(recordedDate = "2026-11-29", recordedTime = "08:45", dueDate = "2026-12-01",
+            authorId = originalAuthor.id, categoryId = category.id, content = "第一行\n第二行", status = NoteStatus.DONE, pinned = true))
+        repository.saveNoteAuthor(originalAuthor.id, originalAuthor.name, null, true)
+        repository.saveNoteCategory(category.id, category.name, null, true)
+        repository.updateNotePreferences { it.copy(defaultRange = NoteRange.MEMOS, sort = NoteSort.DUE,
+            showCompletedInAll = true, showHomeOverview = false) }
+        val before = repository.read()
+        val full = ByteArrayOutputStream().also { store.export(BackupKind.AUTO, it) }.toByteArray()
+        store.stage(full.inputStream()).use { staged ->
+            assertEquals(SnapshotCounts(0, 0, 0, 1, 2, 1), staged.counts)
+            assertEquals(before.notes, staged.db.records().notes())
+            assertEquals(before.notePreferences, staged.db.records().notePreferences())
+            assertEquals(before.noteAuthors, staged.db.records().noteAuthors())
+            assertEquals(before.noteCategories, staged.db.records().noteCategories())
+        }
+        val protected = ByteArrayOutputStream()
+        for (version in 1..2) {
+            val legacy = sample.replace("\"formatVersion\": 1", "\"formatVersion\": $version")
+            store.stage(legacy.byteInputStream()).use { staged ->
+                assertEquals(version, staged.info.formatVersion)
+                assertEquals(0, staged.counts.notes)
+                assertTrue(runCatching { store.restore(staged) { error("保护文件写入失败") } }.isFailure)
+                assertEquals(before, repository.read())
+                assertTrue(runCatching {
+                    store.restore(staged, beforeCommit = { error("恢复已取消") }) {}
+                }.isFailure)
+                assertEquals(before, repository.read())
+                if (version == 2) store.restore(staged) { state ->
+                    assertEquals(before.state, state)
+                    store.export(BackupKind.PRE_RESTORE, protected)
+                }
+            }
+        }
+        val restored = repository.read()
+        assertTrue(restored.notes.isEmpty())
+        assertTrue(restored.noteCategories.isEmpty())
+        assertEquals(listOf("本人"), restored.noteAuthors.map { it.name })
+        assertEquals(NotePreferences(), restored.notePreferences)
+        assertEquals(before.state.revision + 1, restored.state.revision)
+        assertEquals(before.state.generation + 1, restored.state.generation)
+        assertEquals(before.state.installationId, restored.state.installationId)
+        store.stage(protected.toByteArray().inputStream()).use { staged ->
+            assertEquals(BackupKind.PRE_RESTORE, staged.info.kind)
+            assertEquals(before.notes, staged.db.records().notes())
+        }
+        val next = ByteArrayOutputStream().also { store.export(BackupKind.AUTO, it) }.toByteArray()
+        store.stage(next.inputStream()).use { staged ->
+            assertEquals(3, staged.info.formatVersion)
+            assertEquals(0, staged.counts.notes)
+            repository.saveNote(NoteDraft(recordedDate = "2026-11-29", recordedTime = "10:00",
+                authorId = restored.notePreferences.defaultAuthorId, content = "稍后新增"))
+            var protection = false
+            store.restore(staged) { protection = true }
+            assertTrue(protection)
+            assertTrue(repository.read().notes.isEmpty())
+        }
+    }
+
+    @Test
+    fun rejectsMissingCurrentSectionsAndInvalidNoteReferencesAndCompletion() = runBlocking {
+        val state = repository.read()
+        repository.saveNote(NoteDraft(recordedDate = "2026-11-29", recordedTime = "08:45",
+            authorId = state.notePreferences.defaultAuthorId, content = "待办"))
+        val json = ByteArrayOutputStream().also { store.export(BackupKind.MANUAL, it) }.toString("UTF-8")
+        val mutations = listOf<(com.google.gson.JsonObject) -> Unit>(
+            { it.getAsJsonObject("data").remove("notes") },
+            { it.getAsJsonObject("data").getAsJsonObject("settings").remove("notes") },
+            { it.noteRow().remove("completedAt") },
+            { it.noteRow().addProperty("status", "DONE") },
+            { it.noteRow().addProperty("categoryId", newId()) },
+            { it.noteRow().addProperty("authorId", newId()) },
+            { it.getAsJsonObject("data").getAsJsonObject("notes").getAsJsonArray("authors")[0]
+                .asJsonObject.addProperty("archived", true) },
+            { it.addProperty("formatVersion", 2) },
+            { it.addProperty("formatVersion", 4) },
+        )
+        val before = repository.read()
+        for (mutate in mutations) {
+            val broken = com.google.gson.JsonParser.parseString(json).asJsonObject.also(mutate)
+            assertTrue("Malformed snapshot must fail: $broken",
+                runCatching { store.stage(broken.toString().byteInputStream()).close() }.isFailure)
+        }
+        assertEquals(before, repository.read())
+    }
+
+    private fun com.google.gson.JsonObject.noteRow() =
+        getAsJsonObject("data").getAsJsonObject("notes").getAsJsonArray("records")[0].asJsonObject
+
 }

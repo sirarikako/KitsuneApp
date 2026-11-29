@@ -8,6 +8,9 @@ internal val mealColumns = listOf("id", "date", "meal_slot", "planned_at_home", 
 internal val ledgerColumns = listOf("id", "date", "time", "type", "wallet", "currency", "amount", "category",
     "to_wallet", "to_currency", "to_amount", "original_expense_id", "note")
 
+internal val noteColumns = listOf("id", "recorded_at", "due_date", "author", "category",
+    "title", "content", "status", "pinned", "completed_at")
+
 internal data class CsvRow(val number: Int, val line: Int, val values: Map<String, String>) {
     operator fun get(column: String): String = values.getValue(column)
     val position get() = "记录 $number（第 $line 行）"

@@ -17,10 +17,17 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 enum class BackupKind { AUTO, MANUAL, PRE_RESTORE }
-private const val BACKUP_FORMAT_VERSION = 2
+private const val BACKUP_FORMAT_VERSION = 3
 
-data class SnapshotInfo(val datasetId: String, val snapshotId: String, val revision: Long, val exportedAt: String, val kind: BackupKind)
-data class SnapshotCounts(val meals: Int, val wallets: Int, val entries: Int)
+data class SnapshotInfo(
+    val datasetId: String, val snapshotId: String, val revision: Long, val exportedAt: String, val kind: BackupKind,
+    val formatVersion: Int = BACKUP_FORMAT_VERSION,
+) {
+    val includesNotes get() = formatVersion >= 3
+}
+data class SnapshotCounts(
+    val meals: Int, val wallets: Int, val entries: Int, val notes: Int, val noteAuthors: Int, val noteCategories: Int,
+)
 class StagedSnapshot internal constructor(
     val info: SnapshotInfo,
     val counts: SnapshotCounts,
@@ -84,10 +91,25 @@ class SnapshotStore(private val context: Context, private val repository: Reposi
                         it.createdAt, it.updatedAt)
                 }
                 writer.endObject()
+                writer.name("notes").beginObject()
+                writer.array("authors", dao::noteAuthorPage, NoteAuthor::id) {
+                    row(noteOptionFields, it.id, it.name, it.sortOrder, it.archived, it.createdAt, it.updatedAt)
+                }
+                writer.array("categories", dao::noteCategoryPage, NoteCategory::id) {
+                    row(noteOptionFields, it.id, it.name, it.sortOrder, it.archived, it.createdAt, it.updatedAt)
+                }
+                writer.array("records", dao::notePage, NoteRecord::id) {
+                    row(noteFields, it.id, it.recordedDate, it.recordedTime, it.dueDate, it.authorId, it.categoryId, it.title,
+                        it.content, it.status, it.pinned, it.completedAt, it.createdAt, it.updatedAt)
+                }
+                writer.endObject()
                 writer.name("settings").beginObject()
                 writer.name("theme")
                 val theme = checkNotNull(dao.theme())
                 writer.row(themeFields, theme.themeMode, theme.colorSource, theme.presetId, theme.customSeedColor)
+                val notes = checkNotNull(dao.notePreferences())
+                writer.name("notes").row(noteSettingsFields, notes.defaultAuthorId, notes.defaultRange, notes.sort,
+                    notes.showCompletedInAll, notes.showHomeOverview)
                 writer.endObject()
                 writer.name("importReceipts").beginArray()
                 walkReceipts(dao) { receipt ->
@@ -121,7 +143,9 @@ class SnapshotStore(private val context: Context, private val repository: Reposi
             }
             val dao = stage.records()
             currentCoroutineContext().ensureActive()
-            StagedSnapshot(info, SnapshotCounts(dao.mealCount(), dao.walletCount(), dao.entryCount()), stage, context, name)
+            val counts = SnapshotCounts(dao.mealCount(), dao.walletCount(), dao.entryCount(),
+                dao.noteCount(), dao.noteAuthorCount(), dao.noteCategoryCount())
+            StagedSnapshot(info, counts, stage, context, name)
         } catch (error: Throwable) {
             stage.close()
             context.deleteDatabase(name)
@@ -133,7 +157,7 @@ class SnapshotStore(private val context: Context, private val repository: Reposi
                         protect: suspend (DataState) -> Unit) = withContext(Dispatchers.IO) {
         repository.writes.withLock {
             val state = repository.ownedState()
-            if (state.revision != 0L) protect(state)
+            if (state.revision != 0L || repository.dao.noteCount() != 0) protect(state)
             beforeCommit()
             val source = staged.db.records()
             val target = repository.dao
@@ -147,6 +171,10 @@ class SnapshotStore(private val context: Context, private val repository: Reposi
                 target.clearMethods()
                 target.clearCategories()
                 target.clearWallets()
+                target.clearNotes()
+                target.clearNotePreferences()
+                target.clearNoteAuthors()
+                target.clearNoteCategories()
                 target.clearReceipts()
                 walk(source::walletPage, Wallet::id) { wallet ->
                     target.insertWallet(wallet.copy(defaultToIncome = wallet.id in incomeDefaultWalletIds))
@@ -160,6 +188,10 @@ class SnapshotStore(private val context: Context, private val repository: Reposi
                     }
                 }
                 walk(source::entryPage, FinancialEntry::id) { target.insertEntry(it) }
+                walk(source::noteAuthorPage, NoteAuthor::id) { target.insertNoteAuthor(it) }
+                walk(source::noteCategoryPage, NoteCategory::id) { target.insertNoteCategory(it) }
+                walk(source::notePage, NoteRecord::id) { target.insertNote(it) }
+                target.put(checkNotNull(source.notePreferences()))
                 walkReceipts(source) { target.insert(it) }
                 target.put(checkNotNull(source.theme()))
                 val defaultWalletId = state.defaultWalletId?.takeIf {
@@ -176,7 +208,7 @@ class SnapshotStore(private val context: Context, private val repository: Reposi
     private suspend fun parse(input: JsonInput, dao: RecordsDao): SnapshotInfo = with(input) {
         val values = mutableMapOf<String, String>()
         var version = 0
-        var hasCategoryIcons = false
+        val sections = DataSections()
         val envelope = setOf("format", "formatVersion", "datasetId", "snapshotId", "revision", "exportedAt", "backupKind", "data")
         obj(envelope) { key ->
             when (key) {
@@ -185,24 +217,43 @@ class SnapshotStore(private val context: Context, private val repository: Reposi
                     version = int()
                     require(version in 1..BACKUP_FORMAT_VERSION) { "不支持此备份格式版本" }
                 }
-                "data" -> hasCategoryIcons = readData(this, dao)
+                "data" -> readData(this, dao, sections)
                 else -> values[key] = string()
             }
         }
-        require(version != 1 || !hasCategoryIcons) { "备份版本 1 不支持分类图标字段" }
+        require(version != 1 || !sections.hasCategoryIcons) { "备份版本 1 不支持分类图标字段" }
+        val exportedAt = values.getValue("exportedAt")
+        if (version >= 3) {
+            require(sections.hasNotes && sections.hasNoteSettings) { "备份缺少记事模块或记事设置" }
+            require(!sections.missingCurrentFields) { "备份缺少当前版本的分类或钱包字段" }
+        } else {
+            require(!sections.hasNotes && !sections.hasNoteSettings && !sections.hasNoteReceipts) {
+                "此备份版本不支持记事模块"
+            }
+            dao.insertNoteAuthor(initialNoteAuthor(canonicalTimestamp(exportedAt)))
+            dao.put(NotePreferences())
+        }
         require(reader.peek() == JsonToken.END_DOCUMENT) { "备份文件末尾包含多余内容" }
         SnapshotInfo(validateId(values.getValue("datasetId")), validateId(values.getValue("snapshotId")),
             parseLongString(values.getValue("revision")).also { require(it >= 0) { "修订号不能为负数" } },
-            backupTimestamp(values.getValue("exportedAt")), BackupKind.valueOf(values.getValue("backupKind")))
+            backupTimestamp(exportedAt), BackupKind.valueOf(values.getValue("backupKind")), version)
     }
 
-    private suspend fun readData(input: JsonInput, dao: RecordsDao): Boolean = with(input) {
+    private class DataSections {
         var hasCategoryIcons = false
-        obj(setOf("categories", "meals", "ledger", "settings", "importReceipts")) { key ->
+        var missingCurrentFields = false
+        var hasNotes = false
+        var hasNoteSettings = false
+        var hasNoteReceipts = false
+    }
+
+    private suspend fun readData(input: JsonInput, dao: RecordsDao, sections: DataSections) = with(input) {
+        obj(setOf("categories", "meals", "ledger", "settings", "importReceipts"), setOf("notes")) { key ->
             when (key) {
                 "categories" -> list {
                     val category = row(categoryFields)
-                    if (category.has("icon")) hasCategoryIcons = true
+                    if (category.has("icon")) sections.hasCategoryIcons = true
+                    if (!category.has("walletId") || !category.has("icon")) sections.missingCurrentFields = true
                     dao.insertCategory(category.category())
                 }
                 "meals" -> obj(setOf("methods", "records")) { field ->
@@ -217,14 +268,36 @@ class SnapshotStore(private val context: Context, private val repository: Reposi
                     }
                 }
                 "ledger" -> obj(setOf("wallets", "entries")) { field ->
-                    if (field == "wallets") list { dao.insertWallet(row(walletFields).wallet()) }
-                    else list { dao.insertEntry(row(entryFields).entry()) }
+                    if (field == "wallets") list {
+                        val wallet = row(walletFields)
+                        if (walletFields.any { it.absent && !wallet.has(it.key) }) sections.missingCurrentFields = true
+                        dao.insertWallet(wallet.wallet())
+                    } else list { dao.insertEntry(row(entryFields).entry()) }
                 }
-                "settings" -> obj(setOf("theme")) { dao.put(row(themeFields).theme()) }
-                "importReceipts" -> list { dao.insert(row(receiptFields).receipt()) }
+                "notes" -> {
+                    sections.hasNotes = true
+                    obj(setOf("authors", "categories", "records")) { field ->
+                        when (field) {
+                            "authors" -> list { dao.insertNoteAuthor(row(noteOptionFields).noteAuthor()) }
+                            "categories" -> list { dao.insertNoteCategory(row(noteOptionFields).noteCategory()) }
+                            "records" -> list { dao.insertNote(row(noteFields).note()) }
+                        }
+                    }
+                }
+                "settings" -> obj(setOf("theme"), setOf("notes")) { field ->
+                    if (field == "theme") dao.put(row(themeFields).theme())
+                    else {
+                        sections.hasNoteSettings = true
+                        dao.put(row(noteSettingsFields).noteSettings())
+                    }
+                }
+                "importReceipts" -> list {
+                    val receipt = row(receiptFields).receipt()
+                    if (receipt.kind == CsvKind.NOTES) sections.hasNoteReceipts = true
+                    dao.insert(receipt)
+                }
             }
         }
-        hasCategoryIcons
     }
 }
 
@@ -254,6 +327,8 @@ private suspend fun <T> JsonWriter.array(name: String, page: suspend (String) ->
 }
 
 private suspend fun RecordsDao.validateStaged() {
+    val preferences = checkNotNull(notePreferences())
+    require(noteAuthor(preferences.defaultAuthorId)?.archived == false) { "备份中的默认记入者不存在或已停用" }
     require(defaultCount(Scope.INCOME) == 1 && defaultCount(Scope.EXPENSE) == 1) { "缺少全局兜底分类" }
     require(inconsistentCurrency() == 0) { "同一币种钱包使用了不同精度" }
     require(invalidPreparation() == 0) { "制作分类关联无效" }

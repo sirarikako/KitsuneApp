@@ -69,7 +69,7 @@ suspend fun Repository.saveNoteCategory(id: String?, name: String, order: Int?, 
     val original = id?.let { requireNotNull(dao.noteCategory(it)) { "记事分类已不存在" } }
     val clean = cleanName(name)
     val normalized = normalizedName(clean)
-    require(normalized != "未分类") { "“未分类”是保留名称" }
+    validateNoteCategoryName(clean)
     require(dao.noteCategoryByName(normalized)?.id.let { it == null || it == id }) { "已有同名记事分类" }
     val sort = order ?: original?.sortOrder ?: nextSortOrder(dao.maxNoteCategoryOrder())
     require(sort >= 0) { "排序必须为非负整数" }

@@ -33,7 +33,9 @@
       const pages={home:pageHome,meals:pageMeals,ledger:pageLedger,notes:pageNotes,'note-detail':pageNoteDetail,'note-form':pageNoteForm,'note-settings':pageNoteSettings,'note-vocabulary':pageNoteVocabulary,'note-option':pageNoteOption,settings:pageSettings,appearance:pageAppearance,'local-backup':pageLocalBackup,'csv-transfer':pageCsvTransfer,'wallet-edit':pageWalletEdit,'meal-form':pageMealForm,entry:pageEntry,'entry-detail':pageEntryDetail,'category-manager':pageCategoryManager,'category-owned':pageOwnedCategories,'category-detail':pageCategoryDetail,github:pageGitHubBackup};
       const ledger=state.page==='ledger',fab=ledger&&state.ledgerTab==='流水';
       const settingsScreen=state.page==='settings'||state.page==='github'?`ks-${state.page}-screen`:'';
-      const top=`<header class="ks-top ${form?'ks-subpage':''}">${header}</header>`;
+      const noteFilterAction=state.page==='notes'
+        ?`<button type="button" class="ks-icon-btn" aria-label="筛选记事" data-note-action="filter">${icon('list-filter')}</button>`:'';
+      const top=`<header class="ks-top ${form?'ks-subpage':''}">${header}${noteFilterAction}</header>`;
       phone.innerHTML=`<div class="ks-status"><span>9:41</span><span class="ks-signal">${icon('signal')}${icon('wifi')}${icon('battery-full')}</span></div><div class="ks-page-motion ${settingsScreen} ${state.page==='notes'?'ks-notes-screen':''} ${ledger?'ks-ledger-screen':''} ${fab?'ks-ledger-with-fab':''}">${ledger?`<div class="ks-ledger-collapsible">${top}</div>${ledgerTabs()}${ledgerFilters()}`:top}<main class="ks-main">${pages[state.page]()}${state.notice?`<p class="ks-success" role="status">${escapeText(state.notice)}</p>`:''}</main>${fab?`<button type="button" class="ks-primary ks-ledger-fab" data-action="add-entry" aria-label="记一笔">${icon('plus')}<span>记一笔</span></button>`:''}</div>${form?'':`<nav class="ks-nav" aria-label="主导航">${navs.map(([id,name,ic])=>`<button type="button" data-page="${id}" class="cursor-interaction" ${state.page===id?'aria-current="page"':''}><span>${icon(ic)}</span>${name}</button>`).join('')}</nav>`}<div class="ks-home-indicator" aria-hidden="true"></div>`;
       if(state.calcOpen){phone.insertAdjacentHTML('beforeend',calculatorSheet());phone.querySelector('.ks-top').inert=true;phone.querySelector('.ks-main').inert=true;updateCalculatorReadout();phone.querySelector('[data-calc-action=cancel]').focus({preventScroll:true});}
       if(state.deletePending){phone.insertAdjacentHTML('beforeend',deleteConfirmation());phone.querySelector('.ks-top').inert=true;phone.querySelector('.ks-main').inert=true;phone.querySelector('[data-delete-action=cancel]').focus({preventScroll:true});}
@@ -58,10 +60,10 @@
         for(const child of phone.children)if(!child.classList.contains('ks-modal-overlay'))child.inert=true;
         phone.querySelector('[data-github-action=cancel]').focus({preventScroll:true});
       }
-      if(state.localBackupDemo.restoreOpen){
-        phone.insertAdjacentHTML('beforeend',localRestoreDialog());
+      if(state.localBackupDemo.restoreOpen||state.localBackupDemo.summary){
+        phone.insertAdjacentHTML('beforeend',state.localBackupDemo.summary?localRestoreSummary():localRestoreDialog());
         for(const child of phone.children)if(!child.classList.contains('ks-modal-overlay'))child.inert=true;
-        phone.querySelector('[data-local-backup-action=close-restore]').focus({preventScroll:true});
+        phone.querySelector('[data-local-backup-action=close-restore],[data-local-backup-action=cancel-summary]').focus({preventScroll:true});
       }
       if(state.csvDemo.previewOpen&&!state.singleSelection){
         phone.insertAdjacentHTML('beforeend',csvPreviewDialog());
@@ -269,6 +271,8 @@
             state.csvMethod=value;break;
           case 'csv-wallet':
             state.csvWallet=value;break;
+          case 'csv-note-author':
+            state.csvNoteAuthor=value;break;
           case 'currency':
             state.walletEditDraft.code=value;break;
           default: chooseNote(kind,value);

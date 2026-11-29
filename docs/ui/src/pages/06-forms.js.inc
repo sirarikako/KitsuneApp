@@ -70,6 +70,9 @@
           title='选择调色板';choices=appearancePalettes;current=state.appearanceDraft.presetColor;break;
         case 'csv-method':
           title='选择映射 外送';choices=mealMethods.map(m=>[m,m]);current=state.csvMethod;break;
+        case 'csv-note-author':
+          title='映射记入者 随手记录';choices=noteAuthors.map(o=>[o.id,o.name,o.archived?'已停用':'']);
+          current=state.csvNoteAuthor;break;
         case 'csv-wallet':
           title='选择映射 随身账户 · CNY';choices=wallets.filter(w=>w.code==='CNY').map(walletSelectionOption);current=state.csvWallet;break;
         case 'currency':

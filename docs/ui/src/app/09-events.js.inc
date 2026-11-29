@@ -37,7 +37,9 @@
         else if(action==='manual'){state.notice='完整备份已导出并校验（示意）';}
         else if(action==='open-restore'){demo.restoreOpen=true;}
         else if(action==='close-restore'){demo.restoreOpen=false;}
-        else if(action==='pick-candidate'||action==='pick-file'){demo.restoreOpen=false;state.notice='已进入完整恢复预览（示意）';}
+        else if(action==='pick-candidate'||action==='pick-file'){demo.restoreOpen=false;demo.summary=b.dataset.backupVersion||'legacy';}
+        else if(action==='cancel-summary')demo.summary=null;
+        else if(action==='restore'){demo.summary=null;state.notice='保护文件已校验，完整恢复已提交（示意）';}
         render();return;
       }
       if(b.dataset.csvKind){state.csvDemo.kind=b.dataset.csvKind;render();return;}
@@ -47,8 +49,8 @@
         else if(action==='preview'){demo.previewOpen=true;}
         else if(action==='close-preview'){demo.previewOpen=false;}
         else if(action==='commit'){demo.previewOpen=false;state.notice=`CSV 导入已提交（新增 ${demo.additions} 条）`;}
-        else if(action==='template'){state.notice=`${demo.kind==='MEALS'?'用餐':'记账'} CSV 模板已导出（示意）`;}
-        else if(action==='export'){state.notice=`${demo.kind==='MEALS'?'用餐':'记账'} CSV 已导出（示意）`;}
+        else if(action==='template'){state.notice=`${csvLabels[demo.kind]} CSV 模板已导出（示意）`;}
+        else if(action==='export'){state.notice=`${csvLabels[demo.kind]} CSV 已导出（示意）`;}
         render();return;
       }
       if(b.dataset.action==='cancel-entry-category'){closeEntryCategory();return;}
@@ -404,7 +406,7 @@
         else if(noteList.draft)cancelSelection();
         else if(state.githubDemo.review){
           state.githubDemo.review=null;render();phone.querySelector('[data-github-action=restore-preview]')?.focus({preventScroll:true});
-        }else if(state.localBackupDemo.restoreOpen){state.localBackupDemo.restoreOpen=false;render();}
+        }else if(state.localBackupDemo.restoreOpen||state.localBackupDemo.summary){state.localBackupDemo.restoreOpen=false;state.localBackupDemo.summary=null;render();}
         else if(state.csvDemo.previewOpen&&!state.singleSelection){state.csvDemo.previewOpen=false;render();}
         else if(state.addingMealOption)closeMealOption();
         else if(state.mealCalendar)closeMealCalendar(false);
@@ -429,6 +431,7 @@
     });
     phone.addEventListener('change',event=>{
       const e=event.target;
+      if(e.matches('[data-github-legacy]')){state.githubDemo.legacy=e.checked;return;}
       if(e.matches('[data-note-toggle]')){toggleNoteDone(notesDemo.find(n=>n.id===e.dataset.noteToggle));render();return;}
       if(e.matches('[data-note-preferences] input')){notePreferences[e.name]=e.checked;return;}
       if(e.matches('[data-filter-group] input[type=checkbox]')){

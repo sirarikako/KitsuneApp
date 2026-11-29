@@ -146,6 +146,23 @@ interface RecordsDao {
     @Query("SELECT (SELECT COUNT(*) FROM MealMethod) + (SELECT COUNT(*) FROM Category) + (SELECT COUNT(*) FROM MealRecord) + (SELECT COUNT(*) FROM MealPreparationCategory) + (SELECT COUNT(*) FROM Wallet) + (SELECT COUNT(*) FROM FinancialEntry) + (SELECT COUNT(*) FROM ImportReceipt) + (SELECT COUNT(*) FROM NoteRecord) + (SELECT COUNT(*) FROM NoteAuthor) + (SELECT COUNT(*) FROM NoteCategory)")
     suspend fun countElements(): Int
 
+    @Query("SELECT * FROM NoteAuthor WHERE id > :after ORDER BY id LIMIT 32")
+    suspend fun noteAuthorPage(after: String): List<NoteAuthor>
+    @Query("SELECT * FROM NoteCategory WHERE id > :after ORDER BY id LIMIT 32")
+    suspend fun noteCategoryPage(after: String): List<NoteCategory>
+    @Query("SELECT * FROM NoteRecord WHERE id > :after ORDER BY id LIMIT 32")
+    suspend fun notePage(after: String): List<NoteRecord>
+    @Insert suspend fun insertNoteAuthor(author: NoteAuthor)
+    @Insert suspend fun insertNoteCategory(category: NoteCategory)
+    @Insert suspend fun insertNote(note: NoteRecord)
+    @Query("DELETE FROM NoteRecord") suspend fun clearNotes()
+    @Query("DELETE FROM NotePreferences") suspend fun clearNotePreferences()
+    @Query("DELETE FROM NoteAuthor") suspend fun clearNoteAuthors()
+    @Query("DELETE FROM NoteCategory") suspend fun clearNoteCategories()
+    @Query("SELECT COUNT(*) FROM NoteRecord") suspend fun noteCount(): Int
+    @Query("SELECT COUNT(*) FROM NoteAuthor") suspend fun noteAuthorCount(): Int
+    @Query("SELECT COUNT(*) FROM NoteCategory") suspend fun noteCategoryCount(): Int
+
     @Query("SELECT * FROM MealMethod WHERE id > :after ORDER BY id LIMIT 32")
     suspend fun methodPage(after: String): List<MealMethod>
     @Insert suspend fun insertMethod(value: MealMethod)

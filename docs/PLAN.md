@@ -54,7 +54,7 @@
 
 ## 3. 信息架构与主要页面
 
-四个底栏入口、共用组件和全局动效见 [公共规范](features/01-common.md)；首页专属规则见 [首页](features/02-home.md)。
+五个底栏入口、共用组件和全局动效见 [公共规范](features/01-common.md)；首页专属规则见 [首页](features/02-home.md)，记事 P1～P3 见 [记事](features/10-notes.md)。
 
 ### 3.1 用餐与账本的共用界面
 

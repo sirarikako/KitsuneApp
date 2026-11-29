@@ -192,11 +192,11 @@ fun GitHubPage(records: Records, model: AppViewModel, back: () -> Unit) {
 
     cloudRestore?.let { preview ->
         val staged = preview.source.stage
-        val needsProtection = state.revision != 0L
+        val needsProtection = records.needsRestoreProtection
         val dismiss = { model.discardRestorePreview(preview) }
         when (step) {
             CloudDialogStep.RESTORE -> if (staged != null) {
-                RestoreDialog(staged, needsProtection, hasFolder, busy, error, dismiss,
+                RestoreDialog(staged, records.notes.size, needsProtection, hasFolder, busy, error, dismiss,
                     { model.restoreBackup(preview, null) },
                     { protect.launch(suggestedBackupFilename(BackupKind.PRE_RESTORE)) })
             }
@@ -245,14 +245,15 @@ private fun GitHubSummary(
         title = { Text(resolution?.reason?.action ?: "从 GitHub 恢复") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("本机 · 用餐 ${records.meals.size} 条 · 钱包 ${records.wallets.size} 个 · 账目 ${records.entries.size} 笔")
+                Text("本机 · 用餐 ${records.meals.size} 条 · 钱包 ${records.wallets.size} 个 · 账目 ${records.entries.size} 笔 · 记事 ${records.notes.size} 条")
                 if (staged == null) {
                     Text("GitHub 尚无备份")
                 } else {
                     Text("GitHub 备份时间 · ${backupStatusTime(staged.info.exportedAt) ?: staged.info.exportedAt}")
-                    Text("用餐 ${staged.counts.meals} 条 · 钱包 ${staged.counts.wallets} 个 · 账目 ${staged.counts.entries} 笔")
+                    RestoreCounts(staged)
                     if (resolution?.reason != GitHubPauseReason.RESTORED) {
-                        Secondary("恢复会替换本机全部业务数据与外观。")
+                        Secondary("恢复会替换本机全部业务数据与可迁移设置。")
+                        LegacyNoteRestoreWarning(staged, records.notes.size)
                         if (needsProtection) Secondary("继续恢复前需写入并校验本机保护文件。")
                     }
                 }

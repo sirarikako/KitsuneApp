@@ -63,8 +63,7 @@
       const filterActive=JSON.stringify(noteList.filter)!==JSON.stringify(blankNoteFilter());
       return `<div class="ks-tabs" aria-label="记事范围">${noteRanges.map(([value,label])=>`<button type="button" data-note-range="${value}" aria-pressed="${value===active}">${label}</button>`).join('')}</div>
         <div class="ks-row ks-note-search"><input type="search" class="ks-control" data-note-search aria-label="搜索标题或内容" placeholder="搜索标题或内容" value="${escapeText(noteList.filter.query)}">
-          <button type="button" class="ks-icon-btn" aria-label="记事排序" data-select-open="note-sort">${icon('sliders-horizontal')}</button>
-          <button type="button" class="ks-icon-btn" aria-label="筛选记事" data-note-action="filter">${icon('list-filter')}</button></div>
+          <button type="button" class="ks-icon-btn" aria-label="记事排序" data-select-open="note-sort">${icon('sliders-horizontal')}</button></div>
         <div data-note-clear ${filterActive?'':'hidden'}>${noteAction('clear','清除筛选','x','ks-text-btn')}</div>
         <div class="ks-record-list" data-note-results>${noteResults()}</div>
         <div class="ks-note-add">${noteAction('new','新增记事','plus','ks-primary')}</div>`;

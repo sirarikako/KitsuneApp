@@ -7,7 +7,7 @@
 | 字段 | JSON 类型 | 规则 |
 | --- | --- | --- |
 | format | string | `kitsune-backup` |
-| formatVersion | integer | 导出为 `2`，可读取 `1`、`2` |
+| formatVersion | integer | 导出为 `3`，可读取 `1`、`2`、`3` |
 | datasetId | string | UUID |
 | snapshotId | string | UUID，每份快照的唯一身份 |
 | revision | string | 非负 64 位十进制整数，本机数据修订，不能用于跨设备比较新旧 |
@@ -22,26 +22,35 @@
 | meals.records | 全部 MealRecord 数组，每条包含 preparationCategoryIds |
 | ledger.wallets | 全部 Wallet 数组 |
 | ledger.entries | 全部 FinancialEntry 数组 |
+| notes.authors | 全部 NoteAuthor 对象数组 |
+| notes.categories | 全部 NoteCategory 对象数组 |
+| notes.records | 全部 NoteRecord 对象数组 |
 | settings.theme | ThemePreferences |
+| settings.notes | NotePreferences |
 | importReceipts | 全部成功导入凭据数组 |
 
-- 共用时间字段适用于方式、分类、用餐、钱包、流水；importReceipts 使用 importedAt，主题单例不含时间字段。
-- 所有 AUTO、MANUAL 和 PRE_RESTORE 导出均以固定 UTC+8 写入 exportedAt、createdAt、updatedAt、importedAt，例如 `2026-11-18T09:30:15.000+08:00`。业务日期与 HH:mm 为用户选择的值。导入接受 `Z` 或 `+08:00`，审计时间和凭据时间按同一实际时刻恢复为库内 UTC。恢复摘要按 UTC+8 显示 exportedAt。
+- 共用时间字段适用于方式、分类、用餐、钱包、流水、记事及记事主数据；importReceipts 使用 importedAt，主题单例不含时间字段。
+- 所有 AUTO、MANUAL 和 PRE_RESTORE 导出均以固定 UTC+8 写入 exportedAt、createdAt、updatedAt、importedAt、非空 completedAt，例如 `2026-11-18T09:30:15.000+08:00`。业务日期与 HH:mm 为用户选择的值。导入接受 `Z` 或 `+08:00`，审计时间和凭据时间按同一实际时刻恢复为库内 UTC。恢复摘要按 UTC+8 显示 exportedAt。
 - 导出不含 normalizedName，导入重建；Category 包含 isDefault 和 walletId；Wallet 包含 currencyScale、separateAccounting、incomeCategoryMode 和 expenseCategoryMode。完整 JSON 总是导出所有通用／专属分类、钱包和流水，与当前页的默认筛选或类别模式无关；CSV 全量导出同样不得套用页面默认钱包范围。
 - backupKind=AUTO 用于更新各目标的最新完整备份，包括设置页的“立即备份”。MANUAL 用于手动导出，PRE_RESTORE 用于恢复前的独立保护文件，两者由用户自行保管。
 - 全部实体数组按 id 升序输出；关联 ID 数组去重并按 ID 升序输出；凭据按 kind、sha256 排序。字段按本节示例的固定顺序序列化，便于比较历史。
 - 输出 UTF-8、无 BOM、LF 换行和两空格缩进；读取允许 UTF-8 BOM 与 CRLF。拒绝重复 JSON 对象键、非法数字和非标准 JSON。
-- 两个版本都校验必需字段、未知字段、枚举和模块。旧快照中的 Wallet 缺少 separateAccounting 时迁移为 false，缺少两个 CategoryMode 时各迁移为 DEFAULT，Category 缺少 walletId 时迁移为 null。
+- 所有支持的版本都校验必需字段、未知字段、枚举和模块。v1／v2 快照中的 Wallet 缺少 separateAccounting 时迁移为 false，缺少两个 CategoryMode 时各迁移为 DEFAULT，Category 缺少 walletId 时迁移为 null。
 - v2 在 Category 中加入可空的 `icon` 字段，按[分类图标枚举](01-model.md#32-钱包与收支分类)校验，缺省为 null。v1 没有此字段，迁移时使用默认图标。CSV 继续按名称处理分类，完整 JSON 备份保留图标选择。
+
+- v3 新增记事模块、偏好和 NOTES 导入凭据。`notes.authors`、`notes.categories`、`notes.records` 与 `settings.notes` 都必须出现。空记录或空分类显式写 `[]`。记入者至少有一个可用项，默认 ID 必须指向可用项。既有分类与钱包字段在 v3 必须完整提供，允许空值的字段显式写 null。
+- 记事主数据包含 `id,name,sortOrder,archived,createdAt,updatedAt`。记录包含 `id,recordedDate,recordedTime,dueDate,authorId,categoryId,title,content,status,pinned,completedAt,createdAt,updatedAt`。引用必须存在，可保留历史停用项。绝对时间与可编辑的记入日期分钟独立；期限、分类、完成时间可空，其中仅 DONE 的完成时间必须非空。
+- 可迁移偏好包含 `defaultAuthorId,defaultRange,sort,showCompletedInAll,showHomeOverview`。范围为 ALL／PENDING／MEMOS／DONE，排序为 PRIORITY／RECORDED／DUE／UPDATED。临时搜索、筛选、列表范围与排序不写入。
+- v1／v2 不含记事。暂存时转换为空的记录及分类、默认偏好和一个「本人」记入者，默认项审计时间取源快照时间。恢复预览明确标出旧版缺少记事与本机将替换的条数；确认并完成 PRE_RESTORE 保护后才替换。原始 v1 样例保存在 [backup-v1.json](../../app/src/androidTest/assets/backup-v1.json)。
 
 ### 4.2 完整且可校验的虚构示例
 
-此兼容示例采用旧版的 `Z` 时间，包含下厨晚餐、CNY／JPY 钱包、支出、跨币种转账及部分退款。为减少重复，数组对象采用紧凑排版；正式导出按上节统一缩进。
+此 v3 示例采用兼容的 `Z` 时间，包含下厨晚餐、CNY／JPY 钱包、支出、跨币种转账及部分退款。为减少重复，数组对象采用紧凑排版；正式导出按上节统一缩进。对应测试样例见 [backup-v3.json](../../app/src/androidTest/assets/backup-v3.json)。
 
 ```json
 {
   "format": "kitsune-backup",
-  "formatVersion": 2,
+  "formatVersion": 3,
   "datasetId": "00000000-0000-4000-8000-000000000001",
   "snapshotId": "00000000-0000-4000-8000-000000000002",
   "revision": "7",
@@ -73,13 +82,23 @@
         {"id":"50000000-0000-4000-8000-000000000003","date":"2026-11-16","time":"18:50","type":"REFUND","walletId":"40000000-0000-4000-8000-000000000001","amountMinor":"280","categoryId":null,"toWalletId":null,"toAmountMinor":null,"originalExpenseId":"50000000-0000-4000-8000-000000000001","note":"部分退款","createdAt":"2026-11-16T10:50:00.000Z","updatedAt":"2026-11-16T10:50:00.000Z"}
       ]
     },
+    "notes": {
+      "authors": [
+        {"id":"30000000-0000-4000-8000-000000000001","name":"本人","sortOrder":0,"archived":false,"createdAt":"2026-11-16T10:00:00.000Z","updatedAt":"2026-11-16T10:00:00.000Z"}
+      ],
+      "categories": [],
+      "records": [
+        {"id":"60000000-0000-4000-8000-000000000001","recordedDate":"2026-11-16","recordedTime":"20:30","dueDate":null,"authorId":"30000000-0000-4000-8000-000000000001","categoryId":null,"title":"整理购物清单","content":"核对库存\n补充常用干货","status":"TODO","pinned":true,"completedAt":null,"createdAt":"2026-11-16T12:30:00.000Z","updatedAt":"2026-11-16T12:30:00.000Z"}
+      ]
+    },
     "settings": {
       "theme": {
         "themeMode": "SYSTEM",
         "colorSource": "PRESET",
         "presetId": "apricot",
         "customSeedColor": "#C47A4A"
-      }
+      },
+      "notes": {"defaultAuthorId":"30000000-0000-4000-8000-000000000001","defaultRange":"ALL","sort":"PRIORITY","showCompletedInAll":false,"showHomeOverview":true}
     },
     "importReceipts": []
   }
