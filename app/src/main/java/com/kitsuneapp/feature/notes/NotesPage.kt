@@ -233,7 +233,9 @@ private fun NoteDueFilters(draft: NoteFilter, update: (NoteFilter) -> Unit) {
         SelectionGroupTitle("期限")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             NoteDue.entries.forEach { due ->
-                Choice(due.label, { update(draft.copy(due = due, dueFrom = "", dueTo = "")) }, selected = draft.due == due)
+                Choice(due.label, {
+                    if (due != draft.due) update(draft.copy(due = due, dueFrom = "", dueTo = ""))
+                }, selected = draft.due == due)
             }
         }
         if (draft.due == NoteDue.CUSTOM) {

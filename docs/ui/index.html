@@ -3770,7 +3770,7 @@ html&gt;body{padding:0}&lt;/style&gt;
       const current=notesDemo.find(n=&gt;n.id===noteList.id);
       if(range)noteList.range=range;
       else if(id){noteList.id=id;noteList.returnPage=state.page;state.page=&#x27;note-detail&#x27;;}
-      else if(due)Object.assign(noteList.draft,{due,dueFrom:&#x27;&#x27;,dueTo:&#x27;&#x27;});
+      else if(due){if(due!==noteList.draft.due)Object.assign(noteList.draft,{due,dueFrom:&#x27;&#x27;,dueTo:&#x27;&#x27;});}
       else if(group)noteList.draft[group]=all?null:[];
       else if(option!==undefined||action===&#x27;new-option&#x27;){
         const original=noteOption(noteList.domain,option);

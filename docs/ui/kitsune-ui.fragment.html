@@ -1879,7 +1879,7 @@
       const current=notesDemo.find(n=>n.id===noteList.id);
       if(range)noteList.range=range;
       else if(id){noteList.id=id;noteList.returnPage=state.page;state.page='note-detail';}
-      else if(due)Object.assign(noteList.draft,{due,dueFrom:'',dueTo:''});
+      else if(due){if(due!==noteList.draft.due)Object.assign(noteList.draft,{due,dueFrom:'',dueTo:''});}
       else if(group)noteList.draft[group]=all?null:[];
       else if(option!==undefined||action==='new-option'){
         const original=noteOption(noteList.domain,option);
