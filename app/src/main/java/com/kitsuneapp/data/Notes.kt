@@ -4,6 +4,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import java.io.Serializable
 import java.time.LocalDateTime
 
 enum class NoteStatus(val label: String) {
@@ -90,7 +91,7 @@ data class NoteDraft(
     val content: String = "",
     val status: NoteStatus = NoteStatus.TODO,
     val pinned: Boolean = false,
-) {
+) : Serializable {
     companion object {
         fun new(now: LocalDateTime, preferences: NotePreferences) = NoteDraft(
             recordedDate = now.toLocalDate().toString(),

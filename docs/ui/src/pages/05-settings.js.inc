@@ -99,7 +99,7 @@
         ${item('tags','通用收支分类','data-action="manage-categories" data-category-wallet="GLOBAL"')}
         ${item('wallet','钱包专属分类','data-action="manage-categories" data-category-wallet="daily"')}
       </div>
-      ${section('个性化')}<div class="ks-settings">${item('palette','外观与调色板','data-action="open-appearance"')}</div>
+      ${section('个性化')}<div class="ks-settings">${item('palette','外观与调色板','data-action="open-appearance"')}${item('notebook-pen','记事设置','data-note-action="settings"')}</div>
       ${section('数据与备份')}<div class="ks-settings">
         ${item('hard-drive','本地备份与恢复','data-action="open-local-backup"')}
         ${item('cloud','GitHub 备份','data-github-action="open"',githubPause()

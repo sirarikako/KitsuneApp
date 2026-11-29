@@ -51,6 +51,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kitsuneapp.backup.GitHubPauseReason
 import com.kitsuneapp.data.*
 import com.kitsuneapp.feature.meals.*
+import com.kitsuneapp.feature.notes.*
 import com.kitsuneapp.feature.ledger.*
 import com.kitsuneapp.feature.settings.*
 import com.kitsuneapp.ui.*
@@ -106,8 +107,8 @@ private fun OpenError(state: AppState, model: AppViewModel) {
         dismissButton = { TextButton({ confirm = false }) { Text("取消") } })
 }
 
-private val roots = listOf("home", "meals", "ledger", "settings")
-private val titles = listOf("首页", "用餐", "记账", "设置")
+private val roots = listOf("home", "meals", "ledger", "notes", "settings")
+private val titles = listOf("首页", "用餐", "记账", "记事", "设置")
 
 private data class RecordNavigation(val id: String, val source: String, val detail: String)
 
@@ -118,6 +119,10 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
     var storedFilter by rememberSaveable { mutableStateOf<MealFilter?>(null) }
     var storedStatsFilter by rememberSaveable { mutableStateOf<MealFilter?>(null) }
     var mealDate by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
+    var noteRangeOverride by rememberSaveable(records.notePreferences.defaultRange) { mutableStateOf<NoteRange?>(null) }
+    var storedNoteFilter by rememberSaveable { mutableStateOf(NoteFilter()) }
+    val noteFilter = remember(storedNoteFilter, records.noteAuthors, records.noteCategories) { storedNoteFilter.validIn(records) }
+    val noteRange = noteRangeOverride ?: records.notePreferences.defaultRange
     // Conditions pointing at deleted methods or categories are dropped whenever the data changes.
     val filter = storedFilter?.validIn(records)?.takeUnless { it.isEmpty }
     val mealStatsFilter = storedStatsFilter?.validIn(records)
@@ -125,11 +130,16 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
     var recordNavigation by remember { mutableStateOf<RecordNavigation?>(null) }
     val top = stack.last()
     val root = stack.first()
-    fun open(path: String) {
+    fun open(destination: String) {
+        val path = if (destination.startsWith("notes/")) "notes" else destination
         val current = stack.last()
         val newEntry = path == NEW_ENTRY_ROUTE
         if (model.isBusy || current == path || (newEntry && current.startsWith("$NEW_ENTRY_ROUTE/"))) return
         model.clearError()
+        if (destination.startsWith("notes/")) {
+            noteRangeOverride = NoteRange.PENDING
+            storedNoteFilter = NoteFilter(due = NoteDue.valueOf(destination.substringAfter('/')))
+        }
         stack = when {
             // A previous form can still be composed during its exit animation.
             newEntry -> ArrayList(stack + "$path/${newId()}")
@@ -153,6 +163,11 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
                 val stillVisible = if (old.startsWith("meal/")) {
                     val record = records.meals.find { it.id == navigation.id }
                     record != null && (filter?.matches(record, records) ?: (old.split("/")[1] == record.date))
+                } else if (old.startsWith("noteDetail/")) {
+                    records.notes.any {
+                        it.id == navigation.id && it.inRange(noteRange, records.notePreferences.showCompletedInAll) &&
+                            noteFilter.matches(it, LocalDate.now())
+                    }
                 } else records.entries.any { it.id == navigation.id }
                 if (!stillVisible) recordNavigation = null
             }
@@ -176,6 +191,10 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
         if (filter != storedFilter) storedFilter = filter
         val normalizedStats = mealStatsFilter?.takeUnless { it == currentMealMonth }
         if (normalizedStats != storedStatsFilter) storedStatsFilter = normalizedStats
+    }
+
+    LaunchedEffect(noteFilter) {
+        if (noteFilter != storedNoteFilter) storedNoteFilter = noteFilter
     }
 
     val transition = updateTransition(stack, label = "页面过渡")
@@ -278,6 +297,15 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
                                     val config by model.backupServices.github.state.collectAsState()
                                     SettingsPage(config?.pause(records.state) != null, ::open)
                                 }
+                                "notes" -> NotesPage(records, now.toLocalDate(), noteRange,
+                                    { noteRangeOverride = it }, noteFilter, { storedNoteFilter = it }, model, ::open,
+                                    viewNote = { id -> openRecord("noteDetail/$id", id) })
+                                "noteDetail" -> NoteDetail(records, parts[1], now, model, ::open, goBack)
+                                "noteForm" -> NoteForm(records, parts[1].takeUnless { it == "-" }, now, model, active, goBack)
+                                "noteSettings" -> NoteSettings(records, model, ::open, goBack)
+                                "noteVocabulary" -> NoteVocabularyPage(records, NoteVocabulary.valueOf(parts[1]), ::open, goBack)
+                                "noteOption" -> NoteVocabularyForm(records, NoteVocabulary.valueOf(parts[1]),
+                                    parts[2].takeUnless { it == "-" }, model, active, goBack)
                                 "methods" -> VocabularyPage(records, null, null, ::open, goBack)
                                 "method" -> VocabularyForm(records, parts[1].takeUnless { it == "-" }, null, null, model, goBack)
                                 "categories" -> VocabularyPage(records, Scope.valueOf(parts[1]), parts.getOrNull(2)?.takeUnless { it == "-" }, ::open, goBack)
@@ -343,7 +371,8 @@ internal fun BackupAlerts(records: Records, model: AppViewModel, handlePause: ()
 
 @Composable
 private fun MainNavigation(root: String, active: Boolean, open: (String) -> Unit) {
-    val icons = listOf(R.drawable.ks_house, R.drawable.ks_utensils, R.drawable.ks_wallet, R.drawable.ks_sliders_horizontal)
+    val icons = listOf(R.drawable.ks_house, R.drawable.ks_utensils, R.drawable.ks_wallet,
+        R.drawable.ks_notebook_pen, R.drawable.ks_sliders_horizontal)
     val colors = MaterialTheme.colorScheme
     val modifier = Modifier.testTag("main-navigation").let { if (active) it else it.inert(root) }
     Surface(modifier, color = colors.surface) {
@@ -358,7 +387,7 @@ private fun MainNavigation(root: String, active: Boolean, open: (String) -> Unit
                     Column(Modifier.weight(1f).heightIn(min = 49.dp).clip(ControlShape)
                         .selectable(selected, enabled = active, role = Role.Tab, onClick = { open(route) }).padding(vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Box(Modifier.size(49.dp, 25.dp).clip(CircleShape)
+                        Box(Modifier.widthIn(max = 49.dp).fillMaxWidth().height(25.dp).clip(CircleShape)
                             .then(if (selected) Modifier.background(colors.primaryContainer) else Modifier),
                             contentAlignment = Alignment.Center) {
                             Icon(designIcon(icons[index]), null, Modifier.size(18.dp),
@@ -442,7 +471,32 @@ internal fun Home(records: Records, now: LocalDateTime, open: (String) -> Unit, 
                 Primary("记一笔", { open(newEntryRoute(ledger)) }, Modifier.fillMaxWidth(),
                     icon = designIcon(R.drawable.ks_plus))
             }
+            if (records.notePreferences.showHomeOverview) HomeNoteOverview(records, now.toLocalDate(), open)
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HomeNoteOverview(records: Records, today: LocalDate, open: (String) -> Unit) {
+    val pending = remember(records.notes) { records.notes.filter { it.status.pending } }
+    val attention = remember(pending, today) {
+        pending.asSequence().filter { it.pinned || it.overdue(today) || it.dueSoon(today) }
+            .sortedWith(noteOrder(NoteSort.PRIORITY, today)).take(3).toList()
+    }
+    Paper(Modifier.testTag("home-notes-card")) {
+        HomeCardHeading("记事概览", "查看记事") { open("notes/ANY") }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Choice("超期 ${pending.count { it.overdue(today) }}", { open("notes/OVERDUE") })
+            Choice("7 日内 ${pending.count { it.dueSoon(today) }}", { open("notes/SOON") })
+            Choice("待完成 ${pending.size}", { open("notes/ANY") })
+        }
+        if (attention.isEmpty()) Secondary("暂无需要关注的待办")
+        attention.forEach { note ->
+            Setting(note.displayTitle, hint = note.dueDate?.let { if (note.overdue(today)) "超期 · $it" else "期限 $it" }
+                ?: "已置顶") { open("noteDetail/${note.id}") }
+        }
+        Primary("新增记事", { open("noteForm/-") }, Modifier.fillMaxWidth(), icon = designIcon(R.drawable.ks_plus))
     }
 }
 

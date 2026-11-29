@@ -56,6 +56,8 @@ fun SettingsPage(githubPaused: Boolean, navigate: (String) -> Unit) {
             Paper(padding = 0) {
                 Column(Modifier.padding(horizontal = 16.dp)) {
                     Setting("外观与调色板", designIcon(R.drawable.ks_palette)) { navigate("appearance") }
+                    HorizontalDivider()
+                    Setting("记事设置", designIcon(R.drawable.ks_notebook_pen)) { navigate("noteSettings") }
                 }
             }
             Section("数据与备份")

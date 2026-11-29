@@ -45,7 +45,7 @@ import kotlin.math.sqrt
 
 @Composable
 fun DateControl(label: String, value: String, set: (String) -> Unit, modifier: Modifier = Modifier,
-                allowEmpty: Boolean = false, showLabel: Boolean = true) {
+                allowEmpty: Boolean = false, showLabel: Boolean = true, emptyLabel: String = "不限") {
     var open by rememberSaveable { mutableStateOf(false) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (allowEmpty) {
@@ -65,7 +65,7 @@ fun DateControl(label: String, value: String, set: (String) -> Unit, modifier: M
             FieldLabel(label)
         }
         OutlinedAction({ open = true }, Modifier.fillMaxWidth().semantics { contentDescription = label }, spread = true) {
-            Text(value.ifEmpty { if (allowEmpty) "不限" else "请选择" }, Modifier.weight(1f))
+            Text(value.ifEmpty { if (allowEmpty) emptyLabel else "请选择" }, Modifier.weight(1f))
             Icon(designIcon(R.drawable.ks_calendar_days), null, Modifier.size(16.dp))
         }
     }

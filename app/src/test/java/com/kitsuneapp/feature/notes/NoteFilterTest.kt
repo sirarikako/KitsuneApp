@@ -1,0 +1,77 @@
+package com.kitsuneapp.feature.notes
+
+import com.kitsuneapp.data.*
+import org.junit.Assert.*
+import org.junit.Test
+import java.time.LocalDate
+
+class NoteFilterTest {
+    private val today = LocalDate.of(2026, 11, 29)
+    private val stamp = "2026-11-29T04:00:00.000Z"
+    private fun note(id: String, due: String? = null, status: NoteStatus = NoteStatus.TODO, pinned: Boolean = false,
+                     date: String = "2026-11-29", time: String = "12:00") =
+        NoteRecord(id, date, time, due, "author", null, "", "\n 标题 \n第二行", status, pinned,
+            stamp.takeIf { status == NoteStatus.DONE }, stamp, stamp)
+
+    @Test
+    fun dueFiltersAreInclusiveAndRollOverWithBusinessDate() {
+        val overdue = NoteFilter(due = NoteDue.OVERDUE)
+        val todayOnly = NoteFilter(due = NoteDue.TODAY)
+        val soon = NoteFilter(due = NoteDue.SOON)
+        val dueToday = note("a", today.toString())
+        assertTrue(todayOnly.matches(dueToday, today))
+        assertFalse(overdue.matches(dueToday, today))
+        assertTrue(overdue.matches(dueToday, today.plusDays(1)))
+        assertTrue(soon.matches(dueToday, today))
+        assertFalse(soon.matches(dueToday, today.plusDays(1)))
+        assertTrue(soon.matches(note("b", today.plusDays(6).toString()), today))
+        assertFalse(soon.matches(note("c", today.plusDays(7).toString()), today))
+        for (status in listOf(NoteStatus.NOTE, NoteStatus.DONE)) {
+            assertFalse(overdue.matches(note("d", today.minusDays(1).toString(), status), today))
+        }
+        assertTrue(NoteFilter(due = NoteDue.NONE).matches(note("e"), today))
+        assertTrue(NoteFilter(due = NoteDue.CUSTOM, dueFrom = today.toString(), dueTo = today.toString()).matches(dueToday, today))
+    }
+
+    @Test
+    fun handlesAllNoneAndPrunedSelectionDistinctly() {
+        val options = setOf("author", "archived")
+        val one = toggleNoteFilter(null, options, "archived")
+        assertEquals(setOf("author"), one)
+        val none = toggleNoteFilter(one, options, "author")
+        assertEquals(emptySet<String>(), none)
+        assertFalse(NoteFilter(authors = none).matches(note("a"), today))
+        assertNull(toggleNoteFilter(toggleNoteFilter(none, options, "archived"), options, "author"))
+        val records = Records(DataState(installationId = "device", datasetId = "data", arrayElements = 0),
+            ThemePreferences(), emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(),
+            noteAuthors = listOf(NoteAuthor("author", "本人", "本人", 0, false, stamp, stamp)))
+        assertEquals(setOf("author"), NoteFilter(authors = options).validIn(records).authors)
+        assertNull(NoteFilter(authors = setOf("deleted")).validIn(records).authors)
+        assertEquals(emptySet<String>(), NoteFilter(authors = emptySet()).validIn(records).authors)
+        assertTrue(NoteFilter(query = "第二", categories = setOf(UNCATEGORIZED_NOTE)).matches(note("a"), today))
+    }
+
+    @Test
+    fun sortsWithinStatusGroupsAndKeepsCompletedRangeAvailable() {
+        val notes = listOf(
+            note("done", "2026-11-28", NoteStatus.DONE),
+            note("memo", "2026-11-28", NoteStatus.NOTE),
+            note("c", "2026-12-01"),
+            note("a", "2026-11-30"),
+            note("b", "2026-11-30"),
+            note("late-old", "2026-11-23", date = "2026-11-20"),
+            note("late-new", "2026-11-26"),
+            note("no-due"),
+            note("pinned", pinned = true),
+        )
+        assertEquals(listOf("pinned", "late-new", "late-old", "a", "b", "c", "no-due", "memo", "done"),
+            notes.sortedWith(noteOrder(NoteSort.PRIORITY, today)).map { it.id })
+        assertEquals(listOf("no-due", "pinned"), notes.sortedWith(noteOrder(NoteSort.DUE, today)).takeLast(2).map { it.id })
+        val done = notes.first()
+        assertFalse(done.inRange(NoteRange.ALL, false))
+        assertTrue(done.inRange(NoteRange.ALL, true))
+        assertTrue(done.inRange(NoteRange.DONE, false))
+        assertEquals("标题", done.displayTitle)
+        assertEquals("第二行", done.summary)
+    }
+}

@@ -18,5 +18,6 @@
           </div>`).join('') : '<p class="ks-home-empty">暂无常规钱包的收支</p>'}
           <button type="button" class="ks-primary ks-full cursor-interaction" data-action="add-entry">${icon('plus')}记一笔</button>
         </section>
+        ${noteOverview()}
       </div>`;
     }

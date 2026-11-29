@@ -29,6 +29,7 @@ SOURCE_PARTS = (
     "src/pages/04-ledger.js.inc",
     "src/pages/05-settings.js.inc",
     "src/pages/06-forms.js.inc",
+    "src/pages/07-notes.js.inc",
     "src/app/07-motion.js.inc",
     "src/app/08-render.js.inc",
     "src/app/09-events.js.inc",

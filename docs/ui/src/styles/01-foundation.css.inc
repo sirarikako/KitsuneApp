@@ -50,9 +50,9 @@
   #kitsune-preview .ks-primary{display:flex;align-items:center;justify-content:center;border:0;background:var(--ks-action-bg,var(--ks-ink));color:var(--ks-action-text,var(--ks-bg));font-weight:500;min-height:var(--ks-control-height);border-radius:var(--ks-control-radius);padding:var(--ks-space-2) var(--ks-space-4);font-size:var(--ks-font-body);gap:var(--ks-space-2)}
   #kitsune-preview .ks-primary svg{width:var(--ks-icon-size);height:var(--ks-icon-size)}
 
-  #kitsune-preview .ks-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:10px 10px 15px;border-top:1px solid var(--ks-line);background:var(--ks-paper);border-radius:0 0 30px 30px;gap:5px}
+  #kitsune-preview .ks-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:10px 10px 15px;border-top:1px solid var(--ks-line);background:var(--ks-paper);border-radius:0 0 30px 30px;gap:5px}
   #kitsune-preview .ks-nav button{display:flex;flex-direction:column;align-items:center;gap:4px;background:transparent;border:0;color:var(--ks-dim);font-size:11px;padding:5px 0;min-height:49px}
-  #kitsune-preview .ks-nav button span{display:flex;align-items:center;justify-content:center;border-radius:15px;width:49px;height:25px}
+  #kitsune-preview .ks-nav button span{display:flex;align-items:center;justify-content:center;border-radius:15px;width:min(49px,100%);height:25px}
   #kitsune-preview .ks-nav button svg{width:var(--ks-icon-size);height:var(--ks-icon-size)}
   #kitsune-preview .ks-nav button[aria-current=page]{color:var(--ks-accent);font-weight:600}
   #kitsune-preview .ks-nav button[aria-current=page] span{background:var(--ks-accent-bg)}

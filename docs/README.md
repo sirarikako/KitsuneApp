@@ -15,6 +15,7 @@
 | 外观、色板、应用图标 | [外观](features/07-appearance.md) |
 | JSON 恢复、CSV 与设备迁移 | [数据管理](features/08-data-management.md) |
 | 本地及 GitHub 自动备份、冲突和容量提醒 | [备份](features/09-backup.md) |
+| 记事录入、查询和设置 | [记事](features/10-notes.md) |
 
 ## 数据契约
 

@@ -142,4 +142,24 @@
   #kitsune-preview .ks-ledger-fab span{display:block;overflow:hidden;white-space:nowrap;max-width:7em;padding-left:8px;transition:max-width 180ms ease,padding-left 180ms ease,opacity 140ms ease}
   #kitsune-preview .ks-ledger-fab.ks-fab-compact span{max-width:0;padding-left:0;opacity:0}
   @media(prefers-reduced-motion:reduce){#kitsune-preview .ks-ledger-fab span{transition:none}}
+  #kitsune-preview .ks-phone:has(>.ks-notes-screen){height:clamp(520px,92vh,776px);min-height:0}
+  #kitsune-preview .ks-notes-screen{min-height:0}
+  #kitsune-preview .ks-notes-screen .ks-main{display:flex;flex-direction:column;gap:8px;overflow:hidden;min-height:0}
+  #kitsune-preview .ks-note-search{gap:8px}
+  #kitsune-preview .ks-note-search input{flex:1;min-width:0}
+  #kitsune-preview [data-note-results]{flex:1;min-height:0;overflow:auto}
+  #kitsune-preview .ks-note-card{align-items:flex-start}
+  #kitsune-preview .ks-note-card-body{flex:1;min-width:0;display:grid;gap:4px;text-align:left;background:transparent;color:inherit;border:0;padding:0}
+  #kitsune-preview .ks-note-card input[type=checkbox]{width:20px;height:20px;accent-color:var(--ks-accent)}
+  #kitsune-preview .ks-note-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+  #kitsune-preview .ks-note-overdue{color:var(--ks-danger)}
+  #kitsune-preview .ks-note-full{white-space:pre-wrap;overflow-wrap:anywhere}
+  #kitsune-preview .ks-note-add{display:flex;justify-content:flex-end}
+  #kitsune-preview .ks-notes-screen .ks-tabs{display:flex}
+  #kitsune-preview .ks-notes-screen .ks-tabs button{flex:1;height:44px;background:transparent;border:0;border-bottom:1px solid var(--ks-line);color:var(--ks-dim)}
+  #kitsune-preview .ks-notes-screen .ks-tabs button[aria-pressed=true]{border-bottom:2px solid var(--ks-ink);color:var(--ks-ink);font-weight:600}
+  #kitsune-preview .ks-note-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #kitsune-preview .ks-note-dates .ks-control{min-width:0}
+  #kitsune-preview [data-note-filter] .ks-selection-footer .ks-choices>*{flex:1}
+  #kitsune-preview [data-note-filter] .ks-selection-group-heading>span{margin-inline-end:auto}
 </style>
