@@ -6,6 +6,7 @@ import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
@@ -118,6 +119,8 @@ class RecordReturnMotionTest {
             assertEquals("The card must reach the bottom bar", navBounds.top, card.fetchSemanticsNode().boundsInRoot.bottom, px(2))
         }
         val originalCard = card.fetchSemanticsNode().boundsInRoot
+        fun scrollPosition() = list.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        val originalScroll = scrollPosition()
         val settled = capture()
         card.performClick()
         compose.onNodeWithText(detail).assertIsDisplayed()
@@ -134,11 +137,11 @@ class RecordReturnMotionTest {
             if (fabPixel != null) {
                 assertAppearing("Add button", fabPixel, middle, detailFrame, settled, minFraction = 0.7f)
             }
-            compose.mainClock.advanceTimeBy(240)
-            assertEquals(originalCard, card.fetchSemanticsNode().boundsInRoot)
         } finally {
             compose.mainClock.autoAdvance = true
         }
+        assertEquals("The list must return to its prior scroll position", originalScroll, scrollPosition(), 0f)
+        assertEquals(originalCard, card.fetchSemanticsNode().boundsInRoot)
     }
 
     private fun px(dp: Int) = with(compose.density) { dp.dp.toPx() }

@@ -106,7 +106,9 @@ fun LedgerPage(records: Records, open: (String) -> Unit, openDetails: (String) -
             }
             val content = if (tab == 0) LedgerContent(tab, period, wallets, entryFilters)
                 else LedgerContent(tab, period, wallets)
-            ContentFade(content, Modifier.weight(1f)) { shown ->
+            // Save the scroll position with the page and keep separate list states during filter fades.
+            val currentList = key(content) { rememberLazyListState() }
+            ContentFade(content to currentList, Modifier.weight(1f)) { (shown, list) ->
                 val totals = remember(ledger, shown.period, shown.wallets, shown.page == 1) {
                     if (shown.page == 1) emptyList() else ledger.statistics(shown.period, shown.wallets)
                 }
@@ -121,7 +123,6 @@ fun LedgerPage(records: Records, open: (String) -> Unit, openDetails: (String) -
                 val custom = shown.period.start != null
                 val periodLabel = if (custom) "所选期间" else "本月"
                 val summaryPeriod = if (custom) periodLabel else "${YearMonth.parse(shown.period.month).monthValue} 月"
-                val list = rememberLazyListState()
                 val visibleContent = active && shown == content
                 val scroll = remember(list, tab, active) {
                     object : NestedScrollConnection {
