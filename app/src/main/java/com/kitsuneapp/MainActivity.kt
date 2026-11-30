@@ -324,7 +324,7 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
                                 "noteForm" -> NoteForm(records, parts[1].takeUnless { it == "-" }, now, model, active, goBack)
                                 "mealSettings" -> MealSettingsPage(::open, goBack)
                                 "ledgerSettings" -> LedgerSettingsPage(::open, goBack)
-                                "noteSettings" -> NoteSettings(records, model, ::open, goBack)
+                                "noteSettings" -> NoteSettings(model, ::open, goBack)
                                 "noteVocabulary" -> NoteVocabularyPage(records, NoteVocabulary.valueOf(parts[1]), ::open, goBack)
                                 "noteOption" -> NoteVocabularyForm(records, NoteVocabulary.valueOf(parts[1]),
                                     parts[2].takeUnless { it == "-" }, model, active, goBack)

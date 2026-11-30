@@ -2,6 +2,7 @@ package com.kitsuneapp
 
 import android.app.Application
 import android.net.Uri
+import androidx.annotation.MainThread
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kitsuneapp.backup.BackupCoordinator
@@ -11,10 +12,13 @@ import com.kitsuneapp.backup.GitHubFailure
 import com.kitsuneapp.backup.GitHubPreview
 import com.kitsuneapp.backup.GitHubPreviewChanged
 import com.kitsuneapp.backup.WifiUnavailable
+import com.kitsuneapp.data.NoteAuthor
+import com.kitsuneapp.data.NotePreferences
 import com.kitsuneapp.data.OwnershipException
 import com.kitsuneapp.data.Records
 import com.kitsuneapp.data.Repository
 import com.kitsuneapp.data.StagedSnapshot
+import com.kitsuneapp.data.updateNotePreferences
 import java.io.Closeable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -23,11 +27,19 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 data class AppState(val records: Records? = null, val openingError: String? = null, val needsNewDatabase: Boolean = false)
+
+internal data class NoteSettingsState(
+    val preferences: NotePreferences,
+    val authors: List<NoteAuthor>,
+    val enabled: Boolean,
+)
 
 internal data class GitHubWifiChange(val binding: String, val requested: Boolean? = null, val error: String? = null)
 
@@ -57,6 +69,8 @@ class AppViewModel internal constructor(
     val isBusy get() = working.value
     private val message = MutableStateFlow<String?>(null)
     val error = message.asStateFlow()
+    private val notePreferenceEdits = MutableStateFlow<List<(NotePreferences) -> NotePreferences>>(emptyList())
+    internal val noteSettings = combine(state, busy, notePreferenceEdits) { _, _, _ -> noteSettingsSnapshot() }
     private val pendingRestore = MutableStateFlow<RestorePreview?>(null)
     internal val restorePreview = pendingRestore.asStateFlow()
     private val localRestoreResult = MutableStateFlow(false)
@@ -182,6 +196,56 @@ class AppViewModel internal constructor(
     }
 
     fun clearError() { message.value = null }
+
+    internal fun noteSettingsSnapshot(): NoteSettingsState {
+        val records = state.value.records
+        val edits = notePreferenceEdits.value
+        return NoteSettingsState(
+            preferences = edits.fold(records?.notePreferences ?: NotePreferences()) { preferences, edit ->
+                edit(preferences)
+            },
+            authors = records?.noteAuthors.orEmpty(),
+            enabled = records != null && (!isBusy || edits.isNotEmpty()),
+        )
+    }
+
+    @MainThread
+    internal fun saveNotePreference(edit: (NotePreferences) -> NotePreferences) {
+        val edits = notePreferenceEdits.value
+        if (state.value.records == null || (isBusy && edits.isEmpty())) return
+        notePreferenceEdits.value = edits + edit
+        if (edits.isNotEmpty()) return
+
+        working.value = true
+        clearError()
+        viewModelScope.launch {
+            try {
+                while (true) {
+                    val next = notePreferenceEdits.value.first()
+                    try {
+                        val saved = repository.updateNotePreferences(next)
+                        // Keep the optimistic value visible until Room publishes the committed revision.
+                        state.first { app ->
+                            val observed = app.records?.state
+                            observed == null || observed.datasetId != saved.datasetId ||
+                                observed.generation != saved.generation || observed.revision >= saved.revision
+                        }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        message.value = failure.userMessage("无法保存记事设置，请重试")
+                    }
+                    val pending = notePreferenceEdits.value
+                    if (pending.size == 1) break
+                    notePreferenceEdits.value = pending.drop(1)
+                }
+            } finally {
+                // Release the shared guard while the queue still identifies this as a settings write.
+                working.value = false
+                notePreferenceEdits.value = emptyList()
+            }
+        }
+    }
 
     fun save(onSuccess: () -> Unit = {}, work: suspend Repository.() -> Unit) {
         if (working.value || !::repository.isInitialized) return

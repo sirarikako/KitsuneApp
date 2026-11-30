@@ -80,13 +80,18 @@ suspend fun Repository.saveNoteCategory(id: String?, name: String, order: Int?, 
     true
 }
 
-suspend fun Repository.updateNotePreferences(update: (NotePreferences) -> NotePreferences) = change {
-    val original = checkNotNull(dao.notePreferences())
-    val preferences = update(original)
-    require(preferences.key == original.key && dao.noteAuthor(preferences.defaultAuthorId)?.archived == false) {
-        "请选择可用的默认记入者"
+internal suspend fun Repository.updateNotePreferences(update: (NotePreferences) -> NotePreferences): DataState {
+    lateinit var previous: DataState
+    val changed = change { state ->
+        previous = state
+        val original = checkNotNull(dao.notePreferences())
+        val preferences = update(original)
+        require(preferences.key == original.key && dao.noteAuthor(preferences.defaultAuthorId)?.archived == false) {
+            "请选择可用的默认记入者"
+        }
+        if (original == preferences) return@change false
+        dao.put(preferences)
+        true
     }
-    if (original == preferences) return@change false
-    dao.put(preferences)
-    true
+    return if (changed) previous.copy(revision = previous.revision + 1) else previous
 }

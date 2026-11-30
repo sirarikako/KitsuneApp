@@ -215,10 +215,12 @@ private fun NoteFormValue(label: String?, value: String, icon: Int, modifier: Mo
 }
 
 @Composable
-internal fun NoteSettings(records: Records, model: AppViewModel, open: (String) -> Unit, back: () -> Unit) {
-    val preferences = records.notePreferences
-    val authors = records.noteAuthors.filterNot { it.archived }
-    val busy by model.busy.collectAsState()
+internal fun NoteSettings(model: AppViewModel, open: (String) -> Unit, back: () -> Unit) {
+    val settings by model.noteSettings.collectAsState(initial = model.noteSettingsSnapshot())
+    val preferences = settings.preferences
+    val authors = settings.authors.filterNot { it.archived }
+    val authorIds = authors.map { it.id }
+    val enabled = settings.enabled
     val error by model.error.collectAsState()
     Column {
         Header("记事设置", back = back)
@@ -230,22 +232,21 @@ internal fun NoteSettings(records: Records, model: AppViewModel, open: (String) 
                     Setting("记入者", designIcon(R.drawable.ks_notebook_pen)) { open("noteVocabulary/AUTHOR") }
                 }
             }
-            SheetSelect("默认记入者", preferences.defaultAuthorId, authors.map { it.id },
+            SheetSelect("默认记入者", preferences.defaultAuthorId.takeIf { it in authorIds }, authorIds,
                 { id -> authors.first { it.id == id }.name },
-                { id -> model.save { updateNotePreferences { it.copy(defaultAuthorId = id) } } },
-                enabled = !busy)
+                { id -> model.saveNotePreference { it.copy(defaultAuthorId = id) } }, enabled = enabled)
             Select("默认显示范围", preferences.defaultRange, NoteRange.entries, { it.label },
-                { range -> model.save { updateNotePreferences { it.copy(defaultRange = range) } } }, enabled = !busy)
+                { range -> model.saveNotePreference { it.copy(defaultRange = range) } }, enabled = enabled)
             Select("默认排序", preferences.sort, NoteSort.entries, { it.label },
-                { sort -> model.save { updateNotePreferences { it.copy(sort = sort) } } }, enabled = !busy)
+                { sort -> model.saveNotePreference { it.copy(sort = sort) } }, enabled = enabled)
             Paper(padding = 0) {
                 Column(Modifier.padding(horizontal = 16.dp)) {
-                    Toggle("在「全部」显示已完成", preferences.showCompletedInAll, enabled = !busy) { checked ->
-                        model.save { updateNotePreferences { it.copy(showCompletedInAll = checked) } }
+                    Toggle("在「全部」显示已完成", preferences.showCompletedInAll, enabled = enabled) { checked ->
+                        model.saveNotePreference { it.copy(showCompletedInAll = checked) }
                     }
                     HorizontalDivider()
-                    Toggle("首页显示记事概览", preferences.showHomeOverview, enabled = !busy) { checked ->
-                        model.save { updateNotePreferences { it.copy(showHomeOverview = checked) } }
+                    Toggle("首页显示记事概览", preferences.showHomeOverview, enabled = enabled) { checked ->
+                        model.saveNotePreference { it.copy(showHomeOverview = checked) }
                     }
                 }
             }
