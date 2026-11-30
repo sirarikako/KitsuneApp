@@ -245,7 +245,11 @@
         noteList.range=range;
         normalizeNoteFilter(true);
       }
-      else if(id){noteList.id=id;noteList.returnPage=state.page;state.page='note-detail';}
+      else if(id){
+        const card=button.closest('.ks-note-card');
+        recordOrigin=card?{page:state.page,noteId:id}:null;entrance=visible(card)?rect(card):null;
+        noteList.id=id;noteList.returnPage=state.page;state.page='note-detail';
+      }
       else if(due){if(due!==noteList.draft.due)Object.assign(noteList.draft,{due,dueFrom:'',dueTo:''});}
       else if(group)noteList.draft[group]=all?null:[];
       else if(option!==undefined||action==='new-option'){

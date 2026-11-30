@@ -78,6 +78,8 @@
     const fullClip='inset(0px 0px 0px 0px round 0px)';
     const originNode=()=>{
       if(!recordOrigin||recordOrigin.page!==state.page)return null;
+      if(recordOrigin.noteId)return [...phone.querySelectorAll('.ks-note-card-body')]
+        .find(node=>node.dataset.noteId===recordOrigin.noteId)?.closest('.ks-note-card');
       if(recordOrigin.id)return [...phone.querySelectorAll('[data-entry-id]')].find(n=>n.dataset.entryId===recordOrigin.id);
       if(state.date!==recordOrigin.date&&!state.mealListMode)return null;
       return [...phone.querySelectorAll('.ks-record[data-meal]')].find(n=>n.dataset.meal===recordOrigin.slot&&(n.dataset.mealDate||state.date)===recordOrigin.date&&!n.classList.contains('ks-empty'));
@@ -115,7 +117,11 @@
           const oldBox={x:parseFloat(copy.style.left),y:parseFloat(copy.style.top),w:parseFloat(copy.style.width),h:parseFloat(copy.style.height)};
           // If the original row moved outside the old page's bounds, fall back to the standard pop.
           if(card.y>=oldBox.y&&card.y+card.h<=oldBox.y+oldBox.h){
+            oldPage.classList.add('ks-record-return-copy');
             attachGhost(oldPage);play(copy,[{clipPath:fullClip},{clipPath:clip(card,oldBox,radius)}],motion.card,discard(oldPage));
+            for(const control of [node.querySelector('.ks-list-add-fab'),phone.querySelector(':scope > .ks-nav')]){
+              play(control,[{opacity:0},{opacity:1}],motion.card);
+            }
           }else{attachGhost(oldPage);play(oldPage,[{transform:'translateX(0)'},{transform:'translateX(100%)'}],motion.pop,discard(oldPage));play(node,[{transform:'translateX(-12%)'},{transform:'translateX(0)'}],motion.pop);}
         }
         return;

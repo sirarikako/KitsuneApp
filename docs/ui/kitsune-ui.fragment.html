@@ -355,6 +355,9 @@
   #kitsune-preview :is(.ks-settings-screen,.ks-github-screen) .ks-main{min-height:0;overflow-y:auto;overscroll-behavior:contain}
   #kitsune-preview .ks-motion-copy{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden;border-radius:30px}
   #kitsune-preview .ks-motion-copy *{pointer-events:none!important}
+  #kitsune-preview .ks-phone:has(>.ks-record-return-copy) .ks-list-add-fab,
+  #kitsune-preview .ks-phone:has(>.ks-record-return-copy)>.ks-nav{z-index:9}
+  #kitsune-preview .ks-phone:has(>.ks-record-return-copy)>.ks-nav{position:relative}
   #kitsune-preview .ks-motion-modal-copy{z-index:21}
   #kitsune-preview .ks-motion-appearance-copy{pointer-events:none;overflow:hidden}
   #kitsune-preview .ks-phone:has(>.ks-ledger-screen){height:clamp(570px,92vh,740px);min-height:0}
@@ -1914,7 +1917,11 @@
         noteList.range=range;
         normalizeNoteFilter(true);
       }
-      else if(id){noteList.id=id;noteList.returnPage=state.page;state.page='note-detail';}
+      else if(id){
+        const card=button.closest('.ks-note-card');
+        recordOrigin=card?{page:state.page,noteId:id}:null;entrance=visible(card)?rect(card):null;
+        noteList.id=id;noteList.returnPage=state.page;state.page='note-detail';
+      }
       else if(due){if(due!==noteList.draft.due)Object.assign(noteList.draft,{due,dueFrom:'',dueTo:''});}
       else if(group)noteList.draft[group]=all?null:[];
       else if(option!==undefined||action==='new-option'){
@@ -2063,6 +2070,8 @@
     const fullClip='inset(0px 0px 0px 0px round 0px)';
     const originNode=()=>{
       if(!recordOrigin||recordOrigin.page!==state.page)return null;
+      if(recordOrigin.noteId)return [...phone.querySelectorAll('.ks-note-card-body')]
+        .find(node=>node.dataset.noteId===recordOrigin.noteId)?.closest('.ks-note-card');
       if(recordOrigin.id)return [...phone.querySelectorAll('[data-entry-id]')].find(n=>n.dataset.entryId===recordOrigin.id);
       if(state.date!==recordOrigin.date&&!state.mealListMode)return null;
       return [...phone.querySelectorAll('.ks-record[data-meal]')].find(n=>n.dataset.meal===recordOrigin.slot&&(n.dataset.mealDate||state.date)===recordOrigin.date&&!n.classList.contains('ks-empty'));
@@ -2100,7 +2109,11 @@
           const oldBox={x:parseFloat(copy.style.left),y:parseFloat(copy.style.top),w:parseFloat(copy.style.width),h:parseFloat(copy.style.height)};
           // If the original row moved outside the old page's bounds, fall back to the standard pop.
           if(card.y>=oldBox.y&&card.y+card.h<=oldBox.y+oldBox.h){
+            oldPage.classList.add('ks-record-return-copy');
             attachGhost(oldPage);play(copy,[{clipPath:fullClip},{clipPath:clip(card,oldBox,radius)}],motion.card,discard(oldPage));
+            for(const control of [node.querySelector('.ks-list-add-fab'),phone.querySelector(':scope > .ks-nav')]){
+              play(control,[{opacity:0},{opacity:1}],motion.card);
+            }
           }else{attachGhost(oldPage);play(oldPage,[{transform:'translateX(0)'},{transform:'translateX(100%)'}],motion.pop,discard(oldPage));play(node,[{transform:'translateX(-12%)'},{transform:'translateX(0)'}],motion.pop);}
         }
         return;

@@ -6,6 +6,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.*
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.Image
@@ -28,6 +30,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -110,7 +113,9 @@ private fun OpenError(state: AppState, model: AppViewModel) {
 private val roots = listOf("home", "meals", "ledger", "notes", "settings")
 private val titles = listOf("首页", "用餐", "记账", "记事", "设置")
 
-private data class RecordNavigation(val id: String, val source: String, val detail: String)
+private data class RecordNavigation(val id: String, val source: String, val detail: String) {
+    fun isReturning(from: String, to: String) = from == detail && to == source
+}
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -209,8 +214,18 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
     val pageSettled = transition.currentState == transition.targetState && !transition.isRunning
     val onPrimaryPage = top in roots
     val showBottomBar = onPrimaryPage || transition.currentState.last() in roots
-    NavigationFrame(showBottomBar, bottomBar = {
-        MainNavigation(root, onPrimaryPage, ::open)
+    val returningRecord = recordNavigation?.isReturning(transition.segment.initialState.last(), top) == true
+    val returnAlpha = transition.animateFloat(
+        transitionSpec = {
+            if (recordNavigation?.isReturning(initialState.last(), targetState.last()) == true) {
+                tween(RecordMotionMillis, easing = motion)
+            } else snap()
+        },
+        label = "记录返回控件淡入",
+    ) { if (it.last() in roots) 1f else 0f }
+    NavigationFrame(showBottomBar, returningRecord, bottomBar = {
+        val modifier = if (returningRecord) Modifier.graphicsLayer { alpha = returnAlpha.value } else Modifier
+        MainNavigation(root, onPrimaryPage, ::open, modifier)
     }) { bottomBarHeight ->
         SharedTransitionLayout(Modifier.fillMaxSize().clipToBounds().testTag("navigation-pages")) {
             val shared = this
@@ -222,9 +237,10 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
                     val to = targetState.last()
                     val record = recordNavigation
                     val transform = record != null && ((record.source == from && record.detail == to) ||
-                        (record.detail == from && record.source == to))
+                        record.isReturning(from, to))
                     val pageTransition = when {
-                        transform -> fadeIn(tween(280, easing = motion)) togetherWith fadeOut(tween(280, easing = motion))
+                        transform -> fadeIn(tween(RecordMotionMillis, easing = motion)) togetherWith
+                            fadeOut(tween(RecordMotionMillis, easing = motion))
                         from in roots && to in roots -> {
                             (fadeIn(tween(112, delayMillis = 88, easing = motion)) +
                                 scaleIn(tween(112, delayMillis = 88, easing = motion), initialScale = 0.96f)) togetherWith
@@ -254,7 +270,8 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
                     } else {
                         pageBackground.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
                     }
-                    CompositionLocalProvider(LocalRecordMotion provides RecordMotion(shared, this@AnimatedContent)) {
+                    val chromeAlpha = returnAlpha.takeIf { returningRecord && path == navigation?.source }
+                    CompositionLocalProvider(LocalRecordMotion provides RecordMotion(shared, this@AnimatedContent, chromeAlpha)) {
                         Box(recordBounds(outgoing, key).fillMaxSize().then(pageInsets)) {
                             when (parts[0]) {
                                 "home" -> Home(records, now, ::open, ::openMeal)
@@ -362,15 +379,22 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
 }
 
 @Composable
-private fun NavigationFrame(showBottomBar: Boolean, bottomBar: @Composable () -> Unit, pages: @Composable (Dp) -> Unit) {
+private fun NavigationFrame(
+    showBottomBar: Boolean,
+    returningRecord: Boolean,
+    bottomBar: @Composable () -> Unit,
+    pages: @Composable (Dp) -> Unit,
+) {
     // Keep the primary viewport's height stable while its scroll position is restored.
-    // Place the bar behind the full-height subpage during the slide.
+    // Slides cover the bar with the subpage. A shrinking record passes behind the bar.
     val frameInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
     SubcomposeLayout(Modifier.fillMaxSize().windowInsetsPadding(frameInsets).imePadding()) { constraints ->
         val bar = subcompose("bottomBar", bottomBar).single().measure(constraints.copy(minHeight = 0))
         val viewport = subcompose("pages") { pages(bar.height.toDp()) }.single().measure(constraints)
         layout(viewport.width, viewport.height) {
-            if (showBottomBar) bar.placeRelative(0, viewport.height - bar.height)
+            if (showBottomBar) {
+                bar.placeRelative(0, viewport.height - bar.height, zIndex = if (returningRecord) 1f else 0f)
+            }
             viewport.placeRelative(0, 0)
         }
     }
@@ -392,12 +416,12 @@ internal fun BackupAlerts(records: Records, model: AppViewModel, handlePause: ()
 }
 
 @Composable
-private fun MainNavigation(root: String, active: Boolean, open: (String) -> Unit) {
+private fun MainNavigation(root: String, active: Boolean, open: (String) -> Unit, modifier: Modifier = Modifier) {
     val icons = listOf(R.drawable.ks_house, R.drawable.ks_utensils, R.drawable.ks_wallet,
         R.drawable.ks_notebook_pen, R.drawable.ks_sliders_horizontal)
     val colors = MaterialTheme.colorScheme
-    val modifier = Modifier.testTag("main-navigation").let { if (active) it else it.inert(root) }
-    Surface(modifier, color = colors.surface) {
+    val navigationModifier = modifier.testTag("main-navigation").let { if (active) it else it.inert(root) }
+    Surface(navigationModifier, color = colors.surface) {
         Column {
             HorizontalDivider(color = colors.outlineVariant)
             Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))

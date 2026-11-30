@@ -2246,6 +2246,9 @@ html&gt;body{padding:0}&lt;/style&gt;
   #kitsune-preview :is(.ks-settings-screen,.ks-github-screen) .ks-main{min-height:0;overflow-y:auto;overscroll-behavior:contain}
   #kitsune-preview .ks-motion-copy{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden;border-radius:30px}
   #kitsune-preview .ks-motion-copy *{pointer-events:none!important}
+  #kitsune-preview .ks-phone:has(&gt;.ks-record-return-copy) .ks-list-add-fab,
+  #kitsune-preview .ks-phone:has(&gt;.ks-record-return-copy)&gt;.ks-nav{z-index:9}
+  #kitsune-preview .ks-phone:has(&gt;.ks-record-return-copy)&gt;.ks-nav{position:relative}
   #kitsune-preview .ks-motion-modal-copy{z-index:21}
   #kitsune-preview .ks-motion-appearance-copy{pointer-events:none;overflow:hidden}
   #kitsune-preview .ks-phone:has(&gt;.ks-ledger-screen){height:clamp(570px,92vh,740px);min-height:0}
@@ -3805,7 +3808,11 @@ html&gt;body{padding:0}&lt;/style&gt;
         noteList.range=range;
         normalizeNoteFilter(true);
       }
-      else if(id){noteList.id=id;noteList.returnPage=state.page;state.page=&#x27;note-detail&#x27;;}
+      else if(id){
+        const card=button.closest(&#x27;.ks-note-card&#x27;);
+        recordOrigin=card?{page:state.page,noteId:id}:null;entrance=visible(card)?rect(card):null;
+        noteList.id=id;noteList.returnPage=state.page;state.page=&#x27;note-detail&#x27;;
+      }
       else if(due){if(due!==noteList.draft.due)Object.assign(noteList.draft,{due,dueFrom:&#x27;&#x27;,dueTo:&#x27;&#x27;});}
       else if(group)noteList.draft[group]=all?null:[];
       else if(option!==undefined||action===&#x27;new-option&#x27;){
@@ -3954,6 +3961,8 @@ html&gt;body{padding:0}&lt;/style&gt;
     const fullClip=&#x27;inset(0px 0px 0px 0px round 0px)&#x27;;
     const originNode=()=&gt;{
       if(!recordOrigin||recordOrigin.page!==state.page)return null;
+      if(recordOrigin.noteId)return [...phone.querySelectorAll(&#x27;.ks-note-card-body&#x27;)]
+        .find(node=&gt;node.dataset.noteId===recordOrigin.noteId)?.closest(&#x27;.ks-note-card&#x27;);
       if(recordOrigin.id)return [...phone.querySelectorAll(&#x27;[data-entry-id]&#x27;)].find(n=&gt;n.dataset.entryId===recordOrigin.id);
       if(state.date!==recordOrigin.date&amp;&amp;!state.mealListMode)return null;
       return [...phone.querySelectorAll(&#x27;.ks-record[data-meal]&#x27;)].find(n=&gt;n.dataset.meal===recordOrigin.slot&amp;&amp;(n.dataset.mealDate||state.date)===recordOrigin.date&amp;&amp;!n.classList.contains(&#x27;ks-empty&#x27;));
@@ -3991,7 +4000,11 @@ html&gt;body{padding:0}&lt;/style&gt;
           const oldBox={x:parseFloat(copy.style.left),y:parseFloat(copy.style.top),w:parseFloat(copy.style.width),h:parseFloat(copy.style.height)};
           // If the original row moved outside the old page&#x27;s bounds, fall back to the standard pop.
           if(card.y&gt;=oldBox.y&amp;&amp;card.y+card.h&lt;=oldBox.y+oldBox.h){
+            oldPage.classList.add(&#x27;ks-record-return-copy&#x27;);
             attachGhost(oldPage);play(copy,[{clipPath:fullClip},{clipPath:clip(card,oldBox,radius)}],motion.card,discard(oldPage));
+            for(const control of [node.querySelector(&#x27;.ks-list-add-fab&#x27;),phone.querySelector(&#x27;:scope &gt; .ks-nav&#x27;)]){
+              play(control,[{opacity:0},{opacity:1}],motion.card);
+            }
           }else{attachGhost(oldPage);play(oldPage,[{transform:&#x27;translateX(0)&#x27;},{transform:&#x27;translateX(100%)&#x27;}],motion.pop,discard(oldPage));play(node,[{transform:&#x27;translateX(-12%)&#x27;},{transform:&#x27;translateX(0)&#x27;}],motion.pop);}
         }
         return;
