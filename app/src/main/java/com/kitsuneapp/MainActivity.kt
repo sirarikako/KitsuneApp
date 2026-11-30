@@ -357,7 +357,8 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
                                 "csv" -> CsvPage(records, model, goBack)
                                 "github" -> GitHubPage(records, model, goBack)
                                 "ledger" -> LedgerPage(records, ::open,
-                                    openDetails = { id -> openRecord("entry/$id", id) }, active = active)
+                                    openDetails = { id -> openRecord("entry/$id", id) }, active = active,
+                                    returningFromRecord = returningRecord)
                                 "wallet" -> WalletForm(records, parts[1].takeUnless { it == "-" }, model, goBack)
                                 "entry" -> EntryDetails(records, parts[1], model, ::open, goBack)
                                 "entryForm" -> EntryForm(records, parts[1].takeUnless { it == "-" }, null, model, goBack, ::back,

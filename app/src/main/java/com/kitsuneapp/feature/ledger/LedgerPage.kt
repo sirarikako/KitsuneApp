@@ -44,7 +44,13 @@ private data class LedgerContent(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun LedgerPage(records: Records, open: (String) -> Unit, openDetails: (String) -> Unit, active: Boolean = true) {
+fun LedgerPage(
+    records: Records,
+    open: (String) -> Unit,
+    openDetails: (String) -> Unit,
+    active: Boolean = true,
+    returningFromRecord: Boolean = false,
+) {
     val ledger = remember(records) { Ledger(records) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var period by rememberSaveable { mutableStateOf(LedgerPeriod(YearMonth.now().toString())) }
@@ -56,13 +62,14 @@ fun LedgerPage(records: Records, open: (String) -> Unit, openDetails: (String) -
     val selected = wallets.selected(ledger.wallets)
     var titleHeight by remember { mutableIntStateOf(0) }
     var filterHeight by remember { mutableIntStateOf(0) }
-    var collapsed by remember(tab) { mutableFloatStateOf(0f) }
-    var compactFab by remember(tab) { mutableStateOf(false) }
+    var collapsed by rememberSaveable(tab) { mutableFloatStateOf(0f) }
+    var compactFab by rememberSaveable(tab) { mutableStateOf(false) }
     val fullyCollapsed by remember(tab) { derivedStateOf { collapsed >= 1f } }
     var entriesScrollTarget by remember { mutableStateOf<ListFabScrollTarget?>(null) }
 
     LaunchedEffect(active) {
-        if (active) {
+        // Restoring the list alone would shift the return target if the header were expanded.
+        if (active && !returningFromRecord) {
             collapsed = 0f
             compactFab = false
         }
