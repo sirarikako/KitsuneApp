@@ -109,6 +109,7 @@ class RecordReturnMotionTest {
         val card = compose.onNode(record)
         val navBounds = nav.fetchSemanticsNode().boundsInRoot
         val navPixel = Offset(tabNode.fetchSemanticsNode().boundsInRoot.center.x - px(15), navBounds.top + px(20))
+        val navBackgroundPixel = navPixel - Offset(px(14), 0f)
         val fab = addButton?.let { compose.onNodeWithContentDescription(it) }
         val fabPixel = fab?.fetchSemanticsNode()?.boundsInRoot?.let { Offset(it.right - px(22), it.center.y - px(12)) }
         if (fabPixel != null) {
@@ -131,7 +132,10 @@ class RecordReturnMotionTest {
             compose.onNodeWithContentDescription("返回").performClick()
             compose.mainClock.advanceTimeBy(80)
             val early = capture()
-            assertAppearing("Bottom bar", navPixel, early, detailFrame, settled, minFraction = 0.25f)
+            // The shrinking detail changes the color behind the bar. Measure the tab indicator
+            // against the adjacent bar background in the same frame to isolate the bar itself.
+            assertAppearing("Bottom bar", navPixel, early, detailFrame, settled, minFraction = 0.25f,
+                relativeTo = navBackgroundPixel)
             compose.mainClock.advanceTimeBy(64)
             val middle = capture()
             if (fabPixel != null) {
@@ -155,14 +159,20 @@ class RecordReturnMotionTest {
         before: Bitmap,
         after: Bitmap,
         minFraction: Float,
+        relativeTo: Offset? = null,
     ) {
-        fun channels(bitmap: Bitmap): List<Int> {
+        fun channels(bitmap: Bitmap, point: Offset): List<Int> {
             val pixel = bitmap.getPixel(point.x.roundToInt(), point.y.roundToInt())
             return listOf(Color.red(pixel), Color.green(pixel), Color.blue(pixel))
         }
-        val start = channels(before)
-        val expected = channels(after)
-        val actual = channels(frame)
+        fun sample(bitmap: Bitmap): List<Int> {
+            val foreground = channels(bitmap, point)
+            return relativeTo?.let { foreground.zip(channels(bitmap, it)) { color, background -> color - background } }
+                ?: foreground
+        }
+        val start = sample(before)
+        val expected = sample(after)
+        val actual = sample(frame)
         val change = expected.zip(start) { end, begin -> end - begin }
         val lengthSquared = change.sumOf { it * it }
         val progress = actual.indices.sumOf { (actual[it] - start[it]) * change[it] }.toFloat() / lengthSquared
