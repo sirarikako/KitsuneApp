@@ -168,8 +168,9 @@ internal fun BoxScope.ListAddFab(
     val currentFling by rememberUpdatedState(flingBehavior)
     Surface(
         onClick,
-        Modifier.align(Alignment.BottomEnd).padding(ListAddFabMargin)
+        Modifier.align(Alignment.BottomEnd)
             .aboveReturningRecord()
+            .padding(ListAddFabMargin)
             .forwardVerticalScroll(scope, { currentTarget }, { currentFling })
             .semantics { contentDescription = label },
         enabled = enabled,
