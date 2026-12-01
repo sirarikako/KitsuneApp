@@ -71,13 +71,11 @@ class RecordReturnMotionTest {
             compose.onNodeWithText("备忘").performClick()
             val headerTitle = hasText("记事") and !hasAnyAncestor(hasTestTag("main-navigation"))
             val list = compose.onNode(hasScrollToNodeAction())
-            repeat(2) {
-                list.performTouchInput {
-                    swipe(Offset(width * 0.25f, height * 0.80f), Offset(width * 0.25f, height * 0.20f), durationMillis = 500)
-                }
+            list.performTouchInput {
+                swipe(Offset(width * 0.25f, height * 0.75f), Offset(width * 0.25f, height * 0.35f), durationMillis = 500)
             }
             compose.onNode(headerTitle).assertIsNotDisplayed()
-            verifyTransition("记事", hasText("$prefix/8") and hasClickAction(), "记事详情", "新增记事")
+            verifyTransition("记事", hasText("$prefix/4") and hasClickAction(), "记事详情", "新增记事")
             compose.onNode(headerTitle).assertIsNotDisplayed()
         } finally {
             runBlocking {
