@@ -62,7 +62,7 @@ class RecordReturnMotionTest {
             runBlocking {
                 val preferences = repository.read().notePreferences
                 val time = LocalDateTime.of(2000, 1, 1, 12, 0)
-                repeat(18) { index ->
+                repeat(30) { index ->
                     repository.saveNote(NoteDraft.new(time.plusMinutes(index.toLong()), preferences)
                         .copy(title = "$prefix/$index", content = "动画验证", status = NoteStatus.NOTE))
                 }
@@ -71,8 +71,10 @@ class RecordReturnMotionTest {
             compose.onNodeWithText("备忘").performClick()
             val headerTitle = hasText("记事") and !hasAnyAncestor(hasTestTag("main-navigation"))
             val list = compose.onNode(hasScrollToNodeAction())
-            list.performTouchInput {
-                swipe(Offset(width * 0.25f, height * 0.75f), Offset(width * 0.25f, height * 0.35f), durationMillis = 500)
+            repeat(2) {
+                list.performTouchInput {
+                    swipe(Offset(width * 0.25f, height * 0.85f), Offset(width * 0.25f, height * 0.15f), durationMillis = 600)
+                }
             }
             compose.onNode(headerTitle).assertIsNotDisplayed()
             verifyTransition("记事", hasText("$prefix/4") and hasClickAction(), "记事详情", "新增记事")
