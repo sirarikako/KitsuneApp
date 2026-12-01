@@ -608,6 +608,7 @@ class NavigationTest {
     fun returnsRightFromNestedSettingsWithEitherBackAction() {
         compose.waitUntilAtLeastOneExists(hasText("日常记录"), 20_000)
         compose.onNodeWithText("设置").performClick()
+        compose.onNodeWithText("用餐设置").performClick()
         val methods = compose.onNodeWithText("用餐方式")
         val edit = compose.onNodeWithText("编辑用餐方式")
         val cooking = compose.onNodeWithText("下厨")
@@ -641,6 +642,34 @@ class NavigationTest {
         } finally {
             compose.mainClock.autoAdvance = true
         }
+    }
+
+    @Test
+    fun settingsOpenFeatureSubpagesAndReturnToTheirParent() {
+        compose.waitUntilAtLeastOneExists(hasText("日常记录"), 20_000)
+        compose.onNodeWithText("设置").performClick()
+        compose.onNodeWithText("功能设置").assertIsDisplayed()
+        compose.onNodeWithText("用餐方式").assertDoesNotExist()
+        compose.onNodeWithText("通用收支分类").assertDoesNotExist()
+        compose.onNodeWithText("用餐设置").performClick()
+        compose.onNodeWithText("用餐方式").assertIsDisplayed()
+        compose.onNodeWithText("制作分类").performClick()
+        compose.onNodeWithText("新增制作分类").assertIsDisplayed()
+        compose.onNodeWithContentDescription("返回").performClick()
+        compose.onNodeWithText("用餐方式").assertIsDisplayed()
+        compose.onNodeWithContentDescription("返回").performClick()
+        compose.onNodeWithText("记账设置").performClick()
+        compose.onNodeWithText("通用收支分类").assertIsDisplayed()
+        compose.onNodeWithText("钱包专属分类").performClick()
+        compose.onNodeWithText("管理对象").assertIsDisplayed()
+        compose.onNodeWithContentDescription("返回").performClick()
+        compose.onNodeWithText("通用收支分类").assertIsDisplayed()
+        compose.onNodeWithContentDescription("返回").performClick()
+        compose.onNodeWithText("记事设置").performClick()
+        compose.onNodeWithText("记事分类").performClick()
+        compose.onNodeWithText("新增记事分类").performClick()
+        compose.onNodeWithText("排序（数字越小越靠前）").assertIsDisplayed()
+        compose.onNodeWithText("停用").assertIsDisplayed()
     }
 
     @Test

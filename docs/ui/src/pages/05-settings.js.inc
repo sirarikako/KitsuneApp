@@ -6,8 +6,8 @@
       unconfigured:['未配置',''],
     };
     const localBackupCandidates=[
-      {time:'2026-11-18 09:30:15 (+08:00)',size:'18.4 KB'},
-      {time:'2026-11-17 21:12:04 (+08:00)',size:'17.9 KB'},
+      {time:'2026-11-18 09:30:15 (+08:00)',size:'18.4 KB',version:'current'},
+      {time:'2026-11-17 21:12:04 (+08:00)',size:'17.9 KB',version:'legacy'},
     ];
     function pageLocalBackup(){
       const demo=state.localBackupDemo,sc=localBackupScenarios[demo.scenario];
@@ -30,7 +30,7 @@
           <button type="button" class="ks-setting ks-setting-link cursor-interaction" data-local-backup-action="manual">${icon('files')}<span>手动备份<small class="ks-note" style="display:block">导出完整 JSON 到自选位置，不参与自动清理</small></span>${icon('chevron-right')}</button>
           <button type="button" class="ks-setting ks-setting-link cursor-interaction" data-local-backup-action="open-restore">${icon('undo-2')}<span>恢复备份<small class="ks-note" style="display:block">从自动备份候选或本地 JSON 文件恢复</small></span>${icon('chevron-right')}</button>
         </div>
-        <p class="ks-note">完整备份包含所有业务数据和外观。文件为可读 JSON，不含凭据。</p>
+        <p class="ks-note">完整备份包含业务数据、记事与可迁移设置。文件为可读 JSON，不含凭据。</p>
         <label class="ks-footnote">交互预览 · 自动备份状态
           <select data-local-backup-scenario aria-label="本地自动备份示例状态">
             ${[['normal','自动备份正常'],['checking','正在检查完整性'],['failed','目录暂时无法访问'],['reauth','目录授权异常'],['unconfigured','未配置目录']].map(([v,l])=>`<option value="${v}" ${demo.scenario===v?'selected':''}>${l}</option>`).join('')}
@@ -43,7 +43,7 @@
       const body=demo.scenario==='reauth'?'<p class="ks-note">自动备份目录授权异常，无法读取目录中的备份。仍可选择其他本地备份文件。</p>'
         :demo.scenario==='unconfigured'?'<p class="ks-note">尚未配置自动备份目录，可直接选择本地备份文件。</p>'
         :demo.scenario==='failed'?'<p class="ks-error">无法读取已授权目录中的自动备份</p>'
-        :`<p class="ks-note">已授权目录中的自动备份（按时间倒序）</p><div class="ks-form">${localBackupCandidates.map(c=>`<button type="button" class="ks-choice ks-full cursor-interaction" style="justify-content:space-between" data-local-backup-action="pick-candidate"><span><strong>${c.time}</strong><small class="ks-note" style="display:block;text-align:left">${c.size}</small></span>${icon('chevron-right')}</button>`).join('')}</div>`;
+        :`<p class="ks-note">已授权目录中的自动备份（按时间倒序）</p><div class="ks-form">${localBackupCandidates.map(c=>`<button type="button" class="ks-choice ks-full cursor-interaction" style="justify-content:space-between" data-local-backup-action="pick-candidate" data-backup-version="${c.version}"><span><strong>${c.time}</strong><small class="ks-note" style="display:block;text-align:left">${c.size}</small></span>${icon('chevron-right')}</button>`).join('')}</div>`;
       return `<div class="ks-modal-overlay ks-delete-overlay"><section class="ks-delete-sheet" role="alertdialog" aria-modal="true" aria-label="恢复备份">
         <h3>恢复备份</h3>
         ${body}
@@ -51,13 +51,30 @@
         <div class="ks-period-actions"><button type="button" class="ks-text-btn cursor-interaction" data-local-backup-action="close-restore">取消</button></div>
       </section></div>`;
     }
+    const csvLabels={MEALS:'用餐',LEDGER:'记账',NOTES:'记事'};
+    const legacyNotesWarning=()=>notesDemo.length
+      ?`<p class="ks-error">此旧备份不含记事。继续恢复将替换本机现有 ${notesDemo.length} 条记事。</p>`
+      :'<p class="ks-note">此旧备份不含记事，恢复后使用初始记事设置。</p>';
+    function localRestoreSummary(){
+      const legacy=state.localBackupDemo.summary==='legacy';
+      const data=legacy?legacyNotesWarning():'<p>记事 2 条 · 分类 2 个 · 记入者 1 位</p>';
+      return `<div class="ks-modal-overlay ks-delete-overlay"><section class="ks-delete-sheet" role="alertdialog" aria-modal="true" aria-label="确认完整恢复">
+        <h3>确认完整恢复</h3><p>用餐 2 条 · 钱包 3 个 · 账目 10 笔</p>${data}
+        <p>恢复将替换本机全部业务数据与可迁移设置。</p><p class="ks-note">恢复前需写入并校验本机保护文件。</p>
+        <div class="ks-period-actions"><button type="button" class="ks-text-btn" data-local-backup-action="cancel-summary">取消</button>
+        <button type="button" class="ks-primary" data-local-backup-action="restore">导出保护文件并恢复</button></div>
+      </section></div>`;
+    }
     function pageCsvTransfer(){
-      const demo=state.csvDemo,meals=demo.kind==='MEALS',label=meals?'用餐':'记账';
+      const demo=state.csvDemo,meals=demo.kind==='MEALS',label=csvLabels[demo.kind];
       const guide=meals
         ?`<p class="ks-note">表头：id, date, meal_slot, planned_at_home, meal_method, preparation_categories, dishes, note</p><p class="ks-note">日期：YYYY-MM-DD；餐次：BREAKFAST / LUNCH / DINNER；计划在家：true / false（必填）。</p>`
+        :demo.kind==='NOTES'
+        ?`<p class="ks-note">表头：id, recorded_at, due_date, author, category, title, content, status, pinned, completed_at</p>
+          <p class="ks-note">记入时间：YYYY-MM-DDTHH:mm；期限可空。状态：TODO / IN_PROGRESS / ON_HOLD / DONE / NOTE。仅 DONE 填完成时间。</p>`
         :`<p class="ks-note">表头：id, date, time, type, wallet, currency, amount, category, to_wallet, to_currency, to_amount, original_expense_id, note</p><p class="ks-note">日期：YYYY-MM-DD；时间：24 小时制 HH:mm（必填）；类型：INCOME / EXPENSE / TRANSFER / REFUND。</p>`;
       return `<div class="ks-tabs" role="tablist" aria-label="CSV 类型">
-        ${[['MEALS','用餐'],['LEDGER','记账']].map(([v,l])=>`<button type="button" role="tab" class="cursor-interaction" data-csv-kind="${v}" aria-selected="${demo.kind===v}">${l}</button>`).join('')}
+        ${Object.entries(csvLabels).map(([v,l])=>`<button type="button" role="tab" class="cursor-interaction" data-csv-kind="${v}" aria-selected="${demo.kind===v}">${l}</button>`).join('')}
       </div>
       <div class="ks-form">
         ${section('导入')}
@@ -75,37 +92,59 @@
       </div>`;
     }
     function csvPreviewDialog(){
-      const demo=state.csvDemo,meals=demo.kind==='MEALS',wallet=wallets.find(w=>w.id===state.csvWallet);
-      const canCommit=demo.additions>0&&demo.errors===0;
-      return `<div class="ks-modal-overlay ks-delete-overlay"><section class="ks-delete-sheet" role="alertdialog" aria-modal="true" aria-label="${meals?'用餐':'记账'} CSV 导入预览">
-        <h3>${meals?'用餐':'记账'} CSV 导入预览</h3>
+      const demo=state.csvDemo,label=csvLabels[demo.kind],wallet=wallets.find(w=>w.id===state.csvWallet);
+      const errors=demo.kind==='NOTES'&&!state.csvNoteAuthor?1:demo.errors;
+      const canCommit=demo.additions>0&&errors===0;
+      return `<div class="ks-modal-overlay ks-delete-overlay"><section class="ks-delete-sheet" role="alertdialog" aria-modal="true" aria-label="${label} CSV 导入预览">
+        <h3>${label} CSV 导入预览</h3>
         <div class="ks-choices">
           <div class="ks-money-card" style="flex:1;text-align:center;padding:8px"><span class="ks-note">新增</span><strong style="display:block">${demo.additions}</strong></div>
           <div class="ks-money-card" style="flex:1;text-align:center;padding:8px"><span class="ks-note">重复</span><strong style="display:block">${demo.duplicates}</strong></div>
-          <div class="ks-money-card" style="flex:1;text-align:center;padding:8px"><span class="ks-note">错误</span><strong style="display:block;${demo.errors?'color:var(--ks-danger)':''}">${demo.errors}</strong></div>
+          <div class="ks-money-card" style="flex:1;text-align:center;padding:8px"><span class="ks-note">错误</span><strong style="display:block;${errors?'color:var(--ks-danger)':''}">${errors}</strong></div>
         </div>
-        ${meals?selectionControl('csv-method','映射 外送',state.csvMethod):selectionControl('csv-wallet','映射 随身账户 · CNY',wallet?.name)}
+        ${demo.kind==='MEALS'?selectionControl('csv-method','映射 外送',state.csvMethod)
+          :demo.kind==='NOTES'?selectionControl('csv-note-author','映射记入者 随手记录',noteOption('author',state.csvNoteAuthor)?.name)
+          :selectionControl('csv-wallet','映射 随身账户 · CNY',wallet?.name)}
         <div class="ks-period-actions">
           <button type="button" class="ks-text-btn cursor-interaction" data-csv-action="close-preview">取消</button>
           <button type="button" class="ks-primary cursor-interaction" data-csv-action="commit" ${canCommit?'':'disabled'}>确认导入（${demo.additions} 条）</button>
         </div>
       </section></div>`;
     }
+    const settingLink=(glyph,label,attrs,detail='')=>`<button type="button" class="ks-setting ks-setting-link cursor-interaction" ${attrs}>${icon(glyph)}<span>${label}</span>${detail}${icon('chevron-right')}</button>`;
+    const settingToggle=(name,label,checked)=>`<label class="ks-setting ks-setting-toggle"><span>${label}</span><input type="checkbox" role="switch" name="${name}" ${checked?'checked':''}></label>`;
     function pageSettings(){
-      const item=(glyph,label,attrs='',detail='')=>`<${attrs?'button type="button"':'div'} class="ks-setting ${attrs?'ks-setting-link cursor-interaction':''}" ${attrs}>${icon(glyph)}<span>${label}</span>${detail}${icon('chevron-right')}</${attrs?'button':'div'}>`;
-      return `${section('分类管理')}<div class="ks-settings">
-        ${item('utensils','用餐方式')}
-        ${item('cooking-pot','制作分类')}
-        ${item('tags','通用收支分类','data-action="manage-categories" data-category-wallet="GLOBAL"')}
-        ${item('wallet','钱包专属分类','data-action="manage-categories" data-category-wallet="daily"')}
+      return `${section('功能设置')}<div class="ks-settings">
+        ${settingLink('utensils','用餐设置','data-page="meal-settings"')}
+        ${settingLink('wallet','记账设置','data-page="ledger-settings"')}
+        ${settingLink('notebook-pen','记事设置','data-note-action="settings"')}
       </div>
-      ${section('个性化')}<div class="ks-settings">${item('palette','外观与调色板','data-action="open-appearance"')}</div>
+      ${section('个性化')}<div class="ks-settings">${settingLink('palette','外观与调色板','data-action="open-appearance"')}</div>
       ${section('数据与备份')}<div class="ks-settings">
-        ${item('hard-drive','本地备份与恢复','data-action="open-local-backup"')}
-        ${item('cloud','GitHub 备份','data-github-action="open"',githubPause()
+        ${settingLink('hard-drive','本地备份与恢复','data-action="open-local-backup"')}
+        ${settingLink('cloud','GitHub 备份','data-github-action="open"',githubPause()
           ? '<small class="ks-backup-warning"><span aria-hidden="true">⚠</span> 自动备份已暂停</small>' : '')}
-        ${item('files','CSV 导入与导出','data-action="open-csv-transfer"')}
+        ${settingLink('files','CSV 导入与导出','data-action="open-csv-transfer"')}
       </div>`;
+    }
+    function pageMealSettings(){
+      return `<div class="ks-settings">
+        ${settingLink('utensils','用餐方式','data-page="meal-methods"')}
+        ${settingLink('cooking-pot','制作分类','data-page="meal-preparations"')}
+      </div>`;
+    }
+    function pageLedgerSettings(){
+      return `<div class="ks-settings">
+        ${settingLink('tags','通用收支分类','data-action="manage-categories" data-category-wallet="GLOBAL"')}
+        ${settingLink('wallet','钱包专属分类','data-action="manage-categories" data-category-wallet="daily"')}
+      </div>`;
+    }
+    function pageMealVocabulary(){
+      const method=state.page==='meal-methods',kind=method?'method':'preparation';
+      const active=method?mealMethods:mealPreparations,archived=method?archivedMealMethods:archivedMealPreparations;
+      const row=(name,inactive)=>`<div class="ks-setting"><span>${escapeText(name)}</span>${inactive?'<small class="ks-note">已停用</small>':''}</div>`;
+      return `<div class="ks-form"><div class="ks-settings">${active.map(name=>row(name,false)).join('')}${archived.map(name=>row(name,true)).join('')}</div>
+        <button type="button" class="ks-primary ks-full" data-add-meal-option="${kind}">${icon('plus')}新增${mealOptionLabels[kind]}</button></div>`;
     }
     function pageAppearance(){
       const draft=state.appearanceDraft;
@@ -227,7 +266,7 @@
         <select data-github-scenario aria-label="GitHub 示例状态">
           ${Object.entries(githubScenarios).map(([value,[label]])=>`<option value="${value}" ${demo.scenario===value?'selected':''}>${label}</option>`).join('')}
         </select>
-      </label>`;
+      </label><label class="ks-footnote"><input type="checkbox" data-github-legacy ${demo.legacy?'checked':''}> 预览旧版备份</label>`;
     }
     function githubDemoDialog(){
       const demo=state.githubDemo, step=demo.review, missing=demo.scenario==='missing';
@@ -236,10 +275,11 @@
         restore:'确认完整恢复', upload:missing?'重新创建 GitHub 备份':'保留本机数据并覆盖 GitHub',
         notice:'GitHub 自动备份已暂停',
       }[step];
-      const summary = `<p class="ks-delete-summary">本机 · 用餐 2 条 · 钱包 3 个 · 账目 11 笔</p>
+      const summary = `<p class="ks-delete-summary">本机 · 用餐 2 条 · 钱包 3 个 · 账目 11 笔 · 记事 ${notesDemo.length} 条</p>
         ${missing?'<p>GitHub 尚无备份</p>':`<p class="ks-delete-summary">GitHub 备份时间 · 2026-11-17 09:30
 用餐 2 条 · 钱包 3 个 · 账目 10 笔</p>
-          ${step==='resolve'&&demo.scenario==='restored'?'':'<p class="ks-note">恢复会替换本机全部业务数据与外观。继续恢复前需写入并校验本机保护文件。</p>'}`}`;
+          ${demo.legacy?legacyNotesWarning():'<p class="ks-note">记事 2 条 · 分类 2 个 · 记入者 1 位</p>'}
+          ${step==='resolve'&&demo.scenario==='restored'?'':'<p class="ks-note">恢复会替换本机全部业务数据与可迁移设置。继续恢复前需写入并校验本机保护文件。</p>'}`}`;
       let body=summary, primary='', cancel='取消';
       if(step==='notice'){
         body=`<p>${githubPause()}</p><p class="ks-note">${githubLocalSaved}</p>`;
@@ -252,7 +292,7 @@
           ?githubAction('使用 GitHub 数据恢复本机','restore','choice','ks-full'):''}
           ${githubAction(missing?'重新创建 GitHub 备份':'保留本机数据并覆盖 GitHub','upload','choice','ks-full')}</div>`;
       }else if(step==='restore'){
-        body='<p>恢复会替换本机全部业务数据与外观。</p><p class="ks-note">恢复前需写入并校验本机保护文件。</p>';
+        body=summary+'<p class="ks-note">恢复前需写入并校验本机保护文件。</p>';
         primary=githubAction('导出保护文件并恢复','apply-restore','primary');
       }else if(step==='upload'){
         body=`<p>${missing?'这会将本机完整数据写入 GitHub，建立新的备份文件。':'这会用本机完整数据覆盖当前 GitHub 备份。'}</p>

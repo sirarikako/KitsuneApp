@@ -21,13 +21,20 @@ data class CsvPreview(
     val elements: Int,
     val snapshotBytes: Long? = null,
 )
-data class CsvMappings(val methods: Map<String, String> = emptyMap(), val wallets: Map<Pair<String, String>, String> = emptyMap())
+data class CsvMappings(
+    val methods: Map<String, String> = emptyMap(),
+    val wallets: Map<Pair<String, String>, String> = emptyMap(),
+    val noteAuthors: Map<String, String> = emptyMap(),
+)
 
 class CsvDocument internal constructor(val kind: CsvKind, val sha256: String, internal val rows: List<CsvRow>) {
     fun methods() = if (kind == CsvKind.MEALS) rows.map { it["meal_method"] }.filter(String::isNotBlank).distinct() else emptyList()
     fun wallets() = if (kind == CsvKind.LEDGER) rows.flatMap {
         listOf(it["wallet"] to it["currency"], it["to_wallet"] to it["to_currency"])
     }.filter { it.first.isNotBlank() }.distinct() else emptyList()
+
+    fun noteAuthors() = if (kind == CsvKind.NOTES) rows.map { it["author"].trim() }
+        .filter(String::isNotEmpty).distinct() else emptyList()
 
     companion object {
         suspend fun load(kind: CsvKind, input: InputStream): CsvDocument = withContext(Dispatchers.IO) {
@@ -41,14 +48,18 @@ class CsvDocument internal constructor(val kind: CsvKind, val sha256: String, in
 }
 
 internal fun ByteArray.hex() = joinToString("") { byte -> "%02x".format(byte.toInt() and 255) }
-private val CsvKind.columns get() = if (this == CsvKind.MEALS) mealColumns else ledgerColumns
+private val CsvKind.columns get() = when (this) {
+    CsvKind.MEALS -> mealColumns
+    CsvKind.LEDGER -> ledgerColumns
+    CsvKind.NOTES -> noteColumns
+}
 private class PreviewComplete(val preview: CsvPreview) : RuntimeException()
 
 class CsvTransfers(private val repository: Repository, private val snapshots: SnapshotStore? = null) {
     suspend fun preview(file: CsvDocument, mappings: CsvMappings, estimateCloud: Boolean = false): CsvPreview = try {
         repository.change {
             val result = apply(file, mappings)
-            val measured = if (estimateCloud && result.errors.isEmpty() && result.elements <= MAX_ARRAY_ELEMENTS)
+            val measured = if (estimateCloud && result.errors.isEmpty() && repository.dao.fitsSnapshot(result.elements))
                 snapshots?.measure() else null
             throw PreviewComplete(result.copy(snapshotBytes = measured))
         }
@@ -70,27 +81,33 @@ class CsvTransfers(private val repository: Repository, private val snapshots: Sn
     private suspend fun apply(file: CsvDocument, mappings: CsvMappings): CsvPreview {
         val dao = repository.dao
         val baseline = repository.ownedState()
-        if (dao.receipt(file.kind, file.sha256) != null && file.rows.any { it["id"].isEmpty() }) {
+        val receipt = dao.receipt(file.kind, file.sha256)
+        if (file.kind != CsvKind.NOTES && receipt != null && file.rows.any { it["id"].isEmpty() }) {
             return CsvPreview(0, file.rows.size, emptyList(), baseline.arrayElements)
         }
         val errors = mutableListOf<String>()
-        val duplicateIds = file.rows.map { it["id"] }.filter(String::isNotEmpty).groupingBy { it }.eachCount()
+        val duplicateIds = if (file.kind == CsvKind.NOTES) emptyMap()
+            else file.rows.map { it["id"] }.filter(String::isNotEmpty).groupingBy { it }.eachCount()
         var added = 0
         var duplicates = 0
-        val rows = if (file.kind == CsvKind.MEALS) file.rows else file.rows.sortedBy { it["type"] == "REFUND" }
+        val rows = if (file.kind == CsvKind.LEDGER) file.rows.sortedBy { it["type"] == "REFUND" } else file.rows
         for (row in rows) {
             currentCoroutineContext().ensureActive()
             try {
                 require((duplicateIds[row["id"]] ?: 0) < 2) { "同一文件中 ID 重复" }
-                val changed = if (file.kind == CsvKind.MEALS) writeMeal(row, mappings) else writeEntry(row, mappings)
+                val changed = when (file.kind) {
+                    CsvKind.MEALS -> writeMeal(row, mappings)
+                    CsvKind.LEDGER -> writeEntry(row, mappings)
+                    CsvKind.NOTES -> (receipt == null || row["id"].isNotEmpty()) && writeNote(row, mappings)
+                }
                 if (changed) added++ else duplicates++
             } catch (failure: IllegalArgumentException) {
                 errors += row.position + " · " + (failure.message ?: "字段无效")
             }
         }
-        if (added > 0 && dao.receipt(file.kind, file.sha256) == null) dao.insert(ImportReceipt(file.kind, file.sha256, utcNow()))
+        if (added > 0 && receipt == null) dao.insert(ImportReceipt(file.kind, file.sha256, utcNow()))
         val elements = dao.countElements()
-        if (elements > MAX_ARRAY_ELEMENTS && elements >= baseline.arrayElements) errors += "完整备份的记录和关联总数超过 200,000"
+        if (elements >= baseline.arrayElements && !dao.fitsSnapshot(elements)) errors += ARRAY_CAPACITY_ERROR
         return CsvPreview(added, duplicates, errors, elements)
     }
 
@@ -175,6 +192,48 @@ class CsvTransfers(private val repository: Repository, private val snapshots: Sn
         return true
     }
 
+    private suspend fun writeNote(row: CsvRow, mappings: CsvMappings): Boolean {
+        val dao = repository.dao
+        val id = row.id()
+        val previous = dao.note(id)
+        val recordedAt = row["recorded_at"]
+        require(recordedAt.length == 16 && recordedAt[10] == 'T') { "记入时间须为 YYYY-MM-DDTHH:mm" }
+        val date = validateDate(recordedAt.substring(0, 10))
+        val time = validateTime(recordedAt.substring(11))
+        val dueDate = row["due_date"].takeIf(String::isNotEmpty)?.let(::validateDate)
+        val title = row["title"]
+        val content = row["content"]
+        validateNoteText(title, content)
+        val status = csvEnum<NoteStatus>(row["status"])
+        val pinned = requireNotNull(row["pinned"].toBooleanStrictOrNull()) { "置顶必须是 true 或 false" }
+        val completedAt = row["completed_at"].takeIf(String::isNotEmpty)?.let(::canonicalTimestamp)
+        validateNoteCompletion(status, completedAt)
+
+        val name = cleanName(row["author"])
+        val mapped = mappings.noteAuthors[name]
+        val author = if (mapped == null) dao.noteAuthorByName(normalizedName(name)) else dao.noteAuthor(mapped)
+        requireNotNull(author) { "请映射记入者“$name”或先在设置中创建" }
+        val now = utcNow()
+        val categoryName = row["category"].trim()
+        val category = if (categoryName.isEmpty() || categoryName == "未分类") null else {
+            val clean = cleanName(categoryName)
+            val normalized = normalizedName(clean)
+            dao.noteCategoryByName(normalized) ?: run {
+                require(previous == null) { "相同 ID 的记事内容不同" }
+                NoteCategory(newId(), clean, normalized, nextSortOrder(dao.maxNoteCategoryOrder()), false, now, now)
+                    .also { dao.insertNoteCategory(it) }
+            }
+        }
+        val note = NoteRecord(id, date, time, dueDate, author.id, category?.id, title, content, status, pinned,
+            completedAt, previous?.createdAt ?: now, previous?.updatedAt ?: now)
+        if (previous != null) {
+            require(previous == note) { "相同 ID 的记事内容不同" }
+            return false
+        }
+        dao.insertNote(note)
+        return true
+    }
+
     private suspend fun lookupWallet(name: String, code: String, mappings: CsvMappings): Wallet {
         val mapped = mappings.wallets[name to code]
         val wallet = if (mapped != null) repository.dao.wallet(mapped) else repository.dao.walletByName(normalizedName(name), code)
@@ -189,19 +248,29 @@ class CsvTransfers(private val repository: Repository, private val snapshots: Sn
             val dao = repository.dao
             repository.database.withTransaction {
                 repository.ownedState()
-                if (kind == CsvKind.MEALS) walk(dao::mealPage, MealRecord::id) { meal ->
-                    val method = meal.mealMethodId?.let { dao.method(it)?.name }.orEmpty()
-                    val names = dao.preparationIds(meal.id).map { checkNotNull(dao.category(it)).name }
-                    writer.writeCsvRow(listOf(meal.id, meal.date, meal.mealSlot.name, meal.plannedAtHome.toString(), method,
-                        com.google.gson.Gson().toJson(names), meal.dishes, meal.note))
-                } else walk(dao::entryPage, FinancialEntry::id) { entry ->
-                    val wallet = checkNotNull(dao.wallet(entry.walletId))
-                    val target = entry.toWalletId?.let { dao.wallet(it) }
-                    val categoryId = entry.categoryId ?: entry.originalExpenseId?.let { dao.entry(it)?.categoryId }
-                    val category = categoryId?.let { dao.category(it)?.name }.orEmpty()
-                    writer.writeCsvRow(listOf(entry.id, entry.date, entry.time, entry.type.name, wallet.name, wallet.currencyCode,
-                        money(entry.amountMinor, wallet.currencyScale), category, target?.name.orEmpty(), target?.currencyCode.orEmpty(),
-                        entry.toAmountMinor?.let { money(it, checkNotNull(target).currencyScale) }.orEmpty(), entry.originalExpenseId.orEmpty(), entry.note))
+                when (kind) {
+                    CsvKind.MEALS -> walk(dao::mealPage, MealRecord::id) { meal ->
+                        val method = meal.mealMethodId?.let { dao.method(it)?.name }.orEmpty()
+                        val names = dao.preparationIds(meal.id).map { checkNotNull(dao.category(it)).name }
+                        writer.writeCsvRow(listOf(meal.id, meal.date, meal.mealSlot.name, meal.plannedAtHome.toString(), method,
+                            com.google.gson.Gson().toJson(names), meal.dishes, meal.note))
+                    }
+                    CsvKind.LEDGER -> walk(dao::entryPage, FinancialEntry::id) { entry ->
+                        val wallet = checkNotNull(dao.wallet(entry.walletId))
+                        val target = entry.toWalletId?.let { dao.wallet(it) }
+                        val categoryId = entry.categoryId ?: entry.originalExpenseId?.let { dao.entry(it)?.categoryId }
+                        val category = categoryId?.let { dao.category(it)?.name }.orEmpty()
+                        writer.writeCsvRow(listOf(entry.id, entry.date, entry.time, entry.type.name, wallet.name, wallet.currencyCode,
+                            money(entry.amountMinor, wallet.currencyScale), category, target?.name.orEmpty(), target?.currencyCode.orEmpty(),
+                            entry.toAmountMinor?.let { money(it, checkNotNull(target).currencyScale) }.orEmpty(), entry.originalExpenseId.orEmpty(), entry.note))
+                    }
+                    CsvKind.NOTES -> walk(dao::notePage, NoteRecord::id) { note ->
+                        val author = checkNotNull(dao.noteAuthor(note.authorId))
+                        val category = note.categoryId?.let { checkNotNull(dao.noteCategory(it)).name }
+                        writer.writeCsvRow(listOf(note.id, "${note.recordedDate}T${note.recordedTime}", note.dueDate.orEmpty(),
+                            author.name, category.orEmpty(), note.title, note.content, note.status.name, note.pinned.toString(),
+                            note.completedAt?.let(::backupTimestamp).orEmpty()))
+                    }
                 }
             }
         }

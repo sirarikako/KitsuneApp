@@ -39,12 +39,12 @@ for ((round = 1; round <= rounds; round++)); do
   echo '::endgroup::'
 done
 
-# Keep the calculator's short-window assertions on each API at 320 × 450 dp and 1.5× font scale.
+# Verify calculator and note saving on each API at 320 × 450 dp and 1.5× font scale.
 report_dir=device-reports/calculator-short
 adb shell wm density 320
 adb shell wm size 640x900
 adb shell settings put system font_scale 1.5
-run_connected_tests '-Pandroid.testInstrumentationRunnerArguments.class=com.kitsuneapp.LedgerLayoutTest#calculatorUsesKeypadAndRestoresExpressionBeforeApplying'
+run_connected_tests '-Pandroid.testInstrumentationRunnerArguments.class=com.kitsuneapp.LedgerLayoutTest#calculatorUsesKeypadAndRestoresExpressionBeforeApplying,com.kitsuneapp.NotesNavigationTest#savesNewNoteWhileKeyboardIsVisible'
 adb shell wm size reset
 adb shell wm density reset
 adb shell settings delete system font_scale

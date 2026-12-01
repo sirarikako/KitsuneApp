@@ -8,6 +8,8 @@
       if(event.target.matches('[data-meal-option-overlay]')){closeMealOption();return;}
       const b=event.target.closest('button');if(!b)return;
       capture();state.notice='';
+      if(handleNoteClick(b))return;
+      if(b.dataset.action==='back'&&state.page.startsWith('note-')){noteBack();return;}
       if(b.hasAttribute('data-select-close')){cancelSelection();return;}
       if(b.dataset.selectOpen){state.singleSelection=b.dataset.selectOpen;render();return;}
       if(b.dataset.openMealPreps){
@@ -35,7 +37,9 @@
         else if(action==='manual'){state.notice='完整备份已导出并校验（示意）';}
         else if(action==='open-restore'){demo.restoreOpen=true;}
         else if(action==='close-restore'){demo.restoreOpen=false;}
-        else if(action==='pick-candidate'||action==='pick-file'){demo.restoreOpen=false;state.notice='已进入完整恢复预览（示意）';}
+        else if(action==='pick-candidate'||action==='pick-file'){demo.restoreOpen=false;demo.summary=b.dataset.backupVersion||'legacy';}
+        else if(action==='cancel-summary')demo.summary=null;
+        else if(action==='restore'){demo.summary=null;state.notice='保护文件已校验，完整恢复已提交（示意）';}
         render();return;
       }
       if(b.dataset.csvKind){state.csvDemo.kind=b.dataset.csvKind;render();return;}
@@ -45,8 +49,8 @@
         else if(action==='preview'){demo.previewOpen=true;}
         else if(action==='close-preview'){demo.previewOpen=false;}
         else if(action==='commit'){demo.previewOpen=false;state.notice=`CSV 导入已提交（新增 ${demo.additions} 条）`;}
-        else if(action==='template'){state.notice=`${demo.kind==='MEALS'?'用餐':'记账'} CSV 模板已导出（示意）`;}
-        else if(action==='export'){state.notice=`${demo.kind==='MEALS'?'用餐':'记账'} CSV 已导出（示意）`;}
+        else if(action==='template'){state.notice=`${csvLabels[demo.kind]} CSV 模板已导出（示意）`;}
+        else if(action==='export'){state.notice=`${csvLabels[demo.kind]} CSV 已导出（示意）`;}
         render();return;
       }
       if(b.dataset.action==='cancel-entry-category'){closeEntryCategory();return;}
@@ -322,7 +326,7 @@
         });
         return;
       }
-      if(b.dataset.action==='back'){if(state.page==='meal-form')state.date=state.mealBrowseDate;state.page=state.page==='entry'?state.entryReturn:state.page==='category-detail'?state.categoryDetailReturn:state.page==='category-owned'?'category-manager':state.page==='category-manager'?state.categoryReturn:['appearance','github','local-backup','csv-transfer'].includes(state.page)?'settings':state.page==='meal-form'?state.mealReturn:'ledger';render();return;}
+      if(b.dataset.action==='back'){if(state.page==='meal-form')state.date=state.mealBrowseDate;state.page=state.page==='entry'?state.entryReturn:state.page==='category-detail'?state.categoryDetailReturn:state.page==='category-owned'?'category-manager':state.page==='category-manager'?state.categoryReturn:['meal-methods','meal-preparations'].includes(state.page)?'meal-settings':['meal-settings','ledger-settings','appearance','github','local-backup','csv-transfer'].includes(state.page)?'settings':state.page==='meal-form'?state.mealReturn:'ledger';render();return;}
       if(b.dataset.addMealOption){state.addingMealOption=b.dataset.addMealOption;render();return;}
       if(b.dataset.action==='cancel-meal-option'){closeMealOption();return;}
     });
@@ -398,9 +402,11 @@
       if(!modalKind())return;
       if(event.key==='Escape'){
         event.preventDefault();
-        if(state.githubDemo.review){
+        if(noteList.confirmation){noteList.confirmation=null;render();}
+        else if(noteList.draft)cancelSelection();
+        else if(state.githubDemo.review){
           state.githubDemo.review=null;render();phone.querySelector('[data-github-action=restore-preview]')?.focus({preventScroll:true});
-        }else if(state.localBackupDemo.restoreOpen){state.localBackupDemo.restoreOpen=false;render();}
+        }else if(state.localBackupDemo.restoreOpen||state.localBackupDemo.summary){state.localBackupDemo.restoreOpen=false;state.localBackupDemo.summary=null;render();}
         else if(state.csvDemo.previewOpen&&!state.singleSelection){state.csvDemo.previewOpen=false;render();}
         else if(state.addingMealOption)closeMealOption();
         else if(state.mealCalendar)closeMealCalendar(false);
@@ -425,6 +431,13 @@
     });
     phone.addEventListener('change',event=>{
       const e=event.target;
+      if(e.matches('[data-github-legacy]')){state.githubDemo.legacy=e.checked;return;}
+      if(e.matches('[data-note-toggle]')){toggleNoteDone(notesDemo.find(n=>n.id===e.dataset.noteToggle));render();return;}
+      if(e.matches('[data-note-preferences] input')){
+        notePreferences[e.name]=e.checked;
+        if(e.name==='completed')normalizeNoteFilter();
+        return;
+      }
       if(e.matches('[data-filter-group] input[type=checkbox]')){
         const group=e.closest('[data-filter-group]'),key=group.dataset.filterGroup;
         const options=[...group.querySelectorAll('input')].map(input=>input.value);
@@ -460,6 +473,7 @@
         render();phone.querySelector('.ks-selection-body').scrollTop=scroll;
         phone.querySelector(`[data-wallet-option=${id}]`).focus({preventScroll:true});return;
       }
+      if(e.matches('[data-note-form] [name=due]')){captureNote();render();return;}
       if(e.matches('[data-meal-filter-form] input[type=date]')){
         const panelBody=phone.querySelector('.ks-selection-panel .ks-selection-body'),scroll=panelBody?panelBody.scrollTop:0;
         const name=e.name;
@@ -473,6 +487,17 @@
     });
     phone.addEventListener('input',event=>{
       const e=event.target;
+      if(e.matches('[data-note-search]')){
+        noteList.filter.query=e.value;
+        noteScrollKey=noteListQueryKey();
+        const results=phone.querySelector('[data-note-results]');
+        results.innerHTML=noteResults();
+        results.scrollTop=0;
+        phone.querySelector('[data-note-action=search]').ariaLabel=e.value?'搜索记事':'收起搜索';
+        phone.querySelector('[data-note-clear]').hidden=JSON.stringify(noteList.filter)===JSON.stringify(blankNoteFilter());
+        globalThis.lucide?.createIcons({root:results,attrs:{width:18,height:18}});
+        return;
+      }
       if(e.matches('[data-meal-filter-form] [name=keyword]')){
         state.mealFilterDraft.keyword=e.value;
         const clearBtn=e.form.querySelector('[data-clear-meal-keyword]');
@@ -548,6 +573,7 @@
     });
     phone.addEventListener('submit',event=>{
       event.preventDefault();const f=event.target;capture();
+      if(handleNoteSubmit(f))return;
       if(f.matches('[data-entry-time]')){closeEntryTime(true);return;}
       if(f.matches('[data-meal-option-form]')){
         const name=f.elements.optionName.value.trim(),method=state.addingMealOption==='method';

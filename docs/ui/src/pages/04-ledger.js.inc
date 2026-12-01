@@ -18,7 +18,7 @@
           ${amount!==0n?statBar(name+'金额占比',Number(abs(amount))/Number(magnitude),income?'ks-bar-income':'ks-bar-expense'):''}
         </div>`).join('')}</div>`;
     }
-    const ledgerTabs=()=>`<div class="ks-segments" aria-label="记账视图">${['流水','钱包','统计'].map(tab=>`<button type="button" data-ledger-tab="${tab}" aria-pressed="${state.ledgerTab===tab}" class="cursor-interaction">${tab}</button>`).join('')}</div>`;
+    const ledgerTabs=()=>`<div class="ks-tabs" aria-label="记账视图">${['流水','钱包','统计'].map(tab=>`<button type="button" data-ledger-tab="${tab}" aria-pressed="${state.ledgerTab===tab}" class="cursor-interaction">${tab}</button>`).join('')}</div>`;
     function ledgerFilters(){
       if(state.ledgerTab==='钱包')return '';
       const empty=!selectedWallets().length&&wallets.length;
@@ -31,7 +31,7 @@
       const main=phone.querySelector('.ks-ledger-screen .ks-main');
       if(!main)return;
       const parts=[...phone.querySelectorAll('.ks-ledger-screen .ks-ledger-collapsible')];
-      const fab=phone.querySelector('.ks-ledger-fab');
+      const fab=phone.querySelector('.ks-list-add-fab');
       let sizes=[],height=0,previous=position;
       const layout=()=>{
         const visible=height?1-collapsed/height:1;
@@ -65,45 +65,7 @@
         previous=main.scrollTop;
       });
       parts.forEach(part=>observer.observe(part.firstElementChild));
-      if(fab){
-        let drag=null,suppressClick=false;
-        fab.addEventListener('wheel',event=>{
-          if(!event.deltaY)return;
-          event.preventDefault();
-          main.scrollTop+=event.deltaY;
-        },{passive:false});
-        fab.addEventListener('pointerdown',event=>{
-          if(!event.isPrimary||(event.pointerType==='mouse'&&event.button!==0))return;
-          drag={id:event.pointerId,x:event.clientX,y:event.clientY,lastY:event.clientY,dragging:false};
-        });
-        fab.addEventListener('pointermove',event=>{
-          if(drag?.id!==event.pointerId)return;
-          const dy=event.clientY-drag.y,dx=event.clientX-drag.x;
-          if(!drag.dragging){
-            if(Math.abs(dy)<=8||Math.abs(dy)<Math.abs(dx))return;
-            drag.dragging=true;suppressClick=true;
-            try{fab.setPointerCapture(event.pointerId);}catch{}
-            main.scrollTop-=dy;
-          }else{
-            main.scrollTop-=event.clientY-drag.lastY;
-          }
-          drag.lastY=event.clientY;
-        });
-        const finishDrag=event=>{
-          if(drag?.id!==event.pointerId)return;
-          const wasDragging=drag.dragging;
-          drag=null;
-          if(wasDragging)setTimeout(()=>{suppressClick=false;},0);
-        };
-        fab.addEventListener('pointerup',finishDrag);
-        fab.addEventListener('pointercancel',finishDrag);
-        fab.addEventListener('click',event=>{
-          if(!suppressClick)return;
-          suppressClick=false;
-          event.preventDefault();
-          event.stopPropagation();
-        });
-      }
+      if(fab)forwardListAddFabScroll(fab,main);
     }
     function ledgerFiltersDialog(){
       const draft=state.ledgerFilterDraft;

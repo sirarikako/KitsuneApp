@@ -1,5 +1,5 @@
     function pageMeals(){
-      const tabs=`<div class="ks-segments" aria-label="用餐视图">${['记录','统计'].map(t=>`<button type="button" data-meal-tab="${t}" aria-pressed="${state.mealTab===t}" class="cursor-interaction">${t}</button>`).join('')}</div>`;
+      const tabs=`<div class="ks-tabs" aria-label="用餐视图">${['记录','统计'].map(t=>`<button type="button" data-meal-tab="${t}" aria-pressed="${state.mealTab===t}" class="cursor-interaction">${t}</button>`).join('')}</div>`;
       if(state.mealTab==='记录'){
         const chips=mealFilterChips(state.mealFilters),active=state.mealListMode&&chips.length>0;
         const filterButton=`<button type="button" class="ks-toolbar-action ${active?'ks-toolbar-active ':''}cursor-interaction" data-action="meal-filter" aria-pressed="${active}">${icon('list-filter')}筛选${active?` (${chips.length})`:''}</button>`;

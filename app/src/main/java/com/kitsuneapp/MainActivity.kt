@@ -6,6 +6,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.*
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.Image
@@ -28,6 +30,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -51,6 +54,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kitsuneapp.backup.GitHubPauseReason
 import com.kitsuneapp.data.*
 import com.kitsuneapp.feature.meals.*
+import com.kitsuneapp.feature.notes.*
 import com.kitsuneapp.feature.ledger.*
 import com.kitsuneapp.feature.settings.*
 import com.kitsuneapp.ui.*
@@ -106,10 +110,13 @@ private fun OpenError(state: AppState, model: AppViewModel) {
         dismissButton = { TextButton({ confirm = false }) { Text("取消") } })
 }
 
-private val roots = listOf("home", "meals", "ledger", "settings")
-private val titles = listOf("首页", "用餐", "记账", "设置")
+private val roots = listOf("home", "meals", "ledger", "notes", "settings")
+private val titles = listOf("首页", "用餐", "记账", "记事", "设置")
 
-private data class RecordNavigation(val id: String, val source: String, val detail: String)
+private data class RecordNavigation(val id: String, val source: String, val detail: String) {
+    fun connects(from: String, to: String) =
+        (from == source && to == detail) || (from == detail && to == source)
+}
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -118,6 +125,15 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
     var storedFilter by rememberSaveable { mutableStateOf<MealFilter?>(null) }
     var storedStatsFilter by rememberSaveable { mutableStateOf<MealFilter?>(null) }
     var mealDate by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
+    var noteRangeOverride by rememberSaveable(records.notePreferences.defaultRange) { mutableStateOf<NoteRange?>(null) }
+    var storedNoteFilter by rememberSaveable { mutableStateOf(NoteFilter()) }
+    var hasHomeNoteDeadline by rememberSaveable { mutableStateOf(false) }
+    val noteRange = noteRangeOverride ?: records.notePreferences.defaultRange
+    val showCompletedNotes = records.notePreferences.showCompletedInAll
+    val clearHomeDeadline = hasHomeNoteDeadline && noteRange != NoteRange.PENDING
+    val noteFilter = remember(storedNoteFilter, records.noteAuthors, records.noteCategories, noteRange, showCompletedNotes, clearHomeDeadline) {
+        storedNoteFilter.validIn(records).forRange(noteRange, showCompletedNotes, fromHome = clearHomeDeadline)
+    }
     // Conditions pointing at deleted methods or categories are dropped whenever the data changes.
     val filter = storedFilter?.validIn(records)?.takeUnless { it.isEmpty }
     val mealStatsFilter = storedStatsFilter?.validIn(records)
@@ -125,11 +141,18 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
     var recordNavigation by remember { mutableStateOf<RecordNavigation?>(null) }
     val top = stack.last()
     val root = stack.first()
-    fun open(path: String) {
+    fun open(destination: String) {
+        val path = if (destination.startsWith("notes/")) "notes" else destination
         val current = stack.last()
         val newEntry = path == NEW_ENTRY_ROUTE
         if (model.isBusy || current == path || (newEntry && current.startsWith("$NEW_ENTRY_ROUTE/"))) return
         model.clearError()
+        if (destination.startsWith("notes/")) {
+            noteRangeOverride = NoteRange.PENDING
+            val due = NoteDue.valueOf(destination.substringAfter('/'))
+            storedNoteFilter = NoteFilter(due = due)
+            hasHomeNoteDeadline = due != NoteDue.ANY
+        }
         stack = when {
             // A previous form can still be composed during its exit animation.
             newEntry -> ArrayList(stack + "$path/${newId()}")
@@ -153,6 +176,11 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
                 val stillVisible = if (old.startsWith("meal/")) {
                     val record = records.meals.find { it.id == navigation.id }
                     record != null && (filter?.matches(record, records) ?: (old.split("/")[1] == record.date))
+                } else if (old.startsWith("noteDetail/")) {
+                    records.notes.any {
+                        it.id == navigation.id && it.inRange(noteRange, records.notePreferences.showCompletedInAll) &&
+                            noteFilter.matches(it, LocalDate.now())
+                    }
                 } else records.entries.any { it.id == navigation.id }
                 if (!stillVisible) recordNavigation = null
             }
@@ -178,12 +206,29 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
         if (normalizedStats != storedStatsFilter) storedStatsFilter = normalizedStats
     }
 
+    LaunchedEffect(noteFilter, clearHomeDeadline) {
+        if (noteFilter != storedNoteFilter) storedNoteFilter = noteFilter
+        if (clearHomeDeadline) hasHomeNoteDeadline = false
+    }
+
     val transition = updateTransition(stack, label = "页面过渡")
     val pageSettled = transition.currentState == transition.targetState && !transition.isRunning
     val onPrimaryPage = top in roots
     val showBottomBar = onPrimaryPage || transition.currentState.last() in roots
-    NavigationFrame(showBottomBar, bottomBar = {
-        MainNavigation(root, onPrimaryPage, ::open)
+    val recordTransition = recordNavigation?.takeIf {
+        it.connects(transition.segment.initialState.last(), transition.segment.targetState.last())
+    }
+    val controlsAlpha = transition.animateFloat(
+        transitionSpec = {
+            if (recordNavigation?.connects(initialState.last(), targetState.last()) == true) {
+                tween(RecordMotionMillis, easing = motion)
+            } else snap()
+        },
+        label = "共享元素控件透明度",
+    ) { if (it.last() in roots) 1f else 0f }
+    NavigationFrame(showBottomBar, recordTransition != null, bottomBar = {
+        val modifier = if (recordTransition != null) Modifier.graphicsLayer { alpha = controlsAlpha.value } else Modifier
+        MainNavigation(root, onPrimaryPage, ::open, modifier)
     }) { bottomBarHeight ->
         SharedTransitionLayout(Modifier.fillMaxSize().clipToBounds().testTag("navigation-pages")) {
             val shared = this
@@ -193,11 +238,10 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
                 transitionSpec = {
                     val from = initialState.last()
                     val to = targetState.last()
-                    val record = recordNavigation
-                    val transform = record != null && ((record.source == from && record.detail == to) ||
-                        (record.detail == from && record.source == to))
+                    val transform = recordNavigation?.connects(from, to) == true
                     val pageTransition = when {
-                        transform -> fadeIn(tween(280, easing = motion)) togetherWith fadeOut(tween(280, easing = motion))
+                        transform -> fadeIn(tween(RecordMotionMillis, easing = motion)) togetherWith
+                            fadeOut(tween(RecordMotionMillis, easing = motion))
                         from in roots && to in roots -> {
                             (fadeIn(tween(112, delayMillis = 88, easing = motion)) +
                                 scaleIn(tween(112, delayMillis = 88, easing = motion), initialScale = 0.96f)) togetherWith
@@ -227,7 +271,8 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
                     } else {
                         pageBackground.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
                     }
-                    CompositionLocalProvider(LocalRecordMotion provides RecordMotion(shared, this@AnimatedContent)) {
+                    val sourceControlsAlpha = controlsAlpha.takeIf { path == recordTransition?.source }
+                    CompositionLocalProvider(LocalRecordMotion provides RecordMotion(shared, this@AnimatedContent, sourceControlsAlpha)) {
                         Box(recordBounds(outgoing, key).fillMaxSize().then(pageInsets)) {
                             when (parts[0]) {
                                 "home" -> Home(records, now, ::open, ::openMeal)
@@ -278,6 +323,29 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
                                     val config by model.backupServices.github.state.collectAsState()
                                     SettingsPage(config?.pause(records.state) != null, ::open)
                                 }
+                                "notes" -> NotesPage(records, now.toLocalDate(), noteRange,
+                                    { range ->
+                                        if (range != noteRange) {
+                                            noteRangeOverride = range
+                                            storedNoteFilter = noteFilter.forRange(
+                                                range, showCompletedNotes, hasHomeNoteDeadline,
+                                            )
+                                            hasHomeNoteDeadline = false
+                                        }
+                                    }, noteFilter, { next ->
+                                        if (next.due != noteFilter.due || next.dueFrom != noteFilter.dueFrom ||
+                                            next.dueTo != noteFilter.dueTo) hasHomeNoteDeadline = false
+                                        storedNoteFilter = next
+                                    }, model, ::open,
+                                    viewNote = { id -> openRecord("noteDetail/$id", id) })
+                                "noteDetail" -> NoteDetail(records, parts[1], now, model, ::open, goBack)
+                                "noteForm" -> NoteForm(records, parts[1].takeUnless { it == "-" }, now, model, active, goBack)
+                                "mealSettings" -> MealSettingsPage(::open, goBack)
+                                "ledgerSettings" -> LedgerSettingsPage(::open, goBack)
+                                "noteSettings" -> NoteSettings(model, ::open, goBack)
+                                "noteVocabulary" -> NoteVocabularyPage(records, NoteVocabulary.valueOf(parts[1]), ::open, goBack)
+                                "noteOption" -> NoteVocabularyForm(records, NoteVocabulary.valueOf(parts[1]),
+                                    parts[2].takeUnless { it == "-" }, model, active, goBack)
                                 "methods" -> VocabularyPage(records, null, null, ::open, goBack)
                                 "method" -> VocabularyForm(records, parts[1].takeUnless { it == "-" }, null, null, model, goBack)
                                 "categories" -> VocabularyPage(records, Scope.valueOf(parts[1]), parts.getOrNull(2)?.takeUnless { it == "-" }, ::open, goBack)
@@ -290,7 +358,8 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
                                 "csv" -> CsvPage(records, model, goBack)
                                 "github" -> GitHubPage(records, model, goBack)
                                 "ledger" -> LedgerPage(records, ::open,
-                                    openDetails = { id -> openRecord("entry/$id", id) }, active = active)
+                                    openDetails = { id -> openRecord("entry/$id", id) }, active = active,
+                                    returningFromRecord = active && path == recordTransition?.source)
                                 "wallet" -> WalletForm(records, parts[1].takeUnless { it == "-" }, model, goBack)
                                 "entry" -> EntryDetails(records, parts[1], model, ::open, goBack)
                                 "entryForm" -> EntryForm(records, parts[1].takeUnless { it == "-" }, null, model, goBack, ::back,
@@ -312,15 +381,22 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
 }
 
 @Composable
-private fun NavigationFrame(showBottomBar: Boolean, bottomBar: @Composable () -> Unit, pages: @Composable (Dp) -> Unit) {
+private fun NavigationFrame(
+    showBottomBar: Boolean,
+    barAbovePages: Boolean,
+    bottomBar: @Composable () -> Unit,
+    pages: @Composable (Dp) -> Unit,
+) {
     // Keep the primary viewport's height stable while its scroll position is restored.
-    // Place the bar behind the full-height subpage during the slide.
+    // Slides cover the bar with the subpage. Shared records pass behind the bar in either direction.
     val frameInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
     SubcomposeLayout(Modifier.fillMaxSize().windowInsetsPadding(frameInsets).imePadding()) { constraints ->
         val bar = subcompose("bottomBar", bottomBar).single().measure(constraints.copy(minHeight = 0))
         val viewport = subcompose("pages") { pages(bar.height.toDp()) }.single().measure(constraints)
         layout(viewport.width, viewport.height) {
-            if (showBottomBar) bar.placeRelative(0, viewport.height - bar.height)
+            if (showBottomBar) {
+                bar.placeRelative(0, viewport.height - bar.height, zIndex = if (barAbovePages) 1f else 0f)
+            }
             viewport.placeRelative(0, 0)
         }
     }
@@ -342,11 +418,12 @@ internal fun BackupAlerts(records: Records, model: AppViewModel, handlePause: ()
 }
 
 @Composable
-private fun MainNavigation(root: String, active: Boolean, open: (String) -> Unit) {
-    val icons = listOf(R.drawable.ks_house, R.drawable.ks_utensils, R.drawable.ks_wallet, R.drawable.ks_sliders_horizontal)
+private fun MainNavigation(root: String, active: Boolean, open: (String) -> Unit, modifier: Modifier = Modifier) {
+    val icons = listOf(R.drawable.ks_house, R.drawable.ks_utensils, R.drawable.ks_wallet,
+        R.drawable.ks_notebook_pen, R.drawable.ks_sliders_horizontal)
     val colors = MaterialTheme.colorScheme
-    val modifier = Modifier.testTag("main-navigation").let { if (active) it else it.inert(root) }
-    Surface(modifier, color = colors.surface) {
+    val navigationModifier = modifier.testTag("main-navigation").let { if (active) it else it.inert(root) }
+    Surface(navigationModifier, color = colors.surface) {
         Column {
             HorizontalDivider(color = colors.outlineVariant)
             Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
@@ -358,7 +435,7 @@ private fun MainNavigation(root: String, active: Boolean, open: (String) -> Unit
                     Column(Modifier.weight(1f).heightIn(min = 49.dp).clip(ControlShape)
                         .selectable(selected, enabled = active, role = Role.Tab, onClick = { open(route) }).padding(vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Box(Modifier.size(49.dp, 25.dp).clip(CircleShape)
+                        Box(Modifier.widthIn(max = 49.dp).fillMaxWidth().height(25.dp).clip(CircleShape)
                             .then(if (selected) Modifier.background(colors.primaryContainer) else Modifier),
                             contentAlignment = Alignment.Center) {
                             Icon(designIcon(icons[index]), null, Modifier.size(18.dp),
@@ -442,7 +519,32 @@ internal fun Home(records: Records, now: LocalDateTime, open: (String) -> Unit, 
                 Primary("记一笔", { open(newEntryRoute(ledger)) }, Modifier.fillMaxWidth(),
                     icon = designIcon(R.drawable.ks_plus))
             }
+            if (records.notePreferences.showHomeOverview) HomeNoteOverview(records, now.toLocalDate(), open)
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HomeNoteOverview(records: Records, today: LocalDate, open: (String) -> Unit) {
+    val pending = remember(records.notes) { records.notes.filter { it.status.pending } }
+    val attention = remember(pending, today) {
+        pending.asSequence().filter { it.pinned || it.overdue(today) || it.dueSoon(today) }
+            .sortedWith(noteOrder(NoteSort.PRIORITY, today)).take(3).toList()
+    }
+    Paper(Modifier.testTag("home-notes-card")) {
+        HomeCardHeading("记事概览", "查看记事") { open("notes/ANY") }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Choice("超期 ${pending.count { it.overdue(today) }}", { open("notes/OVERDUE") })
+            Choice("7 日内 ${pending.count { it.dueSoon(today) }}", { open("notes/SOON") })
+            Choice("待完成 ${pending.size}", { open("notes/ANY") })
+        }
+        if (attention.isEmpty()) Secondary("暂无需要关注的待办")
+        attention.forEach { note ->
+            Setting(note.displayTitle, hint = note.dueDate?.let { if (note.overdue(today)) "超期 · $it" else "期限 $it" }
+                ?: "已置顶") { open("noteDetail/${note.id}") }
+        }
+        Primary("新增记事", { open("noteForm/-") }, Modifier.fillMaxWidth(), icon = designIcon(R.drawable.ks_plus))
     }
 }
 

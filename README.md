@@ -6,7 +6,7 @@
 
 ## 当前状态
 
-Android 工程、Room v3、首页、用餐、钱包、记账、分类管理和外观设置已接入。JSON、CSV、文件夹及 GitHub 私有库备份已接入。开发与验证证据见 [开发进度](docs/IMPLEMENTATION_PROGRESS.md)。
+Android 工程、Room v5、首页、用餐、钱包、记账、分类管理和外观设置已接入。JSON、CSV、文件夹及 GitHub 私有库备份已接入。记事 P1～P3 已接入，包含查询、首页概览、设置、完整 JSON v3（可恢复 v1／v2）和记事 CSV。开发与验证证据见 [开发进度](docs/IMPLEMENTATION_PROGRESS.md)。
 
 首页两张摘要卡片采用统一的卡内标题、详情入口和全宽按钮，本月收支有 CNY 时优先显示 CNY。记账页支持滚动折叠标题和筛选，新建普通账目在默认钱包确定后自动打开一次金额计算器，也可在表单内点击金额再次打开。计算器实时显示运算结果，确认后回填金额。详见 [首页和记账交互](docs/ui/README.md#首页双卡片布局2026-11-23)。
 
@@ -66,6 +66,13 @@ python docs/ui/build_preview.py
 - 所有账目记录发生日期与时间（精确到分钟），默认当前日期时间。点按时间后弹出系统数字键盘，连续输入四位即可覆盖小时和分钟，也可切换到 24 小时时钟。
 - 跨币种转账手填两侧金额，按币种分别统计，不做自动汇率或统一资产折算。
 
+### 记事
+
+- 备忘和待办使用同一列表，可置顶、设置日期期限、完成和恢复。支持标题／正文搜索、范围切换和组合筛选。
+- 列表可从标题栏展开搜索并直接查看当前排序，与记账流水共用可收缩的悬浮新增按钮。新增与编辑按三组属性呈现，保存按钮固定在键盘上方。
+- 独立管理分类与记入者，保留已停用项的历史引用。首页记事概览可关闭。
+- 完整备份包含记事与偏好，旧备份恢复前提示本机记事会被替换。记事 CSV 支持显式记入者映射和批量事务导入。
+
 ### 数据与外观
 
 - 可阅读的完整 JSON 备份与恢复、标准 UTF-8 CSV 导入导出。
@@ -82,7 +89,7 @@ python docs/ui/build_preview.py
 | 语言与界面 | Kotlin、Jetpack Compose、Material 3 |
 | 本地数据 | Room，UI → ViewModel → Repository → 本地数据库 |
 | 后台任务 | WorkManager，文件目录通过系统授权 |
-| 工程组织 | 按用餐、记账、设置分包，统一主题、数据库和备份服务 |
+| 工程组织 | 按用餐、记账、记事、设置分包，统一主题、数据库和备份服务 |
 | 交付 | 可重复构建的工程、签名 APK、运行与升级说明 |
 
 ## 环境、构建与安装
@@ -103,7 +110,7 @@ python docs/ui/build_preview.py
 
 调试 APK 生成在 `app/build/outputs/apk/debug/app-debug.apk`。本地调试可使用 `adb install -r app/build/outputs/apk/debug/app-debug.apk`（本机签名须与已装版本相同）。`assembleRelease` 生成 `app/build/outputs/apk/release/app-release-unsigned.apk`，不可直接安装。Release 关闭调试属性，暂不开启 R8 混淆和资源压缩。测试和 lint 报告位于 `app/build/reports/`。
 
-GitHub Actions 在 Debug／Release 构建、lint、单元测试及 Android 15／16 设备测试通过后，仅在受信任分支使用现有 `KITSUNE_TEST_KEYSTORE_BASE64` 固定密钥签署两种 APK，不新增密钥或 Secrets。签名作业核对证书 SHA-256、包名、版本号、SDK、调试属性及 16 KB 对齐，并在 API 36 模拟器验证 Debug → Release → Debug 覆盖安装和钱包数据保留。通过后上传：
+GitHub Actions 在 Debug／Release 构建、lint、单元测试及 Android 15／16 设备测试通过后，仅在受信任分支使用现有 `KITSUNE_TEST_KEYSTORE_BASE64` 固定密钥签署两种 APK，不新增密钥或 Secrets。签名作业核对证书 SHA-256、包名、版本号、SDK、调试属性及 16 KB 对齐，并在 API 36 模拟器验证 Debug → Release → Debug 覆盖安装和钱包、记事记录及偏好保留。通过后上传：
 - `kitsune-release`：日常使用及新功能测试，优先下载安装。
 - `kitsune-debug`：需要调试时安装；同一版本可与 Release 相互覆盖，无需卸载。
 - `kitsune-debug-ci`、`kitsune-release-ci`、`kitsune-androidtest-ci`：内部验证产物，不用于日常手机安装。

@@ -3,7 +3,7 @@
   const root = document.getElementById('kitsune-preview');
   const escapeText = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const icon = name => `<i data-lucide="${name}" aria-hidden="true"></i>`;
-  const navs = [['home','首页','house'],['meals','用餐','utensils'],['ledger','记账','wallet'],['settings','设置','sliders-horizontal']];
+  const navs = [['home','首页','house'],['meals','用餐','utensils'],['ledger','记账','wallet'],['notes','记事','notebook-pen'],['settings','设置','sliders-horizontal']];
   const slots = ['早餐','午餐','晚餐'];
   const slotIcons = ['sunrise','sun','moon'];
   const normalizeHex=value=>{const text=String(value).trim().replace(/^#/,'');return /^[0-9a-f]{6}$/i.test(text)?`#${text.toUpperCase()}`:null;};

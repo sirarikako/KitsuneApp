@@ -101,19 +101,3 @@ private fun TypeFilterChip(label: String, selected: Boolean, toggle: () -> Unit)
         }
     }
 }
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun FilterGroupHeader(label: String, count: String?, selectAll: () -> Unit, clear: () -> Unit) {
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)) {
-        Row(Modifier.weight(1f).align(Alignment.CenterVertically),
-            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            SelectionGroupTitle(label)
-            count?.let { Secondary(it) }
-        }
-        TextButton(selectAll, Modifier.semantics { contentDescription = "全选$label" },
-            contentPadding = PaddingValues(horizontal = 8.dp)) { Text("全选") }
-        TextButton(clear, Modifier.semantics { contentDescription = "全不选$label" },
-            contentPadding = PaddingValues(horizontal = 8.dp)) { Text("全不选") }
-    }
-}

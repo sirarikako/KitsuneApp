@@ -45,7 +45,7 @@ import kotlin.math.sqrt
 
 @Composable
 fun DateControl(label: String, value: String, set: (String) -> Unit, modifier: Modifier = Modifier,
-                allowEmpty: Boolean = false, showLabel: Boolean = true) {
+                allowEmpty: Boolean = false, showLabel: Boolean = true, emptyLabel: String = "不限") {
     var open by rememberSaveable { mutableStateOf(false) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (allowEmpty) {
@@ -65,7 +65,7 @@ fun DateControl(label: String, value: String, set: (String) -> Unit, modifier: M
             FieldLabel(label)
         }
         OutlinedAction({ open = true }, Modifier.fillMaxWidth().semantics { contentDescription = label }, spread = true) {
-            Text(value.ifEmpty { if (allowEmpty) "不限" else "请选择" }, Modifier.weight(1f))
+            Text(value.ifEmpty { if (allowEmpty) emptyLabel else "请选择" }, Modifier.weight(1f))
             Icon(designIcon(R.drawable.ks_calendar_days), null, Modifier.size(16.dp))
         }
     }
@@ -78,7 +78,7 @@ fun DateControl(label: String, value: String, set: (String) -> Unit, modifier: M
 }
 
 @Composable
-private fun DateSelectionDialog(label: String, initial: LocalDate, dismiss: () -> Unit, select: (LocalDate) -> Unit) {
+internal fun DateSelectionDialog(label: String, initial: LocalDate, dismiss: () -> Unit, select: (LocalDate) -> Unit) {
     val windowWidth = LocalWindowInfo.current.containerSize.width
     val canShowCalendar = with(LocalDensity.current) { windowWidth.toDp() >= 360.dp }
     val calendar = rememberPagerState(initialPage = YearMonth.from(initial).calendarPage) { CalendarMonthCount }
@@ -121,79 +121,82 @@ private fun DateSelectionDialog(label: String, initial: LocalDate, dismiss: () -
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TimeControl(value: String, set: (String) -> Unit, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf(false) }
     Choice(value, { open = true }, modifier.semantics { contentDescription = "时间" })
-    if (open) {
-        val initial = LocalTime.parse(value)
-        val state = rememberTimePickerState(initial.hour, initial.minute, is24Hour = true)
-        var editingText by rememberSaveable { mutableStateOf(true) }
-        var hourText by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-            mutableStateOf(TextFieldValue(value.take(2)))
+    if (open) TimeSelectionDialog(value, { open = false }, set)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun TimeSelectionDialog(value: String, dismiss: () -> Unit, select: (String) -> Unit) {
+    val initial = LocalTime.parse(value)
+    val state = rememberTimePickerState(initial.hour, initial.minute, is24Hour = true)
+    var editingText by rememberSaveable { mutableStateOf(true) }
+    var hourText by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(value.take(2)))
+    }
+    var minuteText by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(value.takeLast(2)))
+    }
+    val hour = timePart(hourText.text, 23)
+    val minute = timePart(minuteText.text, 59)
+    val valid = !editingText || (hour != null && minute != null)
+    val confirm: () -> Unit = {
+        if (valid) {
+            val time = if (editingText) LocalTime.of(checkNotNull(hour), checkNotNull(minute))
+                else LocalTime.of(state.hour, state.minute)
+            select(time.hhmm())
+            dismiss()
         }
-        var minuteText by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-            mutableStateOf(TextFieldValue(value.takeLast(2)))
-        }
-        val hour = timePart(hourText.text, 23)
-        val minute = timePart(minuteText.text, 59)
-        val valid = !editingText || (hour != null && minute != null)
-        val confirm: () -> Unit = {
-            if (valid) {
-                val time = if (editingText) LocalTime.of(checkNotNull(hour), checkNotNull(minute))
-                    else LocalTime.of(state.hour, state.minute)
-                set(time.hhmm())
-                open = false
-            }
-        }
-        PickerCard("选择时间", { open = false }, confirm, valid,
-            maxWidth = if (editingText) 280.dp else 320.dp, sideMargin = 12.dp, leadingAction = {
-                val keyboard = LocalSoftwareKeyboardController.current
-                IconButton({
-                    if (editingText) {
-                        keyboard?.hide()
-                        hour?.let { state.hour = it }
-                        minute?.let { state.minute = it }
-                    } else {
-                        val time = LocalTime.of(state.hour, state.minute).hhmm()
-                        hourText = TextFieldValue(time.take(2))
-                        minuteText = TextFieldValue(time.takeLast(2))
-                    }
-                    editingText = !editingText
-                }) {
-                    val icon = if (editingText) R.drawable.ks_clock else R.drawable.ks_keyboard
-                    Icon(designIcon(icon), if (editingText) "使用时钟" else "输入时间")
+    }
+    PickerCard("选择时间", dismiss, confirm, valid,
+        maxWidth = if (editingText) 280.dp else 320.dp, sideMargin = 12.dp, leadingAction = {
+            val keyboard = LocalSoftwareKeyboardController.current
+            IconButton({
+                if (editingText) {
+                    keyboard?.hide()
+                    hour?.let { state.hour = it }
+                    minute?.let { state.minute = it }
+                } else {
+                    val time = LocalTime.of(state.hour, state.minute).hhmm()
+                    hourText = TextFieldValue(time.take(2))
+                    minuteText = TextFieldValue(time.takeLast(2))
                 }
+                editingText = !editingText
             }) {
-            if (editingText) {
-                val hourFocus = remember { FocusRequester() }
-                val minuteFocus = remember { FocusRequester() }
-                val window = LocalWindowInfo.current
-                val keyboard = LocalSoftwareKeyboardController.current
-                LaunchedEffect(Unit) {
-                    snapshotFlow { window.isWindowFocused }.first { it }
-                    hourFocus.requestFocus()
-                    keyboard?.show()
-                }
-                Column(Modifier.padding(start = 24.dp, top = 8.dp, end = 24.dp, bottom = 16.dp)) {
-                    Row(verticalAlignment = Alignment.Top) {
-                        TimeInputField("小时", hourText, 23, hourFocus, ImeAction.Next,
-                            { minuteFocus.requestFocus() }, Modifier.weight(1f)) { next ->
-                            val typedHour = next.text != hourText.text && timePart(next.text, 23) != null
-                            hourText = next
-                            if (typedHour) minuteFocus.requestFocus()
-                        }
-                        Box(Modifier.height(timeFieldHeight()).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
-                            Text(":", style = MaterialTheme.typography.displayLarge.copy(fontSize = timeDigitSize()))
-                        }
-                        TimeInputField("分钟", minuteText, 59, minuteFocus, ImeAction.Done, confirm,
-                            Modifier.weight(1f)) { minuteText = it }
-                    }
-                }
-            } else {
-                TimePicker(state, Modifier.fillMaxWidth(), layoutType = TimePickerLayoutType.Vertical)
+                val icon = if (editingText) R.drawable.ks_clock else R.drawable.ks_keyboard
+                Icon(designIcon(icon), if (editingText) "使用时钟" else "输入时间")
             }
+        }) {
+        if (editingText) {
+            val hourFocus = remember { FocusRequester() }
+            val minuteFocus = remember { FocusRequester() }
+            val window = LocalWindowInfo.current
+            val keyboard = LocalSoftwareKeyboardController.current
+            LaunchedEffect(Unit) {
+                snapshotFlow { window.isWindowFocused }.first { it }
+                hourFocus.requestFocus()
+                keyboard?.show()
+            }
+            Column(Modifier.padding(start = 24.dp, top = 8.dp, end = 24.dp, bottom = 16.dp)) {
+                Row(verticalAlignment = Alignment.Top) {
+                    TimeInputField("小时", hourText, 23, hourFocus, ImeAction.Next,
+                        { minuteFocus.requestFocus() }, Modifier.weight(1f)) { next ->
+                        val typedHour = next.text != hourText.text && timePart(next.text, 23) != null
+                        hourText = next
+                        if (typedHour) minuteFocus.requestFocus()
+                    }
+                    Box(Modifier.height(timeFieldHeight()).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+                        Text(":", style = MaterialTheme.typography.displayLarge.copy(fontSize = timeDigitSize()))
+                    }
+                    TimeInputField("分钟", minuteText, 59, minuteFocus, ImeAction.Done, confirm,
+                        Modifier.weight(1f)) { minuteText = it }
+                }
+            }
+        } else {
+            TimePicker(state, Modifier.fillMaxWidth(), layoutType = TimePickerLayoutType.Vertical)
         }
     }
 }

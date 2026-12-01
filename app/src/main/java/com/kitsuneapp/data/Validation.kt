@@ -6,6 +6,10 @@ import java.util.Locale
 
 const val MAX_FIELD_BYTES = 65_536
 const val MAX_ARRAY_ELEMENTS = 200_000
+internal const val ARRAY_CAPACITY_ERROR = "完整备份的记录和关联总数超过 200,000"
+
+// The system author introduced by notes needs one slot even in a full legacy dataset.
+internal fun arrayElementLimit(hasSystemAuthor: Boolean) = MAX_ARRAY_ELEMENTS + if (hasSystemAuthor) 1 else 0
 const val GLOBAL_OWNER = ""
 val presets = linkedMapOf(
     "apricot" to ("杏橙" to "#C47A4A"),

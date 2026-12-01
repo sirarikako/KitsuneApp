@@ -82,3 +82,17 @@ id,date,time,type,wallet,currency,amount,category,to_wallet,to_currency,to_amoun
 9. 校验全部引用、存储金额范围及退款累计后，展示新增／跳过／错误数量；有错误则整批不提交。
 10. 实际提交前在事务中重新检查当前数据库和[完整 JSON 保存约束](02-json.md#45-完整-json-的保存约束)，防止预览后发生修改。一次提交包括新分类、记录、导入凭据及新增修订，登记最新待备份状态。业务事务失败时全部回滚。
 
+
+### 5.5 记事列
+
+```csv
+id,recorded_at,due_date,author,category,title,content,status,pinned,completed_at
+60000000-0000-4000-8000-000000000001,2026-11-16T20:30,,本人,,整理购物清单,"核对库存, 补充""干货""
+准备购物袋",TODO,true,
+```
+
+- `recorded_at` 必填，采用本地业务日期和 24 小时制分钟 `YYYY-MM-DDTHH:mm`。可空 `due_date` 使用 `YYYY-MM-DD`。
+- `author` 必填，按记事记入者的规范化名称匹配，未知名称必须明确映射到现有对象或先创建。空 `category` 和「未分类」表示无分类。其他名称匹配独立的记事分类域，未知分类随整批提交创建。
+- `title` 可空；`content` 必含非空白字符，保留逗号、引号、换行及原有空格。标题和正文均受 [64 KiB 字段限制](02-json.md#44-完整-json-的解析与暂存)。
+- `status` 为 TODO／IN_PROGRESS／ON_HOLD／DONE／NOTE；`pinned` 必须为 `true` 或 `false`。仅 DONE 必须填写 `completed_at`，按 JSON 绝对时间格式导出 UTC+8，接受 `Z` 和 `+08:00`。
+- 导出包含停用主数据引用，按已有同名项导入可保留历史归属。记事的同 ID 相同内容跳过，包括同一文件中的完全重复行。相同 ID 内容不同报冲突。无 ID 行使用文件 SHA-256 去重，混合文件仍逐行校验其中有 ID 的记录。任何错误回滚整批，包括新分类、修订和导入凭据。

@@ -1,15 +1,25 @@
-    let settingsScrollTop=0;
+    let settingsScrollTop=0, noteScrollTop=0, noteScrollKey;
     function render(){
       const previous=rendered,kind=modalKind(),key=localKey(),changingPage=previous&&previous.page!==state.page;
+      if(previous?.page==='notes')noteScrollTop=phone.querySelector('[data-note-results]').scrollTop;
       if(previous?.page==='settings')settingsScrollTop=phone.querySelector('.ks-settings-screen .ks-main').scrollTop;
-      const keepingForm=previous?.page===state.page&&['meal-form','entry','wallet-edit'].includes(state.page);
-      const formPosition=keepingForm?phone.querySelector('.ks-main').scrollTop:0;
+      const keepingForm=previous?.page===state.page&&['meal-form','entry','wallet-edit','note-form','note-option'].includes(state.page);
+      const formScroller=state.page==='note-form'?'.ks-note-form-body':'.ks-main';
+      const formPosition=keepingForm?phone.querySelector(formScroller).scrollTop:0;
       const oldLedger=phone.querySelector('.ks-ledger-screen');
       const sameLedger=oldLedger&&state.page==='ledger'&&previous.local===key;
-      const ledgerPosition=sameLedger?oldLedger.querySelector('.ks-main').scrollTop:0;
-      const ledgerCollapse=sameLedger?[...oldLedger.querySelectorAll('.ks-ledger-collapsible')].reduce(
-        (sum,part)=>sum+part.firstElementChild.offsetHeight-part.offsetHeight,0):0;
-      const ledgerCompact=sameLedger&&!!oldLedger.querySelector('.ks-fab-compact');
+      const ledgerViewport=oldLedger?{
+        key:previous.local,position:oldLedger.querySelector('.ks-main').scrollTop,
+        collapse:[...oldLedger.querySelectorAll('.ks-ledger-collapsible')].reduce(
+          (sum,part)=>sum+part.firstElementChild.offsetHeight-part.offsetHeight,0),
+        compact:!!oldLedger.querySelector('.ks-fab-compact')
+      }:null;
+      if(changingPage&&entrance&&recordOrigin?.page==='ledger')recordOrigin.ledgerViewport=ledgerViewport;
+      const restoredLedger=sameLedger?ledgerViewport:recordOrigin?.ledgerViewport;
+      const {position:ledgerPosition=0,collapse:ledgerCollapse=0,compact:ledgerCompact=false}=restoredLedger?.key===key?restoredLedger:{};
+      const interrupted=changingPage&&fadingRecordControl?.getAnimations().length?{
+        opacity:Number(getComputedStyle(fadingRecordControl).opacity),clipPath:getComputedStyle(pageNode()).clipPath
+      }:null;
       // Measure before removing old nodes, but first clear any stale visual copies.
       stopMotion();
       const oldEditor=phone.querySelector('[data-appearance-editor]');
@@ -19,6 +29,7 @@
       const oldPage=changingPage&&!reducedMotion.matches?ghost([pageNode()].filter(Boolean)):null;
       const leavingPrimary=changingPage&&primary(previous.page)&&!primary(state.page);
       const oldNav=leavingPrimary&&!reducedMotion.matches?ghost([phone.querySelector(':scope > .ks-nav')]):null;
+      const oldFab=oldNav&&entrance?ghost([pageNode()?.querySelector('.ks-list-add-fab')]):null;
       const oldHeight=oldNav?phone.getBoundingClientRect().height:0;
       const oldModal=previous?.modal&&!kind&&!reducedMotion.matches?ghost([modalNode()].filter(Boolean),true):null;
       const localChanged=previous&&!changingPage&&key!==previous.local;
@@ -26,19 +37,27 @@
       const sourceRect=entrance;entrance=null;if(leavingPrimary&&!sourceRect)recordOrigin=null;
       rendering=true;
       const form=!primary(state.page);
-      const titles={home:'日常记录',meals:'用餐',ledger:'记账',settings:'设置',appearance:'外观与调色板','local-backup':'本地备份与恢复','csv-transfer':'CSV 导入与导出','wallet-edit':'编辑钱包', 'meal-form':`${state.editing?'编辑':'记录'}${slots[state.slot]}`,entry:'记一笔','entry-detail':'账目详情','category-manager':'分类管理','category-owned':'钱包专属分类','category-detail':state.editingFinancialCategoryId?'编辑分类':'新增分类',github:'GitHub 备份'};
+      const titles={home:'日常记录',meals:'用餐',ledger:'记账',notes:'记事','note-detail':'记事详情','note-form':noteList.editing?.id?'编辑记事':'新增记事','note-settings':'记事设置','note-vocabulary':noteDomainLabel(),'note-option':(noteList.option?.id?'编辑':'新增')+noteDomainLabel(),settings:'设置','meal-settings':'用餐设置','ledger-settings':'记账设置','meal-methods':'用餐方式','meal-preparations':'制作分类',appearance:'外观与调色板','local-backup':'本地备份与恢复','csv-transfer':'CSV 导入与导出','wallet-edit':'编辑钱包', 'meal-form':`${state.editing?'编辑':'记录'}${slots[state.slot]}`,entry:'记一笔','entry-detail':'账目详情','category-manager':state.categoryWalletId==='GLOBAL'?'通用收支分类':'钱包专属分类','category-owned':'钱包专属分类','category-detail':state.editingFinancialCategoryId?'编辑分类':'新增分类',github:'GitHub 备份'};
       const heading=`<h2 class="ks-title">${titles[state.page]}</h2>`;
       const mealViewDay=state.page==='meal-form'&&state.editing&&state.mealFromFilter?`<button type="button" class="ks-toolbar-action cursor-interaction" data-action="meal-view-day">${icon('calendar-days')}查看当天</button>`:'';
       const header=state.page==='home'?`<div class="ks-home-brand"><span class="ks-app-mark"><img src="__KITSUNE_FOX_MARK__" alt=""></span><div>${heading}<p class="ks-sub">11 月 17 日 · 星期二</p></div></div>`:form?`<button type="button" class="ks-icon-btn cursor-interaction" data-action="back" aria-label="返回">${icon('arrow-left')}</button>${heading}${mealViewDay}`:heading;
-      const pages={home:pageHome,meals:pageMeals,ledger:pageLedger,settings:pageSettings,appearance:pageAppearance,'local-backup':pageLocalBackup,'csv-transfer':pageCsvTransfer,'wallet-edit':pageWalletEdit,'meal-form':pageMealForm,entry:pageEntry,'entry-detail':pageEntryDetail,'category-manager':pageCategoryManager,'category-owned':pageOwnedCategories,'category-detail':pageCategoryDetail,github:pageGitHubBackup};
-      const ledger=state.page==='ledger',fab=ledger&&state.ledgerTab==='流水';
+      const pages={home:pageHome,meals:pageMeals,ledger:pageLedger,notes:pageNotes,'note-detail':pageNoteDetail,'note-form':pageNoteForm,'note-settings':pageNoteSettings,'note-vocabulary':pageNoteVocabulary,'note-option':pageNoteOption,settings:pageSettings,'meal-settings':pageMealSettings,'ledger-settings':pageLedgerSettings,'meal-methods':pageMealVocabulary,'meal-preparations':pageMealVocabulary,appearance:pageAppearance,'local-backup':pageLocalBackup,'csv-transfer':pageCsvTransfer,'wallet-edit':pageWalletEdit,'meal-form':pageMealForm,entry:pageEntry,'entry-detail':pageEntryDetail,'category-manager':pageCategoryManager,'category-owned':pageOwnedCategories,'category-detail':pageCategoryDetail,github:pageGitHubBackup};
+      const ledger=state.page==='ledger',notes=state.page==='notes',ledgerFab=ledger&&state.ledgerTab==='流水';
+      const fab=ledgerFab?listAddFab('记一笔','data-action="add-entry"'):notes?listAddFab('新增记事','data-note-action="new"'):'';
       const settingsScreen=state.page==='settings'||state.page==='github'?`ks-${state.page}-screen`:'';
-      const top=`<header class="ks-top ${form?'ks-subpage':''}">${header}</header>`;
-      phone.innerHTML=`<div class="ks-status"><span>9:41</span><span class="ks-signal">${icon('signal')}${icon('wifi')}${icon('battery-full')}</span></div><div class="ks-page-motion ${settingsScreen} ${ledger?'ks-ledger-screen':''} ${fab?'ks-ledger-with-fab':''}">${ledger?`<div class="ks-ledger-collapsible">${top}</div>${ledgerTabs()}${ledgerFilters()}`:top}<main class="ks-main">${pages[state.page]()}${state.notice?`<p class="ks-success" role="status">${escapeText(state.notice)}</p>`:''}</main>${fab?`<button type="button" class="ks-primary ks-ledger-fab" data-action="add-entry" aria-label="记一笔">${icon('plus')}<span>记一笔</span></button>`:''}</div>${form?'':`<nav class="ks-nav" aria-label="主导航">${navs.map(([id,name,ic])=>`<button type="button" data-page="${id}" class="cursor-interaction" ${state.page===id?'aria-current="page"':''}><span>${icon(ic)}</span>${name}</button>`).join('')}</nav>`}<div class="ks-home-indicator" aria-hidden="true"></div>`;
+      const noteFilterAction=state.page==='notes'
+        ?`<button type="button" class="ks-icon-btn" aria-label="${noteList.search&&!noteList.filter.query?'收起搜索':'搜索记事'}" data-note-action="search">${icon('search')}</button><button type="button" class="ks-icon-btn" aria-label="筛选记事" data-note-action="filter">${icon('list-filter')}</button>`:'';
+      const top=`<header class="ks-top ${form?'ks-subpage':''}">${header}${noteFilterAction}</header>`;
+      phone.innerHTML=`<div class="ks-status"><span>9:41</span><span class="ks-signal">${icon('signal')}${icon('wifi')}${icon('battery-full')}</span></div><div class="ks-page-motion ${settingsScreen} ${state.page==='notes'?'ks-notes-screen':state.page==='note-form'?'ks-note-form-screen':''} ${ledger?'ks-ledger-screen':''}">${ledger?`<div class="ks-ledger-collapsible">${top}</div>${ledgerTabs()}${ledgerFilters()}`:top}<main class="ks-main ${ledgerFab?'ks-list-add-fab-space':''}">${pages[state.page]()}${state.notice?`<p class="ks-success" role="status">${escapeText(state.notice)}</p>`:''}</main>${fab}</div>${form?'':`<nav class="ks-nav" aria-label="主导航">${navs.map(([id,name,ic])=>`<button type="button" data-page="${id}" class="cursor-interaction" ${state.page===id?'aria-current="page"':''}><span>${icon(ic)}</span>${name}</button>`).join('')}</nav>`}<div class="ks-home-indicator" aria-hidden="true"></div>`;
       if(state.calcOpen){phone.insertAdjacentHTML('beforeend',calculatorSheet());phone.querySelector('.ks-top').inert=true;phone.querySelector('.ks-main').inert=true;updateCalculatorReadout();phone.querySelector('[data-calc-action=cancel]').focus({preventScroll:true});}
       if(state.deletePending){phone.insertAdjacentHTML('beforeend',deleteConfirmation());phone.querySelector('.ks-top').inert=true;phone.querySelector('.ks-main').inert=true;phone.querySelector('[data-delete-action=cancel]').focus({preventScroll:true});}
-      if(state.walletPickerOpen||state.ledgerFilterDraft||state.mealFilterOpen||state.singleSelection||state.mealPrepPickerDraft){
-        const panel=state.walletPickerOpen?walletRangeDialog():state.ledgerFilterDraft?ledgerFiltersDialog():state.mealFilterOpen?mealFiltersDialog():state.mealPrepPickerDraft?mealPreparationPickerDialog():singleSelectionPanel();
+      if(noteList.confirmation){
+        phone.insertAdjacentHTML('beforeend',noteConfirmation());
+        for(const child of phone.children)if(!child.classList.contains('ks-modal-overlay'))child.inert=true;
+        phone.querySelector('[data-note-action=cancel-confirm]').focus({preventScroll:true});
+      }
+      if(noteList.draft||state.walletPickerOpen||state.ledgerFilterDraft||state.mealFilterOpen||state.singleSelection||state.mealPrepPickerDraft){
+        const panel=noteList.draft?noteFilterPanel():state.walletPickerOpen?walletRangeDialog():state.ledgerFilterDraft?ledgerFiltersDialog():state.mealFilterOpen?mealFiltersDialog():state.mealPrepPickerDraft?mealPreparationPickerDialog():singleSelectionPanel();
         phone.insertAdjacentHTML('beforeend',panel);
         for(const child of phone.children)if(!child.classList.contains('ks-modal-overlay'))child.inert=true;
         phone.querySelector('.ks-selection-panel [data-select-close]').focus({preventScroll:true});
@@ -53,10 +72,10 @@
         for(const child of phone.children)if(!child.classList.contains('ks-modal-overlay'))child.inert=true;
         phone.querySelector('[data-github-action=cancel]').focus({preventScroll:true});
       }
-      if(state.localBackupDemo.restoreOpen){
-        phone.insertAdjacentHTML('beforeend',localRestoreDialog());
+      if(state.localBackupDemo.restoreOpen||state.localBackupDemo.summary){
+        phone.insertAdjacentHTML('beforeend',state.localBackupDemo.summary?localRestoreSummary():localRestoreDialog());
         for(const child of phone.children)if(!child.classList.contains('ks-modal-overlay'))child.inert=true;
-        phone.querySelector('[data-local-backup-action=close-restore]').focus({preventScroll:true});
+        phone.querySelector('[data-local-backup-action=close-restore],[data-local-backup-action=cancel-summary]').focus({preventScroll:true});
       }
       if(state.csvDemo.previewOpen&&!state.singleSelection){
         phone.insertAdjacentHTML('beforeend',csvPreviewDialog());
@@ -80,7 +99,7 @@
         phone.querySelector('[data-entry-category] [name=categoryName]').focus({preventScroll:true});
       }
       if(state.page==='settings')phone.querySelector('.ks-settings-screen .ks-main').scrollTop=settingsScrollTop;
-      if(keepingForm)phone.querySelector('.ks-main').scrollTop=formPosition;
+      if(keepingForm)phone.querySelector(formScroller).scrollTop=formPosition;
       if(state.addingMealOption){
         phone.insertAdjacentHTML('beforeend',mealOptionDialog());
         for(const child of phone.children)if(!child.classList.contains('ks-modal-overlay'))child.inert=true;
@@ -89,12 +108,22 @@
       if(state.page==='appearance')updateAppearancePreview();
       globalThis.lucide?.createIcons({root:phone,attrs:{width:18,height:18}});
       if(ledger)attachLedgerScroll(ledgerPosition,ledgerCollapse,ledgerCompact);
+      if(notes){
+        const list=phone.querySelector('[data-note-results]'),button=phone.querySelector('.ks-list-add-fab');
+        const nextKey=noteListQueryKey();
+        const update=()=>button.classList.toggle('ks-fab-compact',list.scrollTop>0);
+        list.scrollTop=noteScrollKey===nextKey?noteScrollTop:0;
+        noteScrollKey=nextKey;
+        update();
+        list.addEventListener('scroll',update,{passive:true});
+        forwardListAddFabScroll(button,list);
+      }
       rendering=false;
       const previousStack=previous?.stack??[],pageIndex=previousStack.indexOf(state.page);
       const stack=primary(state.page)?[state.page]:pageIndex<0?[...previousStack,state.page]:previousStack.slice(0,pageIndex+1);
       rendered={page:state.page,modal:kind,local:key,stack};
       if(!reducedMotion.matches){
-        if(changingPage)animatePage(previous,rendered,oldPage,sourceRect,oldNav,oldHeight);
+        if(changingPage)animatePage(previous,rendered,oldPage,sourceRect,oldNav,oldFab,oldHeight,interrupted);
         if(localChanged){attachGhost(oldLocal);play(oldLocal,outFade,motion.local,discard(oldLocal));for(const node of localNodes())play(node,inFade,motion.local);}
         animateModal(previous?.modal||null,oldModal);
         if(previous?.page==='appearance'&&state.page==='appearance'){
@@ -107,6 +136,7 @@
       if(changingPage&&!kind){const header=phone.querySelector('.ks-top');header.setAttribute('tabindex','-1');header.focus({preventScroll:true});}
     }
     function capture(){
+      captureNote();
       const form=phone.querySelector('[data-meal-form]');
       if(form){
         state.dishes=form.elements.dishes.value;state.note=form.elements.note.value;
@@ -263,8 +293,11 @@
             state.csvMethod=value;break;
           case 'csv-wallet':
             state.csvWallet=value;break;
+          case 'csv-note-author':
+            state.csvNoteAuthor=value;break;
           case 'currency':
             state.walletEditDraft.code=value;break;
+          default: chooseNote(kind,value);
         }
       }
       state.singleSelection=null;render();
@@ -312,7 +345,8 @@
       if(target)phone.querySelector(`[data-open-meal-preps="${target}"]`)?.focus({preventScroll:true});
     }
     function cancelSelection(){
-      if(state.singleSelection)closeSingleSelection();
+      if(noteList.draft){noteList.draft=null;render();phone.querySelector('[data-note-action=filter]')?.focus({preventScroll:true});}
+      else if(state.singleSelection)closeSingleSelection();
       else if(state.mealPrepPickerDraft)closeMealPrepPicker(false);
       else if(state.walletPickerOpen)closeWalletPicker('cancel');
       else if(state.ledgerFilterDraft)closeLedgerFilters(false);

@@ -21,7 +21,7 @@ enum class EntryType(val label: String) {
 enum class CategoryMode { DEFAULT, CUSTOM }
 enum class ThemeMode(val label: String) { SYSTEM("跟随系统"), LIGHT("浅色"), DARK("深色") }
 enum class ColorSource(val label: String) { PRESET("预设调色板"), CUSTOM("自选主色"), SYSTEM("跟随系统壁纸") }
-enum class CsvKind { MEALS, LEDGER }
+enum class CsvKind(val label: String) { MEALS("用餐"), LEDGER("记账"), NOTES("记事") }
 
 fun newId(): String = UUID.randomUUID().toString()
 

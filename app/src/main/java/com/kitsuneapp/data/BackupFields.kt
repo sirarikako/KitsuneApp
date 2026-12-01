@@ -3,7 +3,7 @@ package com.kitsuneapp.data
 import com.google.gson.stream.JsonToken
 import com.google.gson.stream.JsonWriter
 
-internal enum class FieldType { TEXT, TIMESTAMP, OPTIONAL_TEXT, FLAG, INT, IDS }
+internal enum class FieldType { TEXT, TIMESTAMP, OPTIONAL_TIMESTAMP, OPTIONAL_TEXT, FLAG, INT, IDS }
 internal data class BackupField(val key: String, val type: FieldType = FieldType.TEXT, val absent: Boolean = false)
 internal fun text(key: String) = BackupField(key)
 internal fun reference(key: String, absent: Boolean = false) = BackupField(key, FieldType.OPTIONAL_TEXT, absent)
@@ -25,6 +25,12 @@ internal val walletFields = listOf(text("id"), text("name"), text("currencyCode"
 internal val entryFields = listOf(text("id"), text("date"), text("time"), text("type"), text("walletId"), text("amountMinor"),
     reference("categoryId"), reference("toWalletId"), reference("toAmountMinor"), reference("originalExpenseId"), text("note")) + audit
 internal val themeFields = listOf(text("themeMode"), text("colorSource"), text("presetId"), text("customSeedColor"))
+internal val noteOptionFields = listOf(text("id"), text("name"), number("sortOrder"), flag("archived")) + audit
+internal val noteFields = listOf(text("id"), text("recordedDate"), text("recordedTime"), reference("dueDate"),
+    text("authorId"), reference("categoryId"), text("title"), text("content"), text("status"), flag("pinned"),
+    BackupField("completedAt", FieldType.OPTIONAL_TIMESTAMP)) + audit
+internal val noteSettingsFields = listOf(text("defaultAuthorId"), text("defaultRange"), text("sort"),
+    flag("showCompletedInAll"), flag("showHomeOverview"))
 internal val receiptFields = listOf(text("kind"), text("sha256"), timestamp("importedAt"))
 
 internal class RowReader(private val fields: Map<String, Any?>) {
@@ -54,7 +60,7 @@ internal suspend fun JsonInput.row(specification: List<BackupField>): RowReader 
     obj(required, spec.keys - required) { key ->
         values[key] = when (spec.getValue(key).type) {
             FieldType.TEXT, FieldType.TIMESTAMP -> string().also { validateField(key, it) }
-            FieldType.OPTIONAL_TEXT -> nullable { string().also { validateField(key, it) } }
+            FieldType.OPTIONAL_TEXT, FieldType.OPTIONAL_TIMESTAMP -> nullable { string().also { validateField(key, it) } }
             FieldType.FLAG -> bool()
             FieldType.INT -> int()
             FieldType.IDS -> {
@@ -77,7 +83,12 @@ internal fun JsonWriter.row(spec: List<BackupField>, vararg values: Any?) {
             endArray()
         } else {
             if (value is String) validateField(field.key, value)
-            field(field.key, if (field.type == FieldType.TIMESTAMP) backupTimestamp(value as String) else value)
+            val serialized = when (field.type) {
+                FieldType.TIMESTAMP -> backupTimestamp(value as String)
+                FieldType.OPTIONAL_TIMESTAMP -> (value as String?)?.let(::backupTimestamp)
+                else -> value
+            }
+            field(field.key, serialized)
         }
     }
     endObject()
@@ -141,3 +152,29 @@ internal fun RowReader.theme(): ThemePreferences = ThemePreferences(themeMode = 
     presetId = text("presetId"), customSeedColor = text("customSeedColor")).also(::validateTheme)
 
 internal fun RowReader.receipt() = ImportReceipt(enum("kind"), text("sha256"), time("importedAt")).also(::validateReceipt)
+
+
+internal fun RowReader.noteAuthor() = name().let {
+    NoteAuthor(id(), it, normalizedName(it), order(), flag("archived"), time("createdAt"), time("updatedAt"))
+}
+
+internal fun RowReader.noteCategory() = name().let {
+    validateNoteCategoryName(it)
+    NoteCategory(id(), it, normalizedName(it), order(), flag("archived"), time("createdAt"), time("updatedAt"))
+}
+
+internal fun RowReader.note(): NoteRecord {
+    val title = text("title")
+    val content = text("content")
+    validateNoteText(title, content)
+    val status = enum<NoteStatus>("status")
+    val completedAt = optional("completedAt")?.let(::canonicalTimestamp)
+    validateNoteCompletion(status, completedAt)
+    return NoteRecord(id(), validateDate(text("recordedDate")), validateTime(text("recordedTime")),
+        optional("dueDate")?.let(::validateDate), id("authorId"), ref("categoryId"), title, content, status, flag("pinned"),
+        completedAt, time("createdAt"), time("updatedAt"))
+}
+
+internal fun RowReader.noteSettings() = NotePreferences(defaultAuthorId = id("defaultAuthorId"),
+    defaultRange = enum("defaultRange"), sort = enum("sort"), showCompletedInAll = flag("showCompletedInAll"),
+    showHomeOverview = flag("showHomeOverview"))

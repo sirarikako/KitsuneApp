@@ -1944,9 +1944,9 @@ html&gt;body{padding:0}&lt;/style&gt;
   #kitsune-preview .ks-primary{display:flex;align-items:center;justify-content:center;border:0;background:var(--ks-action-bg,var(--ks-ink));color:var(--ks-action-text,var(--ks-bg));font-weight:500;min-height:var(--ks-control-height);border-radius:var(--ks-control-radius);padding:var(--ks-space-2) var(--ks-space-4);font-size:var(--ks-font-body);gap:var(--ks-space-2)}
   #kitsune-preview .ks-primary svg{width:var(--ks-icon-size);height:var(--ks-icon-size)}
 
-  #kitsune-preview .ks-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:10px 10px 15px;border-top:1px solid var(--ks-line);background:var(--ks-paper);border-radius:0 0 30px 30px;gap:5px}
+  #kitsune-preview .ks-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:10px 10px 15px;border-top:1px solid var(--ks-line);background:var(--ks-paper);border-radius:0 0 30px 30px;gap:5px}
   #kitsune-preview .ks-nav button{display:flex;flex-direction:column;align-items:center;gap:4px;background:transparent;border:0;color:var(--ks-dim);font-size:11px;padding:5px 0;min-height:49px}
-  #kitsune-preview .ks-nav button span{display:flex;align-items:center;justify-content:center;border-radius:15px;width:49px;height:25px}
+  #kitsune-preview .ks-nav button span{display:flex;align-items:center;justify-content:center;border-radius:15px;width:min(49px,100%);height:25px}
   #kitsune-preview .ks-nav button svg{width:var(--ks-icon-size);height:var(--ks-icon-size)}
   #kitsune-preview .ks-nav button[aria-current=page]{color:var(--ks-accent);font-weight:600}
   #kitsune-preview .ks-nav button[aria-current=page] span{background:var(--ks-accent-bg)}
@@ -1968,9 +1968,9 @@ html&gt;body{padding:0}&lt;/style&gt;
   #kitsune-preview .ks-field-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ks-space-3)}
   #kitsune-preview .ks-error{font-size:12px;color:var(--ks-danger);min-height:0;margin:0}
   #kitsune-preview .ks-success{font-size:12px;color:var(--ks-good);margin:8px 0 0}
-  #kitsune-preview .ks-segments{display:flex;border-bottom:1px solid var(--ks-line);gap:23px;margin-bottom:20px}
-  #kitsune-preview .ks-segments button{border:0;border-bottom:2px solid transparent;background:transparent;padding:12px 0;color:var(--ks-dim);font-size:14px;min-height:44px}
-  #kitsune-preview .ks-segments button[aria-pressed=true]{color:var(--ks-ink);border-bottom-color:var(--ks-ink);font-weight:600}
+  #kitsune-preview .ks-tabs{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--ks-line);column-gap:8px}
+  #kitsune-preview .ks-tabs button{border:0;border-bottom:2px solid transparent;background:transparent;padding:10px 12px;color:var(--ks-dim);font-size:14px;min-height:44px;max-width:100%;overflow-wrap:anywhere}
+  #kitsune-preview .ks-tabs button:is([aria-pressed=true],[aria-selected=true]){color:var(--ks-ink);border-bottom-color:var(--ks-ink);font-weight:600}
   #kitsune-preview .ks-stats-panel{border:var(--ks-card-border);border-radius:var(--ks-radius);background:var(--ks-card-surface);padding:var(--ks-space-1) var(--ks-space-4)}
   #kitsune-preview .ks-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ks-space-2);margin:0 0 var(--ks-space-2)}
   #kitsune-preview .ks-summary&gt;div{border:var(--ks-card-border);border-radius:var(--ks-radius);padding:var(--ks-space-3);background:var(--ks-card-surface)}
@@ -2246,13 +2246,15 @@ html&gt;body{padding:0}&lt;/style&gt;
   #kitsune-preview :is(.ks-settings-screen,.ks-github-screen) .ks-main{min-height:0;overflow-y:auto;overscroll-behavior:contain}
   #kitsune-preview .ks-motion-copy{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden;border-radius:30px}
   #kitsune-preview .ks-motion-copy *{pointer-events:none!important}
+  #kitsune-preview .ks-phone:has(&gt;.ks-record-transition-copy) .ks-list-add-fab,
+  #kitsune-preview .ks-phone:has(&gt;.ks-record-transition-copy)&gt;.ks-nav{z-index:9}
+  #kitsune-preview .ks-phone:has(&gt;.ks-record-transition-copy)&gt;.ks-nav{position:relative}
   #kitsune-preview .ks-motion-modal-copy{z-index:21}
   #kitsune-preview .ks-motion-appearance-copy{pointer-events:none;overflow:hidden}
   #kitsune-preview .ks-phone:has(&gt;.ks-ledger-screen){height:clamp(570px,92vh,740px);min-height:0}
   #kitsune-preview .ks-ledger-screen{position:relative;min-height:0;overflow:hidden}
   #kitsune-preview .ks-ledger-screen .ks-main{min-height:0;overflow-y:auto;overflow-anchor:none;overscroll-behavior:contain;padding-top:12px}
-  #kitsune-preview .ks-ledger-with-fab .ks-main{padding-bottom:84px}
-  #kitsune-preview .ks-ledger-screen .ks-segments{flex:none;margin:0 var(--ks-space-4);gap:clamp(8px,5vw,20px)}
+  #kitsune-preview .ks-ledger-screen .ks-tabs{flex:none;margin:0 var(--ks-space-4)}
   #kitsune-preview .ks-ledger-collapsible{flex:none;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
   #kitsune-preview .ks-ledger-collapsible&gt;*{flex:none}
   #kitsune-preview .ks-ledger-filters{padding:8px var(--ks-space-4) 0;display:grid;gap:8px}
@@ -2264,17 +2266,60 @@ html&gt;body{padding:0}&lt;/style&gt;
   #kitsune-preview .ks-ledger-list-actions{display:flex;align-items:center;gap:8px}
   #kitsune-preview .ks-ledger-list-actions .ks-choice{display:flex;align-items:center;gap:6px}
   #kitsune-preview .ks-ledger-list-actions svg{width:18px;height:18px}
-  #kitsune-preview .ks-ledger-fab{position:absolute;z-index:1;inset:auto 16px 16px auto;border-radius:999px;min-height:56px;min-width:56px;justify-content:center;gap:0;padding:8px 16px;box-shadow:0 4px 10px #0003;touch-action:pan-x}
-  #kitsune-preview .ks-ledger-fab span{display:block;overflow:hidden;white-space:nowrap;max-width:7em;padding-left:8px;transition:max-width 180ms ease,padding-left 180ms ease,opacity 140ms ease}
-  #kitsune-preview .ks-ledger-fab.ks-fab-compact span{max-width:0;padding-left:0;opacity:0}
-  @media(prefers-reduced-motion:reduce){#kitsune-preview .ks-ledger-fab span{transition:none}}
+  #kitsune-preview .ks-list-add-fab{position:absolute;z-index:1;inset:auto 16px 16px auto;border-radius:999px;min-height:56px;min-width:56px;justify-content:center;gap:0;padding:8px 16px;box-shadow:0 4px 10px #0003;touch-action:pan-x}
+  #kitsune-preview .ks-list-add-fab span{display:block;overflow:hidden;white-space:nowrap;max-width:7em;padding-left:8px;transition:max-width 180ms ease,padding-left 180ms ease,opacity 140ms ease}
+  #kitsune-preview .ks-list-add-fab.ks-fab-compact span{max-width:0;padding-left:0;opacity:0}
+  @media(prefers-reduced-motion:reduce){#kitsune-preview .ks-list-add-fab span{transition:none}}
+  #kitsune-preview .ks-phone:has(&gt;:is(.ks-notes-screen,.ks-note-form-screen)){height:clamp(520px,92vh,776px);min-height:0}
+  #kitsune-preview .ks-notes-screen{position:relative;min-height:0;overflow:hidden}
+  #kitsune-preview .ks-notes-screen .ks-main{display:flex;flex-direction:column;gap:8px;overflow:hidden;min-height:0;padding-inline:var(--ks-space-4);padding-bottom:0}
+  #kitsune-preview .ks-notes-screen .ks-top{padding-inline:var(--ks-space-4)}
+  #kitsune-preview .ks-notes-screen .ks-top .ks-title{flex:1}
+  #kitsune-preview .ks-note-toolbar{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:0 12px}
+  #kitsune-preview .ks-note-toolbar button{min-height:44px}
+  #kitsune-preview [data-note-results]{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  #kitsune-preview .ks-list-add-fab-space{padding-bottom:84px}
+  #kitsune-preview .ks-note-card{flex:none;align-items:flex-start;padding:8px;min-height:0}
+  #kitsune-preview .ks-note-card-body{flex:1;min-width:0;display:grid;gap:3px;text-align:left;background:transparent;color:inherit;border:0;padding:0}
+  #kitsune-preview .ks-note-card input[type=checkbox]{width:20px;height:20px;accent-color:var(--ks-accent)}
+  #kitsune-preview .ks-note-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+  #kitsune-preview .ks-note-overdue{color:var(--ks-danger)}
+  #kitsune-preview .ks-note-full{white-space:pre-wrap;overflow-wrap:anywhere}
+  #kitsune-preview .ks-note-meta{display:flex;flex-wrap:wrap;column-gap:8px}
+  #kitsune-preview .ks-note-form-screen{min-height:0}
+  #kitsune-preview .ks-note-form-screen .ks-main,#kitsune-preview [data-note-form]{display:flex;flex-direction:column;min-height:0;flex:1}
+  #kitsune-preview .ks-note-form-screen .ks-main{padding-bottom:8px}
+  #kitsune-preview .ks-note-form-body{display:grid;align-content:start;gap:8px;min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 0}
+  #kitsune-preview .ks-note-form-screen .ks-form-footer{padding-top:8px}
+  #kitsune-preview .ks-note-form-screen .ks-error:empty{display:none}
+  #kitsune-preview .ks-note-form-card{display:grid;gap:8px;padding:12px}
+  #kitsune-preview .ks-note-properties{padding:0 12px}
+  #kitsune-preview .ks-note-form-row{width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:0 8px;padding:4px 0;background:transparent;border:0;text-align:start}
+  #kitsune-preview .ks-note-form-row+.ks-note-form-row{border-top:var(--ks-card-border)}
+  #kitsune-preview .ks-note-form-value{display:flex;align-items:center;justify-content:flex-end;gap:6px;text-align:end;color:var(--ks-dim);min-width:0}
+  #kitsune-preview .ks-note-form-value svg{flex:none}
+  #kitsune-preview .ks-note-recorded{flex-wrap:wrap}
+  #kitsune-preview .ks-note-recorded .ks-note-form-value{margin-inline-start:auto;flex-wrap:wrap}
+  #kitsune-preview .ks-note-form-value input{background:transparent;border:0;min-height:40px;max-width:100%}
+  #kitsune-preview .ks-note-form-value .ks-note-no-deadline{width:24px}
+  #kitsune-preview .ks-note-no-deadline::-webkit-datetime-edit{display:none}
+  #kitsune-preview .ks-note-form-row input[type=checkbox]{accent-color:var(--ks-accent);margin:0}
+  #kitsune-preview .ks-setting-toggle{min-height:46px}
+  #kitsune-preview .ks-setting-toggle input{appearance:none;display:flex;flex:none;align-items:center;width:42px;height:24px;margin:0;border:1px solid var(--ks-dim);border-radius:999px;background:var(--ks-soft);padding:3px;cursor:pointer}
+  #kitsune-preview .ks-setting-toggle input::before{content:&quot;&quot;;width:16px;height:16px;border-radius:50%;background:var(--ks-dim)}
+  #kitsune-preview .ks-setting-toggle input:checked{justify-content:flex-end;background:var(--ks-accent);border-color:var(--ks-accent)}
+  #kitsune-preview .ks-setting-toggle input:checked::before{background:var(--ks-action-text)}
+  #kitsune-preview .ks-note-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #kitsune-preview .ks-note-dates .ks-control{min-width:0}
+  #kitsune-preview [data-note-filter] .ks-selection-footer .ks-choices&gt;*{flex:1}
+  #kitsune-preview [data-note-filter] .ks-selection-group-heading&gt;span{margin-inline-end:auto}
 &lt;/style&gt;
 &lt;script&gt;
 (() =&gt; {
   const root = document.getElementById(&#x27;kitsune-preview&#x27;);
   const escapeText = value =&gt; String(value).replace(/[&amp;&lt;&gt;&quot;&#x27;]/g, c =&gt; ({&#x27;&amp;&#x27;:&#x27;&amp;amp;&#x27;,&#x27;&lt;&#x27;:&#x27;&amp;lt;&#x27;,&#x27;&gt;&#x27;:&#x27;&amp;gt;&#x27;,&#x27;&quot;&#x27;:&#x27;&amp;quot;&#x27;,&quot;&#x27;&quot;:&#x27;&amp;#39;&#x27;}[c]));
   const icon = name =&gt; `&lt;i data-lucide=&quot;${name}&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;`;
-  const navs = [[&#x27;home&#x27;,&#x27;首页&#x27;,&#x27;house&#x27;],[&#x27;meals&#x27;,&#x27;用餐&#x27;,&#x27;utensils&#x27;],[&#x27;ledger&#x27;,&#x27;记账&#x27;,&#x27;wallet&#x27;],[&#x27;settings&#x27;,&#x27;设置&#x27;,&#x27;sliders-horizontal&#x27;]];
+  const navs = [[&#x27;home&#x27;,&#x27;首页&#x27;,&#x27;house&#x27;],[&#x27;meals&#x27;,&#x27;用餐&#x27;,&#x27;utensils&#x27;],[&#x27;ledger&#x27;,&#x27;记账&#x27;,&#x27;wallet&#x27;],[&#x27;notes&#x27;,&#x27;记事&#x27;,&#x27;notebook-pen&#x27;],[&#x27;settings&#x27;,&#x27;设置&#x27;,&#x27;sliders-horizontal&#x27;]];
   const slots = [&#x27;早餐&#x27;,&#x27;午餐&#x27;,&#x27;晚餐&#x27;];
   const slotIcons = [&#x27;sunrise&#x27;,&#x27;sun&#x27;,&#x27;moon&#x27;];
   const normalizeHex=value=&gt;{const text=String(value).trim().replace(/^#/,&#x27;&#x27;);return /^[0-9a-f]{6}$/i.test(text)?`#${text.toUpperCase()}`:null;};
@@ -2644,10 +2689,11 @@ html&gt;body{padding:0}&lt;/style&gt;
           &lt;/div&gt;`).join(&#x27;&#x27;) : &#x27;&lt;p class=&quot;ks-home-empty&quot;&gt;暂无常规钱包的收支&lt;/p&gt;&#x27;}
           &lt;button type=&quot;button&quot; class=&quot;ks-primary ks-full cursor-interaction&quot; data-action=&quot;add-entry&quot;&gt;${icon(&#x27;plus&#x27;)}记一笔&lt;/button&gt;
         &lt;/section&gt;
+        ${noteOverview()}
       &lt;/div&gt;`;
     }
     function pageMeals(){
-      const tabs=`&lt;div class=&quot;ks-segments&quot; aria-label=&quot;用餐视图&quot;&gt;${[&#x27;记录&#x27;,&#x27;统计&#x27;].map(t=&gt;`&lt;button type=&quot;button&quot; data-meal-tab=&quot;${t}&quot; aria-pressed=&quot;${state.mealTab===t}&quot; class=&quot;cursor-interaction&quot;&gt;${t}&lt;/button&gt;`).join(&#x27;&#x27;)}&lt;/div&gt;`;
+      const tabs=`&lt;div class=&quot;ks-tabs&quot; aria-label=&quot;用餐视图&quot;&gt;${[&#x27;记录&#x27;,&#x27;统计&#x27;].map(t=&gt;`&lt;button type=&quot;button&quot; data-meal-tab=&quot;${t}&quot; aria-pressed=&quot;${state.mealTab===t}&quot; class=&quot;cursor-interaction&quot;&gt;${t}&lt;/button&gt;`).join(&#x27;&#x27;)}&lt;/div&gt;`;
       if(state.mealTab===&#x27;记录&#x27;){
         const chips=mealFilterChips(state.mealFilters),active=state.mealListMode&amp;&amp;chips.length&gt;0;
         const filterButton=`&lt;button type=&quot;button&quot; class=&quot;ks-toolbar-action ${active?&#x27;ks-toolbar-active &#x27;:&#x27;&#x27;}cursor-interaction&quot; data-action=&quot;meal-filter&quot; aria-pressed=&quot;${active}&quot;&gt;${icon(&#x27;list-filter&#x27;)}筛选${active?` (${chips.length})`:&#x27;&#x27;}&lt;/button&gt;`;
@@ -2699,7 +2745,7 @@ html&gt;body{padding:0}&lt;/style&gt;
           ${amount!==0n?statBar(name+&#x27;金额占比&#x27;,Number(abs(amount))/Number(magnitude),income?&#x27;ks-bar-income&#x27;:&#x27;ks-bar-expense&#x27;):&#x27;&#x27;}
         &lt;/div&gt;`).join(&#x27;&#x27;)}&lt;/div&gt;`;
     }
-    const ledgerTabs=()=&gt;`&lt;div class=&quot;ks-segments&quot; aria-label=&quot;记账视图&quot;&gt;${[&#x27;流水&#x27;,&#x27;钱包&#x27;,&#x27;统计&#x27;].map(tab=&gt;`&lt;button type=&quot;button&quot; data-ledger-tab=&quot;${tab}&quot; aria-pressed=&quot;${state.ledgerTab===tab}&quot; class=&quot;cursor-interaction&quot;&gt;${tab}&lt;/button&gt;`).join(&#x27;&#x27;)}&lt;/div&gt;`;
+    const ledgerTabs=()=&gt;`&lt;div class=&quot;ks-tabs&quot; aria-label=&quot;记账视图&quot;&gt;${[&#x27;流水&#x27;,&#x27;钱包&#x27;,&#x27;统计&#x27;].map(tab=&gt;`&lt;button type=&quot;button&quot; data-ledger-tab=&quot;${tab}&quot; aria-pressed=&quot;${state.ledgerTab===tab}&quot; class=&quot;cursor-interaction&quot;&gt;${tab}&lt;/button&gt;`).join(&#x27;&#x27;)}&lt;/div&gt;`;
     function ledgerFilters(){
       if(state.ledgerTab===&#x27;钱包&#x27;)return &#x27;&#x27;;
       const empty=!selectedWallets().length&amp;&amp;wallets.length;
@@ -2712,7 +2758,7 @@ html&gt;body{padding:0}&lt;/style&gt;
       const main=phone.querySelector(&#x27;.ks-ledger-screen .ks-main&#x27;);
       if(!main)return;
       const parts=[...phone.querySelectorAll(&#x27;.ks-ledger-screen .ks-ledger-collapsible&#x27;)];
-      const fab=phone.querySelector(&#x27;.ks-ledger-fab&#x27;);
+      const fab=phone.querySelector(&#x27;.ks-list-add-fab&#x27;);
       let sizes=[],height=0,previous=position;
       const layout=()=&gt;{
         const visible=height?1-collapsed/height:1;
@@ -2746,45 +2792,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         previous=main.scrollTop;
       });
       parts.forEach(part=&gt;observer.observe(part.firstElementChild));
-      if(fab){
-        let drag=null,suppressClick=false;
-        fab.addEventListener(&#x27;wheel&#x27;,event=&gt;{
-          if(!event.deltaY)return;
-          event.preventDefault();
-          main.scrollTop+=event.deltaY;
-        },{passive:false});
-        fab.addEventListener(&#x27;pointerdown&#x27;,event=&gt;{
-          if(!event.isPrimary||(event.pointerType===&#x27;mouse&#x27;&amp;&amp;event.button!==0))return;
-          drag={id:event.pointerId,x:event.clientX,y:event.clientY,lastY:event.clientY,dragging:false};
-        });
-        fab.addEventListener(&#x27;pointermove&#x27;,event=&gt;{
-          if(drag?.id!==event.pointerId)return;
-          const dy=event.clientY-drag.y,dx=event.clientX-drag.x;
-          if(!drag.dragging){
-            if(Math.abs(dy)&lt;=8||Math.abs(dy)&lt;Math.abs(dx))return;
-            drag.dragging=true;suppressClick=true;
-            try{fab.setPointerCapture(event.pointerId);}catch{}
-            main.scrollTop-=dy;
-          }else{
-            main.scrollTop-=event.clientY-drag.lastY;
-          }
-          drag.lastY=event.clientY;
-        });
-        const finishDrag=event=&gt;{
-          if(drag?.id!==event.pointerId)return;
-          const wasDragging=drag.dragging;
-          drag=null;
-          if(wasDragging)setTimeout(()=&gt;{suppressClick=false;},0);
-        };
-        fab.addEventListener(&#x27;pointerup&#x27;,finishDrag);
-        fab.addEventListener(&#x27;pointercancel&#x27;,finishDrag);
-        fab.addEventListener(&#x27;click&#x27;,event=&gt;{
-          if(!suppressClick)return;
-          suppressClick=false;
-          event.preventDefault();
-          event.stopPropagation();
-        });
-      }
+      if(fab)forwardListAddFabScroll(fab,main);
     }
     function ledgerFiltersDialog(){
       const draft=state.ledgerFilterDraft;
@@ -2900,8 +2908,8 @@ html&gt;body{padding:0}&lt;/style&gt;
       unconfigured:[&#x27;未配置&#x27;,&#x27;&#x27;],
     };
     const localBackupCandidates=[
-      {time:&#x27;2026-11-18 09:30:15 (+08:00)&#x27;,size:&#x27;18.4 KB&#x27;},
-      {time:&#x27;2026-11-17 21:12:04 (+08:00)&#x27;,size:&#x27;17.9 KB&#x27;},
+      {time:&#x27;2026-11-18 09:30:15 (+08:00)&#x27;,size:&#x27;18.4 KB&#x27;,version:&#x27;current&#x27;},
+      {time:&#x27;2026-11-17 21:12:04 (+08:00)&#x27;,size:&#x27;17.9 KB&#x27;,version:&#x27;legacy&#x27;},
     ];
     function pageLocalBackup(){
       const demo=state.localBackupDemo,sc=localBackupScenarios[demo.scenario];
@@ -2924,7 +2932,7 @@ html&gt;body{padding:0}&lt;/style&gt;
           &lt;button type=&quot;button&quot; class=&quot;ks-setting ks-setting-link cursor-interaction&quot; data-local-backup-action=&quot;manual&quot;&gt;${icon(&#x27;files&#x27;)}&lt;span&gt;手动备份&lt;small class=&quot;ks-note&quot; style=&quot;display:block&quot;&gt;导出完整 JSON 到自选位置，不参与自动清理&lt;/small&gt;&lt;/span&gt;${icon(&#x27;chevron-right&#x27;)}&lt;/button&gt;
           &lt;button type=&quot;button&quot; class=&quot;ks-setting ks-setting-link cursor-interaction&quot; data-local-backup-action=&quot;open-restore&quot;&gt;${icon(&#x27;undo-2&#x27;)}&lt;span&gt;恢复备份&lt;small class=&quot;ks-note&quot; style=&quot;display:block&quot;&gt;从自动备份候选或本地 JSON 文件恢复&lt;/small&gt;&lt;/span&gt;${icon(&#x27;chevron-right&#x27;)}&lt;/button&gt;
         &lt;/div&gt;
-        &lt;p class=&quot;ks-note&quot;&gt;完整备份包含所有业务数据和外观。文件为可读 JSON，不含凭据。&lt;/p&gt;
+        &lt;p class=&quot;ks-note&quot;&gt;完整备份包含业务数据、记事与可迁移设置。文件为可读 JSON，不含凭据。&lt;/p&gt;
         &lt;label class=&quot;ks-footnote&quot;&gt;交互预览 · 自动备份状态
           &lt;select data-local-backup-scenario aria-label=&quot;本地自动备份示例状态&quot;&gt;
             ${[[&#x27;normal&#x27;,&#x27;自动备份正常&#x27;],[&#x27;checking&#x27;,&#x27;正在检查完整性&#x27;],[&#x27;failed&#x27;,&#x27;目录暂时无法访问&#x27;],[&#x27;reauth&#x27;,&#x27;目录授权异常&#x27;],[&#x27;unconfigured&#x27;,&#x27;未配置目录&#x27;]].map(([v,l])=&gt;`&lt;option value=&quot;${v}&quot; ${demo.scenario===v?&#x27;selected&#x27;:&#x27;&#x27;}&gt;${l}&lt;/option&gt;`).join(&#x27;&#x27;)}
@@ -2937,7 +2945,7 @@ html&gt;body{padding:0}&lt;/style&gt;
       const body=demo.scenario===&#x27;reauth&#x27;?&#x27;&lt;p class=&quot;ks-note&quot;&gt;自动备份目录授权异常，无法读取目录中的备份。仍可选择其他本地备份文件。&lt;/p&gt;&#x27;
         :demo.scenario===&#x27;unconfigured&#x27;?&#x27;&lt;p class=&quot;ks-note&quot;&gt;尚未配置自动备份目录，可直接选择本地备份文件。&lt;/p&gt;&#x27;
         :demo.scenario===&#x27;failed&#x27;?&#x27;&lt;p class=&quot;ks-error&quot;&gt;无法读取已授权目录中的自动备份&lt;/p&gt;&#x27;
-        :`&lt;p class=&quot;ks-note&quot;&gt;已授权目录中的自动备份（按时间倒序）&lt;/p&gt;&lt;div class=&quot;ks-form&quot;&gt;${localBackupCandidates.map(c=&gt;`&lt;button type=&quot;button&quot; class=&quot;ks-choice ks-full cursor-interaction&quot; style=&quot;justify-content:space-between&quot; data-local-backup-action=&quot;pick-candidate&quot;&gt;&lt;span&gt;&lt;strong&gt;${c.time}&lt;/strong&gt;&lt;small class=&quot;ks-note&quot; style=&quot;display:block;text-align:left&quot;&gt;${c.size}&lt;/small&gt;&lt;/span&gt;${icon(&#x27;chevron-right&#x27;)}&lt;/button&gt;`).join(&#x27;&#x27;)}&lt;/div&gt;`;
+        :`&lt;p class=&quot;ks-note&quot;&gt;已授权目录中的自动备份（按时间倒序）&lt;/p&gt;&lt;div class=&quot;ks-form&quot;&gt;${localBackupCandidates.map(c=&gt;`&lt;button type=&quot;button&quot; class=&quot;ks-choice ks-full cursor-interaction&quot; style=&quot;justify-content:space-between&quot; data-local-backup-action=&quot;pick-candidate&quot; data-backup-version=&quot;${c.version}&quot;&gt;&lt;span&gt;&lt;strong&gt;${c.time}&lt;/strong&gt;&lt;small class=&quot;ks-note&quot; style=&quot;display:block;text-align:left&quot;&gt;${c.size}&lt;/small&gt;&lt;/span&gt;${icon(&#x27;chevron-right&#x27;)}&lt;/button&gt;`).join(&#x27;&#x27;)}&lt;/div&gt;`;
       return `&lt;div class=&quot;ks-modal-overlay ks-delete-overlay&quot;&gt;&lt;section class=&quot;ks-delete-sheet&quot; role=&quot;alertdialog&quot; aria-modal=&quot;true&quot; aria-label=&quot;恢复备份&quot;&gt;
         &lt;h3&gt;恢复备份&lt;/h3&gt;
         ${body}
@@ -2945,13 +2953,30 @@ html&gt;body{padding:0}&lt;/style&gt;
         &lt;div class=&quot;ks-period-actions&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ks-text-btn cursor-interaction&quot; data-local-backup-action=&quot;close-restore&quot;&gt;取消&lt;/button&gt;&lt;/div&gt;
       &lt;/section&gt;&lt;/div&gt;`;
     }
+    const csvLabels={MEALS:&#x27;用餐&#x27;,LEDGER:&#x27;记账&#x27;,NOTES:&#x27;记事&#x27;};
+    const legacyNotesWarning=()=&gt;notesDemo.length
+      ?`&lt;p class=&quot;ks-error&quot;&gt;此旧备份不含记事。继续恢复将替换本机现有 ${notesDemo.length} 条记事。&lt;/p&gt;`
+      :&#x27;&lt;p class=&quot;ks-note&quot;&gt;此旧备份不含记事，恢复后使用初始记事设置。&lt;/p&gt;&#x27;;
+    function localRestoreSummary(){
+      const legacy=state.localBackupDemo.summary===&#x27;legacy&#x27;;
+      const data=legacy?legacyNotesWarning():&#x27;&lt;p&gt;记事 2 条 · 分类 2 个 · 记入者 1 位&lt;/p&gt;&#x27;;
+      return `&lt;div class=&quot;ks-modal-overlay ks-delete-overlay&quot;&gt;&lt;section class=&quot;ks-delete-sheet&quot; role=&quot;alertdialog&quot; aria-modal=&quot;true&quot; aria-label=&quot;确认完整恢复&quot;&gt;
+        &lt;h3&gt;确认完整恢复&lt;/h3&gt;&lt;p&gt;用餐 2 条 · 钱包 3 个 · 账目 10 笔&lt;/p&gt;${data}
+        &lt;p&gt;恢复将替换本机全部业务数据与可迁移设置。&lt;/p&gt;&lt;p class=&quot;ks-note&quot;&gt;恢复前需写入并校验本机保护文件。&lt;/p&gt;
+        &lt;div class=&quot;ks-period-actions&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ks-text-btn&quot; data-local-backup-action=&quot;cancel-summary&quot;&gt;取消&lt;/button&gt;
+        &lt;button type=&quot;button&quot; class=&quot;ks-primary&quot; data-local-backup-action=&quot;restore&quot;&gt;导出保护文件并恢复&lt;/button&gt;&lt;/div&gt;
+      &lt;/section&gt;&lt;/div&gt;`;
+    }
     function pageCsvTransfer(){
-      const demo=state.csvDemo,meals=demo.kind===&#x27;MEALS&#x27;,label=meals?&#x27;用餐&#x27;:&#x27;记账&#x27;;
+      const demo=state.csvDemo,meals=demo.kind===&#x27;MEALS&#x27;,label=csvLabels[demo.kind];
       const guide=meals
         ?`&lt;p class=&quot;ks-note&quot;&gt;表头：id, date, meal_slot, planned_at_home, meal_method, preparation_categories, dishes, note&lt;/p&gt;&lt;p class=&quot;ks-note&quot;&gt;日期：YYYY-MM-DD；餐次：BREAKFAST / LUNCH / DINNER；计划在家：true / false（必填）。&lt;/p&gt;`
+        :demo.kind===&#x27;NOTES&#x27;
+        ?`&lt;p class=&quot;ks-note&quot;&gt;表头：id, recorded_at, due_date, author, category, title, content, status, pinned, completed_at&lt;/p&gt;
+          &lt;p class=&quot;ks-note&quot;&gt;记入时间：YYYY-MM-DDTHH:mm；期限可空。状态：TODO / IN_PROGRESS / ON_HOLD / DONE / NOTE。仅 DONE 填完成时间。&lt;/p&gt;`
         :`&lt;p class=&quot;ks-note&quot;&gt;表头：id, date, time, type, wallet, currency, amount, category, to_wallet, to_currency, to_amount, original_expense_id, note&lt;/p&gt;&lt;p class=&quot;ks-note&quot;&gt;日期：YYYY-MM-DD；时间：24 小时制 HH:mm（必填）；类型：INCOME / EXPENSE / TRANSFER / REFUND。&lt;/p&gt;`;
       return `&lt;div class=&quot;ks-tabs&quot; role=&quot;tablist&quot; aria-label=&quot;CSV 类型&quot;&gt;
-        ${[[&#x27;MEALS&#x27;,&#x27;用餐&#x27;],[&#x27;LEDGER&#x27;,&#x27;记账&#x27;]].map(([v,l])=&gt;`&lt;button type=&quot;button&quot; role=&quot;tab&quot; class=&quot;cursor-interaction&quot; data-csv-kind=&quot;${v}&quot; aria-selected=&quot;${demo.kind===v}&quot;&gt;${l}&lt;/button&gt;`).join(&#x27;&#x27;)}
+        ${Object.entries(csvLabels).map(([v,l])=&gt;`&lt;button type=&quot;button&quot; role=&quot;tab&quot; class=&quot;cursor-interaction&quot; data-csv-kind=&quot;${v}&quot; aria-selected=&quot;${demo.kind===v}&quot;&gt;${l}&lt;/button&gt;`).join(&#x27;&#x27;)}
       &lt;/div&gt;
       &lt;div class=&quot;ks-form&quot;&gt;
         ${section(&#x27;导入&#x27;)}
@@ -2969,37 +2994,59 @@ html&gt;body{padding:0}&lt;/style&gt;
       &lt;/div&gt;`;
     }
     function csvPreviewDialog(){
-      const demo=state.csvDemo,meals=demo.kind===&#x27;MEALS&#x27;,wallet=wallets.find(w=&gt;w.id===state.csvWallet);
-      const canCommit=demo.additions&gt;0&amp;&amp;demo.errors===0;
-      return `&lt;div class=&quot;ks-modal-overlay ks-delete-overlay&quot;&gt;&lt;section class=&quot;ks-delete-sheet&quot; role=&quot;alertdialog&quot; aria-modal=&quot;true&quot; aria-label=&quot;${meals?&#x27;用餐&#x27;:&#x27;记账&#x27;} CSV 导入预览&quot;&gt;
-        &lt;h3&gt;${meals?&#x27;用餐&#x27;:&#x27;记账&#x27;} CSV 导入预览&lt;/h3&gt;
+      const demo=state.csvDemo,label=csvLabels[demo.kind],wallet=wallets.find(w=&gt;w.id===state.csvWallet);
+      const errors=demo.kind===&#x27;NOTES&#x27;&amp;&amp;!state.csvNoteAuthor?1:demo.errors;
+      const canCommit=demo.additions&gt;0&amp;&amp;errors===0;
+      return `&lt;div class=&quot;ks-modal-overlay ks-delete-overlay&quot;&gt;&lt;section class=&quot;ks-delete-sheet&quot; role=&quot;alertdialog&quot; aria-modal=&quot;true&quot; aria-label=&quot;${label} CSV 导入预览&quot;&gt;
+        &lt;h3&gt;${label} CSV 导入预览&lt;/h3&gt;
         &lt;div class=&quot;ks-choices&quot;&gt;
           &lt;div class=&quot;ks-money-card&quot; style=&quot;flex:1;text-align:center;padding:8px&quot;&gt;&lt;span class=&quot;ks-note&quot;&gt;新增&lt;/span&gt;&lt;strong style=&quot;display:block&quot;&gt;${demo.additions}&lt;/strong&gt;&lt;/div&gt;
           &lt;div class=&quot;ks-money-card&quot; style=&quot;flex:1;text-align:center;padding:8px&quot;&gt;&lt;span class=&quot;ks-note&quot;&gt;重复&lt;/span&gt;&lt;strong style=&quot;display:block&quot;&gt;${demo.duplicates}&lt;/strong&gt;&lt;/div&gt;
-          &lt;div class=&quot;ks-money-card&quot; style=&quot;flex:1;text-align:center;padding:8px&quot;&gt;&lt;span class=&quot;ks-note&quot;&gt;错误&lt;/span&gt;&lt;strong style=&quot;display:block;${demo.errors?&#x27;color:var(--ks-danger)&#x27;:&#x27;&#x27;}&quot;&gt;${demo.errors}&lt;/strong&gt;&lt;/div&gt;
+          &lt;div class=&quot;ks-money-card&quot; style=&quot;flex:1;text-align:center;padding:8px&quot;&gt;&lt;span class=&quot;ks-note&quot;&gt;错误&lt;/span&gt;&lt;strong style=&quot;display:block;${errors?&#x27;color:var(--ks-danger)&#x27;:&#x27;&#x27;}&quot;&gt;${errors}&lt;/strong&gt;&lt;/div&gt;
         &lt;/div&gt;
-        ${meals?selectionControl(&#x27;csv-method&#x27;,&#x27;映射 外送&#x27;,state.csvMethod):selectionControl(&#x27;csv-wallet&#x27;,&#x27;映射 随身账户 · CNY&#x27;,wallet?.name)}
+        ${demo.kind===&#x27;MEALS&#x27;?selectionControl(&#x27;csv-method&#x27;,&#x27;映射 外送&#x27;,state.csvMethod)
+          :demo.kind===&#x27;NOTES&#x27;?selectionControl(&#x27;csv-note-author&#x27;,&#x27;映射记入者 随手记录&#x27;,noteOption(&#x27;author&#x27;,state.csvNoteAuthor)?.name)
+          :selectionControl(&#x27;csv-wallet&#x27;,&#x27;映射 随身账户 · CNY&#x27;,wallet?.name)}
         &lt;div class=&quot;ks-period-actions&quot;&gt;
           &lt;button type=&quot;button&quot; class=&quot;ks-text-btn cursor-interaction&quot; data-csv-action=&quot;close-preview&quot;&gt;取消&lt;/button&gt;
           &lt;button type=&quot;button&quot; class=&quot;ks-primary cursor-interaction&quot; data-csv-action=&quot;commit&quot; ${canCommit?&#x27;&#x27;:&#x27;disabled&#x27;}&gt;确认导入（${demo.additions} 条）&lt;/button&gt;
         &lt;/div&gt;
       &lt;/section&gt;&lt;/div&gt;`;
     }
+    const settingLink=(glyph,label,attrs,detail=&#x27;&#x27;)=&gt;`&lt;button type=&quot;button&quot; class=&quot;ks-setting ks-setting-link cursor-interaction&quot; ${attrs}&gt;${icon(glyph)}&lt;span&gt;${label}&lt;/span&gt;${detail}${icon(&#x27;chevron-right&#x27;)}&lt;/button&gt;`;
+    const settingToggle=(name,label,checked)=&gt;`&lt;label class=&quot;ks-setting ks-setting-toggle&quot;&gt;&lt;span&gt;${label}&lt;/span&gt;&lt;input type=&quot;checkbox&quot; role=&quot;switch&quot; name=&quot;${name}&quot; ${checked?&#x27;checked&#x27;:&#x27;&#x27;}&gt;&lt;/label&gt;`;
     function pageSettings(){
-      const item=(glyph,label,attrs=&#x27;&#x27;,detail=&#x27;&#x27;)=&gt;`&lt;${attrs?&#x27;button type=&quot;button&quot;&#x27;:&#x27;div&#x27;} class=&quot;ks-setting ${attrs?&#x27;ks-setting-link cursor-interaction&#x27;:&#x27;&#x27;}&quot; ${attrs}&gt;${icon(glyph)}&lt;span&gt;${label}&lt;/span&gt;${detail}${icon(&#x27;chevron-right&#x27;)}&lt;/${attrs?&#x27;button&#x27;:&#x27;div&#x27;}&gt;`;
-      return `${section(&#x27;分类管理&#x27;)}&lt;div class=&quot;ks-settings&quot;&gt;
-        ${item(&#x27;utensils&#x27;,&#x27;用餐方式&#x27;)}
-        ${item(&#x27;cooking-pot&#x27;,&#x27;制作分类&#x27;)}
-        ${item(&#x27;tags&#x27;,&#x27;通用收支分类&#x27;,&#x27;data-action=&quot;manage-categories&quot; data-category-wallet=&quot;GLOBAL&quot;&#x27;)}
-        ${item(&#x27;wallet&#x27;,&#x27;钱包专属分类&#x27;,&#x27;data-action=&quot;manage-categories&quot; data-category-wallet=&quot;daily&quot;&#x27;)}
+      return `${section(&#x27;功能设置&#x27;)}&lt;div class=&quot;ks-settings&quot;&gt;
+        ${settingLink(&#x27;utensils&#x27;,&#x27;用餐设置&#x27;,&#x27;data-page=&quot;meal-settings&quot;&#x27;)}
+        ${settingLink(&#x27;wallet&#x27;,&#x27;记账设置&#x27;,&#x27;data-page=&quot;ledger-settings&quot;&#x27;)}
+        ${settingLink(&#x27;notebook-pen&#x27;,&#x27;记事设置&#x27;,&#x27;data-note-action=&quot;settings&quot;&#x27;)}
       &lt;/div&gt;
-      ${section(&#x27;个性化&#x27;)}&lt;div class=&quot;ks-settings&quot;&gt;${item(&#x27;palette&#x27;,&#x27;外观与调色板&#x27;,&#x27;data-action=&quot;open-appearance&quot;&#x27;)}&lt;/div&gt;
+      ${section(&#x27;个性化&#x27;)}&lt;div class=&quot;ks-settings&quot;&gt;${settingLink(&#x27;palette&#x27;,&#x27;外观与调色板&#x27;,&#x27;data-action=&quot;open-appearance&quot;&#x27;)}&lt;/div&gt;
       ${section(&#x27;数据与备份&#x27;)}&lt;div class=&quot;ks-settings&quot;&gt;
-        ${item(&#x27;hard-drive&#x27;,&#x27;本地备份与恢复&#x27;,&#x27;data-action=&quot;open-local-backup&quot;&#x27;)}
-        ${item(&#x27;cloud&#x27;,&#x27;GitHub 备份&#x27;,&#x27;data-github-action=&quot;open&quot;&#x27;,githubPause()
+        ${settingLink(&#x27;hard-drive&#x27;,&#x27;本地备份与恢复&#x27;,&#x27;data-action=&quot;open-local-backup&quot;&#x27;)}
+        ${settingLink(&#x27;cloud&#x27;,&#x27;GitHub 备份&#x27;,&#x27;data-github-action=&quot;open&quot;&#x27;,githubPause()
           ? &#x27;&lt;small class=&quot;ks-backup-warning&quot;&gt;&lt;span aria-hidden=&quot;true&quot;&gt;⚠&lt;/span&gt; 自动备份已暂停&lt;/small&gt;&#x27; : &#x27;&#x27;)}
-        ${item(&#x27;files&#x27;,&#x27;CSV 导入与导出&#x27;,&#x27;data-action=&quot;open-csv-transfer&quot;&#x27;)}
+        ${settingLink(&#x27;files&#x27;,&#x27;CSV 导入与导出&#x27;,&#x27;data-action=&quot;open-csv-transfer&quot;&#x27;)}
       &lt;/div&gt;`;
+    }
+    function pageMealSettings(){
+      return `&lt;div class=&quot;ks-settings&quot;&gt;
+        ${settingLink(&#x27;utensils&#x27;,&#x27;用餐方式&#x27;,&#x27;data-page=&quot;meal-methods&quot;&#x27;)}
+        ${settingLink(&#x27;cooking-pot&#x27;,&#x27;制作分类&#x27;,&#x27;data-page=&quot;meal-preparations&quot;&#x27;)}
+      &lt;/div&gt;`;
+    }
+    function pageLedgerSettings(){
+      return `&lt;div class=&quot;ks-settings&quot;&gt;
+        ${settingLink(&#x27;tags&#x27;,&#x27;通用收支分类&#x27;,&#x27;data-action=&quot;manage-categories&quot; data-category-wallet=&quot;GLOBAL&quot;&#x27;)}
+        ${settingLink(&#x27;wallet&#x27;,&#x27;钱包专属分类&#x27;,&#x27;data-action=&quot;manage-categories&quot; data-category-wallet=&quot;daily&quot;&#x27;)}
+      &lt;/div&gt;`;
+    }
+    function pageMealVocabulary(){
+      const method=state.page===&#x27;meal-methods&#x27;,kind=method?&#x27;method&#x27;:&#x27;preparation&#x27;;
+      const active=method?mealMethods:mealPreparations,archived=method?archivedMealMethods:archivedMealPreparations;
+      const row=(name,inactive)=&gt;`&lt;div class=&quot;ks-setting&quot;&gt;&lt;span&gt;${escapeText(name)}&lt;/span&gt;${inactive?&#x27;&lt;small class=&quot;ks-note&quot;&gt;已停用&lt;/small&gt;&#x27;:&#x27;&#x27;}&lt;/div&gt;`;
+      return `&lt;div class=&quot;ks-form&quot;&gt;&lt;div class=&quot;ks-settings&quot;&gt;${active.map(name=&gt;row(name,false)).join(&#x27;&#x27;)}${archived.map(name=&gt;row(name,true)).join(&#x27;&#x27;)}&lt;/div&gt;
+        &lt;button type=&quot;button&quot; class=&quot;ks-primary ks-full&quot; data-add-meal-option=&quot;${kind}&quot;&gt;${icon(&#x27;plus&#x27;)}新增${mealOptionLabels[kind]}&lt;/button&gt;&lt;/div&gt;`;
     }
     function pageAppearance(){
       const draft=state.appearanceDraft;
@@ -3121,7 +3168,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         &lt;select data-github-scenario aria-label=&quot;GitHub 示例状态&quot;&gt;
           ${Object.entries(githubScenarios).map(([value,[label]])=&gt;`&lt;option value=&quot;${value}&quot; ${demo.scenario===value?&#x27;selected&#x27;:&#x27;&#x27;}&gt;${label}&lt;/option&gt;`).join(&#x27;&#x27;)}
         &lt;/select&gt;
-      &lt;/label&gt;`;
+      &lt;/label&gt;&lt;label class=&quot;ks-footnote&quot;&gt;&lt;input type=&quot;checkbox&quot; data-github-legacy ${demo.legacy?&#x27;checked&#x27;:&#x27;&#x27;}&gt; 预览旧版备份&lt;/label&gt;`;
     }
     function githubDemoDialog(){
       const demo=state.githubDemo, step=demo.review, missing=demo.scenario===&#x27;missing&#x27;;
@@ -3130,10 +3177,11 @@ html&gt;body{padding:0}&lt;/style&gt;
         restore:&#x27;确认完整恢复&#x27;, upload:missing?&#x27;重新创建 GitHub 备份&#x27;:&#x27;保留本机数据并覆盖 GitHub&#x27;,
         notice:&#x27;GitHub 自动备份已暂停&#x27;,
       }[step];
-      const summary = `&lt;p class=&quot;ks-delete-summary&quot;&gt;本机 · 用餐 2 条 · 钱包 3 个 · 账目 11 笔&lt;/p&gt;
+      const summary = `&lt;p class=&quot;ks-delete-summary&quot;&gt;本机 · 用餐 2 条 · 钱包 3 个 · 账目 11 笔 · 记事 ${notesDemo.length} 条&lt;/p&gt;
         ${missing?&#x27;&lt;p&gt;GitHub 尚无备份&lt;/p&gt;&#x27;:`&lt;p class=&quot;ks-delete-summary&quot;&gt;GitHub 备份时间 · 2026-11-17 09:30
 用餐 2 条 · 钱包 3 个 · 账目 10 笔&lt;/p&gt;
-          ${step===&#x27;resolve&#x27;&amp;&amp;demo.scenario===&#x27;restored&#x27;?&#x27;&#x27;:&#x27;&lt;p class=&quot;ks-note&quot;&gt;恢复会替换本机全部业务数据与外观。继续恢复前需写入并校验本机保护文件。&lt;/p&gt;&#x27;}`}`;
+          ${demo.legacy?legacyNotesWarning():&#x27;&lt;p class=&quot;ks-note&quot;&gt;记事 2 条 · 分类 2 个 · 记入者 1 位&lt;/p&gt;&#x27;}
+          ${step===&#x27;resolve&#x27;&amp;&amp;demo.scenario===&#x27;restored&#x27;?&#x27;&#x27;:&#x27;&lt;p class=&quot;ks-note&quot;&gt;恢复会替换本机全部业务数据与可迁移设置。继续恢复前需写入并校验本机保护文件。&lt;/p&gt;&#x27;}`}`;
       let body=summary, primary=&#x27;&#x27;, cancel=&#x27;取消&#x27;;
       if(step===&#x27;notice&#x27;){
         body=`&lt;p&gt;${githubPause()}&lt;/p&gt;&lt;p class=&quot;ks-note&quot;&gt;${githubLocalSaved}&lt;/p&gt;`;
@@ -3146,7 +3194,7 @@ html&gt;body{padding:0}&lt;/style&gt;
           ?githubAction(&#x27;使用 GitHub 数据恢复本机&#x27;,&#x27;restore&#x27;,&#x27;choice&#x27;,&#x27;ks-full&#x27;):&#x27;&#x27;}
           ${githubAction(missing?&#x27;重新创建 GitHub 备份&#x27;:&#x27;保留本机数据并覆盖 GitHub&#x27;,&#x27;upload&#x27;,&#x27;choice&#x27;,&#x27;ks-full&#x27;)}&lt;/div&gt;`;
       }else if(step===&#x27;restore&#x27;){
-        body=&#x27;&lt;p&gt;恢复会替换本机全部业务数据与外观。&lt;/p&gt;&lt;p class=&quot;ks-note&quot;&gt;恢复前需写入并校验本机保护文件。&lt;/p&gt;&#x27;;
+        body=summary+&#x27;&lt;p class=&quot;ks-note&quot;&gt;恢复前需写入并校验本机保护文件。&lt;/p&gt;&#x27;;
         primary=githubAction(&#x27;导出保护文件并恢复&#x27;,&#x27;apply-restore&#x27;,&#x27;primary&#x27;);
       }else if(step===&#x27;upload&#x27;){
         body=`&lt;p&gt;${missing?&#x27;这会将本机完整数据写入 GitHub，建立新的备份文件。&#x27;:&#x27;这会用本机完整数据覆盖当前 GitHub 备份。&#x27;}&lt;/p&gt;
@@ -3201,6 +3249,11 @@ html&gt;body{padding:0}&lt;/style&gt;
       const kind=state.singleSelection,wallet=entryWallet(),scope=financialScopeOf(state.entryType);
       const managedWallet=state.categoryWalletId===&#x27;GLOBAL&#x27;?null:wallets.find(w=&gt;w.id===state.categoryWalletId);
       let title,choices,current,subtitle=&#x27;&#x27;,footer=&#x27;&#x27;;
+      const note=noteSelection(kind);
+      if(note){
+        const [title,choices,current]=note;
+        return selectionPanel(title,choices.map(option=&gt;selectionOption(option,option[0]===current,&#x27;data-select-value&#x27;)).join(&#x27;&#x27;));
+      }
       switch(kind){
         case &#x27;entry-wallet&#x27;:
           title=&#x27;选择钱包&#x27;;choices=wallets.filter(w=&gt;!w.archived).map(walletSelectionOption);current=wallet?.id;break;
@@ -3225,6 +3278,9 @@ html&gt;body{padding:0}&lt;/style&gt;
           title=&#x27;选择调色板&#x27;;choices=appearancePalettes;current=state.appearanceDraft.presetColor;break;
         case &#x27;csv-method&#x27;:
           title=&#x27;选择映射 外送&#x27;;choices=mealMethods.map(m=&gt;[m,m]);current=state.csvMethod;break;
+        case &#x27;csv-note-author&#x27;:
+          title=&#x27;映射记入者 随手记录&#x27;;choices=noteAuthors.map(o=&gt;[o.id,o.name,o.archived?&#x27;已停用&#x27;:&#x27;&#x27;]);
+          current=state.csvNoteAuthor;break;
         case &#x27;csv-wallet&#x27;:
           title=&#x27;选择映射 随身账户 · CNY&#x27;;choices=wallets.filter(w=&gt;w.code===&#x27;CNY&#x27;).map(walletSelectionOption);current=state.csvWallet;break;
         case &#x27;currency&#x27;:
@@ -3505,9 +3561,330 @@ html&gt;body{padding:0}&lt;/style&gt;
         &lt;/div&gt;`;
       return selectionPanel(&#x27;筛选用餐&#x27;,body,footer,{form:true,attrs:&#x27;data-meal-filter-form&#x27;});
     }
+    const noteStatuses=[[&#x27;TODO&#x27;,&#x27;未处理&#x27;],[&#x27;IN_PROGRESS&#x27;,&#x27;处理中&#x27;],[&#x27;ON_HOLD&#x27;,&#x27;保留中&#x27;],[&#x27;DONE&#x27;,&#x27;已完成&#x27;],[&#x27;NOTE&#x27;,&#x27;仅记录&#x27;]];
+    const noteRanges=[[&#x27;ALL&#x27;,&#x27;全部&#x27;],[&#x27;PENDING&#x27;,&#x27;待办&#x27;],[&#x27;MEMOS&#x27;,&#x27;备忘&#x27;],[&#x27;DONE&#x27;,&#x27;完成&#x27;]];
+    const noteSorts=[[&#x27;PRIORITY&#x27;,&#x27;默认优先级&#x27;],[&#x27;RECORDED&#x27;,&#x27;记入日期&#x27;],[&#x27;DUE&#x27;,&#x27;期限&#x27;],[&#x27;UPDATED&#x27;,&#x27;最后更新时间&#x27;]];
+    const noteDeadlines=[[&#x27;ANY&#x27;,&#x27;不限&#x27;],[&#x27;NONE&#x27;,&#x27;无期限&#x27;],[&#x27;OVERDUE&#x27;,&#x27;超期&#x27;],[&#x27;TODAY&#x27;,&#x27;今日&#x27;],[&#x27;SOON&#x27;,&#x27;7 日内&#x27;],[&#x27;CUSTOM&#x27;,&#x27;指定区间&#x27;]];
+    const noteName=(items,key)=&gt;items.find(([value])=&gt;value===key)?.[1]||&#x27;&#x27;;
+    const noteAuthors=[{id:&#x27;self&#x27;,name:&#x27;本人&#x27;,order:0,archived:false}];
+    const noteCategories=[{id:&#x27;daily&#x27;,name:&#x27;生活&#x27;,order:0,archived:false},{id:&#x27;work&#x27;,name:&#x27;工作&#x27;,order:1,archived:false}];
+    const noteOptions=domain=&gt;domain===&#x27;author&#x27;?noteAuthors:noteCategories;
+    const noteOption=(domain,id)=&gt;noteOptions(domain).find(item=&gt;item.id===id);
+    const notePreferences={author:&#x27;self&#x27;,range:&#x27;ALL&#x27;,sort:&#x27;PRIORITY&#x27;,completed:false,overview:true};
+    let nextDemoNoteId=0;
+    const demoNoteId=()=&gt;`demo-note-${++nextDemoNoteId}`;
+    const notesDemo=[
+      {id:&#x27;n1&#x27;,title:&#x27;续办借书证&#x27;,content:&#x27;带上有效证件，周三前去图书馆。&#x27;,recorded:&#x27;2026-11-16T09:41&#x27;,due:&#x27;2026-11-16&#x27;,status:&#x27;IN_PROGRESS&#x27;,pinned:false,author:&#x27;self&#x27;,category:&#x27;daily&#x27;},
+      {id:&#x27;n2&#x27;,title:&#x27;整理出行清单&#x27;,content:&#x27;确认车票和住宿\n带上充电器&#x27;,recorded:&#x27;2026-11-17T09:21&#x27;,due:&#x27;2026-11-20&#x27;,status:&#x27;TODO&#x27;,pinned:true,author:&#x27;self&#x27;,category:&#x27;&#x27;},
+      {id:&#x27;n3&#x27;,title:&#x27;&#x27;,content:&#x27;好用的周末菜单\n番茄汤和烤蘑菇&#x27;,recorded:&#x27;2026-11-17T08:41&#x27;,due:&#x27;&#x27;,status:&#x27;NOTE&#x27;,pinned:false,author:&#x27;self&#x27;,category:&#x27;daily&#x27;},
+      {id:&#x27;n4&#x27;,title:&#x27;归档会议纪要&#x27;,content:&#x27;已归档到工作文件夹。&#x27;,recorded:&#x27;2026-11-17T08:10&#x27;,due:&#x27;2026-11-15&#x27;,status:&#x27;DONE&#x27;,pinned:false,author:&#x27;self&#x27;,category:&#x27;work&#x27;},
+    ];
+    const blankNoteFilter=()=&gt;({due:&#x27;ANY&#x27;,from:&#x27;&#x27;,to:&#x27;&#x27;,dueFrom:&#x27;&#x27;,dueTo:&#x27;&#x27;,status:null,author:null,category:null,pinned:false,query:&#x27;&#x27;});
+    const noteList={range:null,sort:null,search:false,homeDeadline:false,filter:blankNoteFilter(),draft:null,editing:null,id:null,returnPage:&#x27;notes&#x27;,domain:&#x27;author&#x27;,option:null,confirmation:null};
+    const noteListQueryKey=()=&gt;JSON.stringify([noteList.range??notePreferences.range,noteList.sort??notePreferences.sort,noteList.filter]);
+    const notePending=n=&gt;n.status!==&#x27;NOTE&#x27;&amp;&amp;n.status!==&#x27;DONE&#x27;;
+    const noteInRange=(status,range)=&gt;({ALL:notePreferences.completed||status!==&#x27;DONE&#x27;,PENDING:notePending({status}),MEMOS:status===&#x27;NOTE&#x27;,DONE:status===&#x27;DONE&#x27;})[range];
+    const compatibleNoteStatuses=()=&gt;noteStatuses.filter(([status])=&gt;noteInRange(status,noteList.range??notePreferences.range));
+    const noteAllowsOverdue=range=&gt;range===&#x27;ALL&#x27;||range===&#x27;PENDING&#x27;;
+    function normalizeNoteFilter(rangeChanged=false){
+      const {filter}=noteList,range=noteList.range??notePreferences.range;
+      if(filter.status?.length&amp;&amp;!filter.status.some(status=&gt;noteInRange(status,range)))filter.status=null;
+      if((rangeChanged&amp;&amp;noteList.homeDeadline)||(filter.due===&#x27;OVERDUE&#x27;&amp;&amp;!noteAllowsOverdue(range))){
+        Object.assign(filter,{due:&#x27;ANY&#x27;,dueFrom:&#x27;&#x27;,dueTo:&#x27;&#x27;});
+        noteList.homeDeadline=false;
+      }
+    }
+    const noteOverdue=n=&gt;notePending(n)&amp;&amp;!!n.due&amp;&amp;n.due&lt;demoToday;
+    const noteSoon=n=&gt;n.due&gt;=demoToday&amp;&amp;n.due&lt;=&#x27;2026-11-23&#x27;;
+    const noteTitle=n=&gt;n.title||n.content.split(/\r?\n/).find(line=&gt;line.trim())?.trim()||&#x27;&#x27;;
+    const noteSummary=n=&gt;{
+      const lines=n.content.split(/\r?\n/).map(line=&gt;line.trim()).filter(Boolean);
+      return (lines[0]===noteTitle(n)?lines.slice(1):lines).join(&#x27; &#x27;);
+    };
+    const noteRank=n=&gt;noteOverdue(n)?0:notePending(n)?n.due?1:2:n.status===&#x27;NOTE&#x27;?3:4;
+    const noteCompare=(sort,a,b)=&gt;{
+      const byDue=()=&gt; (a.due||&#x27;9999-12-32&#x27;).localeCompare(b.due||&#x27;9999-12-32&#x27;);
+      const recorded=b.recorded.localeCompare(a.recorded)||a.id.localeCompare(b.id);
+      if(sort===&#x27;DUE&#x27;)return byDue()||recorded;
+      if(sort===&#x27;UPDATED&#x27;)return (b.updated||b.recorded).localeCompare(a.updated||a.recorded)||recorded;
+      if(sort===&#x27;RECORDED&#x27;)return recorded;
+      return Number(b.pinned)-Number(a.pinned)||noteRank(a)-noteRank(b)||(noteRank(a)===1?byDue():0)||recorded;
+    };
+    const notesVisible=()=&gt;{
+      const {range,sort,filter:f}=noteList, selected=range??notePreferences.range, q=f.query.trim().toLowerCase();
+      const within=(value,min,max)=&gt;(!min||value&gt;=min)&amp;&amp;(!max||value&lt;=max);
+      const due=n=&gt;({ANY:true,NONE:!n.due,OVERDUE:noteOverdue(n),TODAY:n.due===demoToday,SOON:noteSoon(n),CUSTOM:!!n.due&amp;&amp;within(n.due,f.dueFrom,f.dueTo)})[f.due];
+      return notesDemo.filter(n=&gt;noteInRange(n.status,selected)
+        &amp;&amp;[n.title,n.content].some(text=&gt;text.toLowerCase().includes(q))&amp;&amp;within(n.recorded.slice(0,10),f.from,f.to)&amp;&amp;due(n)
+        &amp;&amp;(!f.status||f.status.includes(n.status))&amp;&amp;(!f.author||f.author.includes(n.author))
+        &amp;&amp;(!f.category||f.category.includes(n.category))&amp;&amp;(!f.pinned||n.pinned))
+        .sort((a,b)=&gt;noteCompare(sort??notePreferences.sort,a,b));
+    };
+    const noteDueText=n=&gt;n.due?(noteOverdue(n)?&#x27;超期 · &#x27;:&#x27;期限 &#x27;)+n.due:&#x27;无期限&#x27;;
+    const noteChip=label=&gt;`&lt;span class=&quot;ks-pill&quot;&gt;${escapeText(label)}&lt;/span&gt;`;
+    const noteAction=(action,label,glyph=&#x27;&#x27;,css=&#x27;ks-choice&#x27;)=&gt;`&lt;button type=&quot;button&quot; class=&quot;${css} cursor-interaction&quot; data-note-action=&quot;${action}&quot;&gt;${glyph?icon(glyph):&#x27;&#x27;}${label}&lt;/button&gt;`;
+    function noteOverview(){
+      if(!notePreferences.overview)return &#x27;&#x27;;
+      const pending=notesDemo.filter(notePending), attention=pending.filter(n=&gt;n.pinned||noteOverdue(n)||noteSoon(n))
+        .sort((a,b)=&gt;noteCompare(&#x27;PRIORITY&#x27;,a,b)).slice(0,3);
+      return `&lt;section class=&quot;ks-home-card&quot; aria-label=&quot;记事概览&quot;&gt;
+        &lt;div class=&quot;ks-row ks-home-card-heading&quot;&gt;&lt;h3&gt;记事概览&lt;/h3&gt;${noteAction(&#x27;pending&#x27;,&#x27;查看记事&#x27;,&#x27;chevron-right&#x27;,&#x27;ks-text-btn&#x27;)}&lt;/div&gt;
+        &lt;div class=&quot;ks-choices&quot;&gt;${noteAction(&#x27;overdue&#x27;,&#x27;超期 &#x27;+pending.filter(noteOverdue).length)}${noteAction(&#x27;soon&#x27;,&#x27;7 日内 &#x27;+pending.filter(noteSoon).length)}${noteAction(&#x27;pending&#x27;,&#x27;待完成 &#x27;+pending.length)}&lt;/div&gt;
+        ${attention.length?attention.map(n=&gt;`&lt;button type=&quot;button&quot; class=&quot;ks-setting ks-setting-link&quot; data-note-id=&quot;${n.id}&quot;&gt;&lt;span&gt;${escapeText(noteTitle(n))}&lt;small class=&quot;ks-note&quot;&gt;${noteDueText(n)}&lt;/small&gt;&lt;/span&gt;${icon(&#x27;chevron-right&#x27;)}&lt;/button&gt;`).join(&#x27;&#x27;):&#x27;&lt;p class=&quot;ks-home-empty&quot;&gt;暂无需要关注的待办&lt;/p&gt;&#x27;}
+        ${noteAction(&#x27;new&#x27;,&#x27;新增记事&#x27;,&#x27;plus&#x27;,&#x27;ks-primary ks-full&#x27;)}&lt;/section&gt;`;
+    }
+    function pageNotes(){
+      const active=noteList.range??notePreferences.range;
+      const filterActive=JSON.stringify(noteList.filter)!==JSON.stringify(blankNoteFilter());
+      return `&lt;div class=&quot;ks-tabs&quot; aria-label=&quot;记事范围&quot;&gt;${noteRanges.map(([value,label])=&gt;`&lt;button type=&quot;button&quot; data-note-range=&quot;${value}&quot; aria-pressed=&quot;${value===active}&quot;&gt;${label}&lt;/button&gt;`).join(&#x27;&#x27;)}&lt;/div&gt;
+        ${noteList.search||noteList.filter.query?`&lt;input type=&quot;search&quot; class=&quot;ks-control&quot; data-note-search aria-label=&quot;搜索标题或内容&quot; placeholder=&quot;搜索标题或内容&quot; value=&quot;${escapeText(noteList.filter.query)}&quot;&gt;`:&#x27;&#x27;}
+        &lt;div class=&quot;ks-note-toolbar&quot;&gt;&lt;div data-note-clear ${filterActive?&#x27;&#x27;:&#x27;hidden&#x27;}&gt;${noteAction(&#x27;clear&#x27;,&#x27;清除筛选&#x27;,&#x27;x&#x27;,&#x27;ks-text-btn&#x27;)}&lt;/div&gt;
+          &lt;button type=&quot;button&quot; class=&quot;ks-text-btn&quot; aria-label=&quot;记事排序 · ${noteName(noteSorts,noteList.sort??notePreferences.sort)}&quot; data-select-open=&quot;note-sort&quot;&gt;${icon(&#x27;arrow-down-wide-narrow&#x27;)}${noteName(noteSorts,noteList.sort??notePreferences.sort)}&lt;/button&gt;&lt;/div&gt;
+        &lt;div class=&quot;ks-record-list ks-list-add-fab-space&quot; data-note-results&gt;${noteResults()}&lt;/div&gt;`;
+    }
+    function noteResults(){
+      const visible=notesVisible();
+      const filtered=JSON.stringify(noteList.filter)!==JSON.stringify(blankNoteFilter());
+      const empty=filtered?&#x27;没有符合条件的记事&#x27;:(noteList.range??notePreferences.range)===&#x27;ALL&#x27;?&#x27;暂无记事&#x27;:`暂无${noteName(noteRanges,noteList.range??notePreferences.range)}事项`;
+      return visible.map(n=&gt;`&lt;article class=&quot;ks-record ks-note-card&quot;&gt;
+        ${n.status===&#x27;NOTE&#x27;?recordIcon(&#x27;notebook-pen&#x27;):`&lt;input type=&quot;checkbox&quot; data-note-toggle=&quot;${n.id}&quot; aria-label=&quot;${n.status===&#x27;DONE&#x27;?&#x27;恢复为未处理&#x27;:&#x27;完成记事&#x27;}&quot; ${n.status===&#x27;DONE&#x27;?&#x27;checked&#x27;:&#x27;&#x27;}&gt;`}
+        &lt;button type=&quot;button&quot; class=&quot;ks-note-card-body&quot; data-note-id=&quot;${n.id}&quot;&gt;
+          &lt;strong class=&quot;ks-note-title&quot;&gt;${escapeText(noteTitle(n))}&lt;/strong&gt;
+          ${noteSummary(n)?`&lt;span class=&quot;ks-note ks-note-title&quot;&gt;${escapeText(noteSummary(n))}&lt;/span&gt;`:&#x27;&#x27;}
+          &lt;span class=&quot;ks-choices&quot;&gt;${noteChip(noteName(noteStatuses,n.status))}${noteChip(noteOption(&#x27;category&#x27;,n.category)?.name||&#x27;未分类&#x27;)}${n.pinned?noteChip(&#x27;置顶&#x27;):&#x27;&#x27;}&lt;/span&gt;
+          &lt;small class=&quot;ks-note ${noteOverdue(n)?&#x27;ks-note-overdue&#x27;:&#x27;&#x27;}&quot;&gt;${noteDueText(n)}&lt;/small&gt;
+          &lt;span class=&quot;ks-note-meta&quot;&gt;&lt;small class=&quot;ks-note&quot;&gt;${escapeText(noteOption(&#x27;author&#x27;,n.author)?.name||&#x27;&#x27;)}&lt;/small&gt;&lt;small class=&quot;ks-note&quot;&gt;${n.recorded.replace(&#x27;T&#x27;,&#x27; &#x27;)}&lt;/small&gt;&lt;/span&gt;
+        &lt;/button&gt;${icon(&#x27;chevron-right&#x27;)}&lt;/article&gt;`).join(&#x27;&#x27;)||`&lt;p class=&quot;ks-home-empty&quot;&gt;${empty}&lt;/p&gt;`;
+    }
+    function pageNoteDetail(){
+      const n=notesDemo.find(item=&gt;item.id===noteList.id);
+      if(!n)return &#x27;&lt;p class=&quot;ks-home-empty&quot;&gt;记事已不存在&lt;/p&gt;&#x27;;
+      return `&lt;div class=&quot;ks-form&quot;&gt;
+        &lt;section class=&quot;ks-money-card&quot;&gt;${n.title?`&lt;h3&gt;${escapeText(n.title)}&lt;/h3&gt;`:&#x27;&#x27;}&lt;p class=&quot;ks-note-full&quot;&gt;${escapeText(n.content)}&lt;/p&gt;&lt;/section&gt;
+        &lt;section class=&quot;ks-money-card ks-form&quot;&gt;&lt;span class=&quot;ks-note&quot;&gt;记入 ${n.recorded.replace(&#x27;T&#x27;,&#x27; &#x27;)}&lt;/span&gt;&lt;span class=&quot;ks-note&quot;&gt;记入者 · ${escapeText(noteOption(&#x27;author&#x27;,n.author)?.name||&#x27;&#x27;)}&lt;/span&gt;
+          &lt;span class=&quot;ks-note&quot;&gt;分类 · ${escapeText(noteOption(&#x27;category&#x27;,n.category)?.name||&#x27;未分类&#x27;)}&lt;/span&gt;&lt;span class=&quot;ks-note&quot;&gt;状态 · ${noteName(noteStatuses,n.status)}&lt;/span&gt;&lt;span class=&quot;ks-note&quot;&gt;${noteDueText(n)}&lt;/span&gt;&lt;/section&gt;
+        &lt;div class=&quot;ks-choices&quot;&gt;${noteAction(&#x27;edit&#x27;,&#x27;编辑记事&#x27;,&#x27;pencil&#x27;)}${noteAction(&#x27;pin&#x27;,n.pinned?&#x27;取消置顶&#x27;:&#x27;置顶&#x27;)}${n.status===&#x27;NOTE&#x27;?&#x27;&#x27;:noteAction(&#x27;toggle&#x27;,n.status===&#x27;DONE&#x27;?&#x27;恢复为未处理&#x27;:&#x27;标记完成&#x27;)}&lt;/div&gt;
+        ${noteAction(&#x27;delete&#x27;,&#x27;删除记事&#x27;,&#x27;trash-2&#x27;,&#x27;ks-delete-btn&#x27;)}&lt;/div&gt;`;
+    }
+    const noteCheck=(name,label,checked)=&gt;`&lt;label class=&quot;ks-selection-option&quot;&gt;&lt;span class=&quot;ks-selection-copy&quot;&gt;${label}&lt;/span&gt;&lt;input type=&quot;checkbox&quot; name=&quot;${name}&quot; ${checked?&#x27;checked&#x27;:&#x27;&#x27;}&gt;&lt;/label&gt;`;
+    function pageNoteForm(){
+      const n=noteList.editing;
+      const choice=(key,label,value)=&gt;`&lt;button type=&quot;button&quot; class=&quot;ks-note-form-row&quot; data-select-open=&quot;note-${key}&quot;&gt;${label}&lt;span class=&quot;ks-note-form-value&quot;&gt;${escapeText(value)}${icon(&#x27;chevron-down&#x27;)}&lt;/span&gt;&lt;/button&gt;`;
+      return `&lt;form data-note-form&gt;&lt;div class=&quot;ks-note-form-body&quot;&gt;
+        &lt;section class=&quot;ks-money-card ks-note-form-card&quot;&gt;
+          &lt;label&gt;&lt;span class=&quot;ks-label&quot;&gt;标题（选填）&lt;/span&gt;&lt;input class=&quot;ks-control&quot; name=&quot;title&quot; value=&quot;${escapeText(n.title)}&quot;&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;span class=&quot;ks-label&quot;&gt;内容（必填）&lt;/span&gt;&lt;textarea class=&quot;ks-control&quot; name=&quot;content&quot; rows=&quot;3&quot; required&gt;${escapeText(n.content)}&lt;/textarea&gt;&lt;/label&gt;
+        &lt;/section&gt;
+        &lt;section class=&quot;ks-money-card ks-note-properties&quot;&gt;
+          ${choice(&#x27;category&#x27;,&#x27;分类&#x27;,noteOption(&#x27;category&#x27;,n.category)?.name||&#x27;未分类&#x27;)}
+          ${choice(&#x27;status&#x27;,&#x27;状态&#x27;,noteName(noteStatuses,n.status))}
+          &lt;div class=&quot;ks-note-form-row&quot;&gt;&lt;label for=&quot;ks-note-due&quot;&gt;期限&lt;/label&gt;&lt;span class=&quot;ks-note-form-value&quot;&gt;
+            ${n.due?&#x27;&#x27;:&#x27;&lt;span&gt;无期限&lt;/span&gt;&#x27;}&lt;input id=&quot;ks-note-due&quot; type=&quot;date&quot; name=&quot;due&quot; value=&quot;${n.due}&quot; ${n.due?&#x27;&#x27;:&#x27;class=&quot;ks-note-no-deadline&quot;&#x27;}&gt;
+            ${n.due?&#x27;&lt;button type=&quot;button&quot; class=&quot;ks-icon-btn&quot; data-note-action=&quot;clear-due&quot; aria-label=&quot;清空期限&quot;&gt;&#x27;+icon(&#x27;x&#x27;)+&#x27;&lt;/button&gt;&#x27;:&#x27;&#x27;}
+          &lt;/span&gt;&lt;/div&gt;
+        &lt;/section&gt;
+        &lt;section class=&quot;ks-money-card ks-note-properties&quot;&gt;
+          &lt;div class=&quot;ks-note-form-row ks-note-recorded&quot;&gt;&lt;span&gt;记入日期时间&lt;/span&gt;&lt;span class=&quot;ks-note-form-value&quot;&gt;
+            &lt;input aria-label=&quot;记入日期&quot; type=&quot;date&quot; name=&quot;date&quot; value=&quot;${n.recorded.slice(0,10)}&quot; required&gt;
+            &lt;input aria-label=&quot;记入时间&quot; type=&quot;time&quot; name=&quot;time&quot; value=&quot;${n.recorded.slice(11)}&quot; required&gt;
+          &lt;/span&gt;&lt;/div&gt;
+          ${choice(&#x27;author&#x27;,&#x27;记入者&#x27;,noteOption(&#x27;author&#x27;,n.author)?.name||&#x27;请选择&#x27;)}
+          &lt;label class=&quot;ks-note-form-row&quot;&gt;&lt;span&gt;置顶&lt;/span&gt;&lt;input type=&quot;checkbox&quot; name=&quot;pinned&quot; ${n.pinned?&#x27;checked&#x27;:&#x27;&#x27;}&gt;&lt;/label&gt;
+        &lt;/section&gt;
+        &lt;/div&gt;${formFooter(saveButton(&#x27;保存&#x27;))}&lt;/form&gt;`;
+    }
+    function noteSelection(kind){
+      const n=noteList.editing;
+      const options=(domain,selected,activeOnly=true)=&gt;noteOptions(domain).filter(o=&gt;!activeOnly||!o.archived||o.id===selected).map(o=&gt;[o.id,o.name,o.archived?&#x27;已停用&#x27;:&#x27;&#x27;]);
+      return {
+        &#x27;note-sort&#x27;:[&#x27;记事排序&#x27;,noteSorts,noteList.sort??notePreferences.sort],
+        &#x27;note-author&#x27;:[&#x27;选择记入者&#x27;,options(&#x27;author&#x27;,notesDemo.find(o=&gt;o.id===n?.id)?.author),n?.author],
+        &#x27;note-category&#x27;:[&#x27;选择分类&#x27;,[[&#x27;&#x27;,&#x27;未分类&#x27;],...options(&#x27;category&#x27;,notesDemo.find(o=&gt;o.id===n?.id)?.category)],n?.category],
+        &#x27;note-status&#x27;:[&#x27;选择状态&#x27;,noteStatuses,n?.status],
+        &#x27;note-default-author&#x27;:[&#x27;选择默认记入者&#x27;,options(&#x27;author&#x27;),notePreferences.author],
+        &#x27;note-default-range&#x27;:[&#x27;选择默认显示范围&#x27;,noteRanges,notePreferences.range],
+        &#x27;note-default-sort&#x27;:[&#x27;选择默认排序&#x27;,noteSorts,notePreferences.sort],
+      }[kind];
+    }
+    function noteFilterPanel(){
+      const f=noteList.draft;
+      const dates=(a,b,label)=&gt;`&lt;div class=&quot;ks-note-dates&quot;&gt;&lt;label&gt;&lt;span class=&quot;ks-label&quot;&gt;${label}开始&lt;/span&gt;&lt;input class=&quot;ks-control&quot; type=&quot;date&quot; name=&quot;${a}&quot; value=&quot;${f[a]}&quot;&gt;&lt;/label&gt;
+        &lt;label&gt;&lt;span class=&quot;ks-label&quot;&gt;${label}结束&lt;/span&gt;&lt;input class=&quot;ks-control&quot; type=&quot;date&quot; name=&quot;${b}&quot; value=&quot;${f[b]}&quot;&gt;&lt;/label&gt;&lt;/div&gt;`;
+      const group=(key,label,items)=&gt;`&lt;div class=&quot;ks-selection-group-heading&quot;&gt;&lt;span&gt;${label}&lt;/span&gt;&lt;button type=&quot;button&quot; data-note-group=&quot;${key}&quot; data-note-all=&quot;true&quot; class=&quot;ks-text-btn&quot;&gt;全选&lt;/button&gt;&lt;button type=&quot;button&quot; data-note-group=&quot;${key}&quot; class=&quot;ks-text-btn&quot;&gt;全不选&lt;/button&gt;&lt;/div&gt;
+        ${items.map(([id,name,detail])=&gt;selectionCheck(name,`name=&quot;${key}&quot; value=&quot;${id}&quot;`,!f[key]||f[key].includes(id),detail)).join(&#x27;&#x27;)}`;
+      const body=`&lt;div class=&quot;ks-form&quot;&gt;&lt;strong&gt;记入日期范围&lt;/strong&gt;${dates(&#x27;from&#x27;,&#x27;to&#x27;,&#x27;记入&#x27;)}&lt;strong&gt;期限&lt;/strong&gt;&lt;div class=&quot;ks-choices&quot;&gt;
+        ${noteDeadlines.filter(([key])=&gt;key!==&#x27;OVERDUE&#x27;||noteAllowsOverdue(noteList.range??notePreferences.range)).map(([key,label])=&gt;`&lt;button type=&quot;button&quot; class=&quot;ks-choice&quot; data-note-deadline=&quot;${key}&quot; aria-pressed=&quot;${f.due===key}&quot;&gt;${label}&lt;/button&gt;`).join(&#x27;&#x27;)}&lt;/div&gt;
+        ${f.due===&#x27;CUSTOM&#x27;?dates(&#x27;dueFrom&#x27;,&#x27;dueTo&#x27;,&#x27;期限&#x27;):&#x27;&#x27;}&lt;/div&gt;
+        ${group(&#x27;status&#x27;,&#x27;状态&#x27;,compatibleNoteStatuses())}${group(&#x27;category&#x27;,&#x27;分类&#x27;,[[&#x27;&#x27;,&#x27;未分类&#x27;],...noteCategories.map(o=&gt;[o.id,o.name,o.archived?&#x27;已停用&#x27;:&#x27;&#x27;])])}
+        ${group(&#x27;author&#x27;,&#x27;记入者&#x27;,noteAuthors.map(o=&gt;[o.id,o.name,o.archived?&#x27;已停用&#x27;:&#x27;&#x27;]))}${noteCheck(&#x27;pinned&#x27;,&#x27;仅置顶&#x27;,f.pinned)}`;
+      return selectionPanel(&#x27;筛选记事&#x27;,body,`&lt;p class=&quot;ks-error&quot; role=&quot;alert&quot;&gt;&lt;/p&gt;&lt;div class=&quot;ks-choices&quot;&gt;${noteAction(&#x27;reset-filter&#x27;,&#x27;重置条件&#x27;)}${saveButton(&#x27;应用筛选&#x27;)}&lt;/div&gt;`,{form:true,attrs:&#x27;data-note-filter&#x27;});
+    }
+    function pageNoteSettings(){
+      const link=(label,action,glyph)=&gt;`&lt;button type=&quot;button&quot; class=&quot;ks-setting ks-setting-link&quot; data-note-action=&quot;${action}&quot;&gt;${icon(glyph)}&lt;span&gt;${label}&lt;/span&gt;${icon(&#x27;chevron-right&#x27;)}&lt;/button&gt;`;
+      return `&lt;div class=&quot;ks-form&quot;&gt;&lt;div class=&quot;ks-settings&quot;&gt;${link(&#x27;记事分类&#x27;,&#x27;categories&#x27;,&#x27;tags&#x27;)}${link(&#x27;记入者&#x27;,&#x27;authors&#x27;,&#x27;notebook-pen&#x27;)}&lt;/div&gt;
+        ${selectionControl(&#x27;note-default-author&#x27;,&#x27;默认记入者&#x27;,noteOption(&#x27;author&#x27;,notePreferences.author)?.name)}
+        ${selectionControl(&#x27;note-default-range&#x27;,&#x27;默认显示范围&#x27;,noteName(noteRanges,notePreferences.range))}
+        ${selectionControl(&#x27;note-default-sort&#x27;,&#x27;默认排序&#x27;,noteName(noteSorts,notePreferences.sort))}
+        &lt;div class=&quot;ks-settings&quot; data-note-preferences&gt;${settingToggle(&#x27;completed&#x27;,&#x27;在「全部」显示已完成&#x27;,notePreferences.completed)}
+        ${settingToggle(&#x27;overview&#x27;,&#x27;首页显示记事概览&#x27;,notePreferences.overview)}&lt;/div&gt;&lt;/div&gt;`;
+    }
+    const noteDomainLabel=()=&gt;noteList.domain===&#x27;author&#x27;?&#x27;记入者&#x27;:&#x27;记事分类&#x27;;
+    function pageNoteVocabulary(){
+      const list=[...noteOptions(noteList.domain)].sort((a,b)=&gt;a.order-b.order||a.id.localeCompare(b.id));
+      return `&lt;div class=&quot;ks-form&quot;&gt;${list.length?`&lt;div class=&quot;ks-settings&quot;&gt;${list.map(o=&gt;`&lt;button type=&quot;button&quot; data-note-option=&quot;${o.id}&quot; class=&quot;ks-setting ks-setting-link&quot;&gt;&lt;span&gt;${escapeText(o.name)}${o.archived?&#x27;&lt;small class=&quot;ks-note&quot;&gt;已停用&lt;/small&gt;&#x27;:&#x27;&#x27;}&lt;/span&gt;${icon(&#x27;chevron-right&#x27;)}&lt;/button&gt;`).join(&#x27;&#x27;)}&lt;/div&gt;`:`&lt;p class=&quot;ks-home-empty&quot;&gt;暂无${noteDomainLabel()}&lt;/p&gt;`}
+        ${noteAction(&#x27;new-option&#x27;,&#x27;新增&#x27;+noteDomainLabel(),&#x27;plus&#x27;,&#x27;ks-primary ks-full&#x27;)}&lt;/div&gt;`;
+    }
+    function pageNoteOption(){
+      const o=noteList.option;
+      return `&lt;form class=&quot;ks-form&quot; data-note-option-form&gt;&lt;label&gt;&lt;span class=&quot;ks-label&quot;&gt;名称&lt;/span&gt;&lt;input name=&quot;name&quot; class=&quot;ks-control&quot; required placeholder=&quot;输入名称&quot; value=&quot;${escapeText(o.name)}&quot;&gt;&lt;/label&gt;
+        &lt;label&gt;&lt;span class=&quot;ks-label&quot;&gt;排序（数字越小越靠前）&lt;/span&gt;&lt;input type=&quot;number&quot; min=&quot;0&quot; max=&quot;2147483647&quot; name=&quot;order&quot; class=&quot;ks-control&quot; value=&quot;${o.order}&quot; placeholder=&quot;留空使用原有顺序或追加到末尾&quot;&gt;&lt;/label&gt;
+        ${settingToggle(&#x27;archived&#x27;,&#x27;停用&#x27;,o.archived)}${o.id?&#x27;&lt;small class=&quot;ks-note&quot;&gt;已有记事会保留此引用&lt;/small&gt;&#x27;:&#x27;&#x27;}${formFooter(saveButton(&#x27;保存&#x27;))}&lt;/form&gt;`;
+    }
+    function captureNote(){
+      const form=phone.querySelector(&#x27;[data-note-form]&#x27;);
+      if(form){
+        const {title,content,date,time,due,pinned}=form.elements;
+        Object.assign(noteList.editing,{title:title.value,content:content.value,recorded:date.value+&#x27;T&#x27;+time.value,due:due.value,pinned:pinned.checked});
+      }
+      const filter=phone.querySelector(&#x27;[data-note-filter]&#x27;);
+      if(filter&amp;&amp;noteList.draft){
+        const {from,to,dueFrom,dueTo,pinned}=filter.elements;
+        Object.assign(noteList.draft,{from:from.value,to:to.value,dueFrom:dueFrom?.value||&#x27;&#x27;,dueTo:dueTo?.value||&#x27;&#x27;,pinned:pinned.checked});
+        for(const key of [&#x27;status&#x27;,&#x27;author&#x27;,&#x27;category&#x27;]){
+          const inputs=[...filter.querySelectorAll(`[name=&quot;${key}&quot;]`)];
+          noteList.draft[key]=inputs.every(option=&gt;option.checked)?null:inputs.filter(option=&gt;option.checked).map(option=&gt;option.value);
+        }
+      }
+      const options=phone.querySelector(&#x27;[data-note-option-form]&#x27;);
+      if(options){
+        const {name,order,archived}=options.elements;
+        Object.assign(noteList.option,{name:name.value,order:order.value,archived:archived?.checked??false});
+      }
+    }
+    function openNoteForm(original){
+      noteList.formReturn=state.page;
+      noteList.editing=original?{...original}:{id:&#x27;&#x27;,title:&#x27;&#x27;,content:&#x27;&#x27;,recorded:demoToday+&#x27;T09:41&#x27;,due:&#x27;&#x27;,author:notePreferences.author,category:&#x27;&#x27;,status:&#x27;TODO&#x27;,pinned:false};
+      noteList.baseline=JSON.stringify(noteList.editing);
+      state.page=&#x27;note-form&#x27;;
+    }
+    const nextNoteOrder=options=&gt;Math.min(2147483647,Math.max(-1,...options.map(i=&gt;i.order))+1);
+    function chooseNote(kind,value){
+      const keys={&#x27;note-author&#x27;:&#x27;author&#x27;,&#x27;note-category&#x27;:&#x27;category&#x27;,&#x27;note-status&#x27;:&#x27;status&#x27;};
+      if(keys[kind])noteList.editing[keys[kind]]=value;
+      else if(kind===&#x27;note-sort&#x27;)noteList.sort=value;
+      else if(kind===&#x27;note-default-author&#x27;)notePreferences.author=value;
+      else if(kind===&#x27;note-default-range&#x27;&amp;&amp;value!==notePreferences.range){
+        const previous=noteList.range??notePreferences.range;
+        notePreferences.range=value;noteList.range=null;
+        normalizeNoteFilter(previous!==value);
+      }
+      else if(kind===&#x27;note-default-sort&#x27;){notePreferences.sort=value;noteList.sort=null;}
+    }
+    function noteBack(){
+      const dirty=state.page===&#x27;note-form&#x27;&amp;&amp;JSON.stringify(noteList.editing)!==noteList.baseline ||
+        state.page===&#x27;note-option&#x27;&amp;&amp;JSON.stringify(noteList.option)!==noteList.baseline;
+      if(dirty)noteList.confirmation=&#x27;discard&#x27;;
+      else leaveNotePage();
+      render();
+    }
+    function leaveNotePage(){
+      state.page=({&#x27;note-settings&#x27;:&#x27;settings&#x27;,&#x27;note-vocabulary&#x27;:&#x27;note-settings&#x27;,&#x27;note-option&#x27;:&#x27;note-vocabulary&#x27;,&#x27;note-form&#x27;:noteList.formReturn,&#x27;note-detail&#x27;:noteList.returnPage})[state.page];
+    }
+    function noteConfirmation(){
+      const deleting=noteList.confirmation===&#x27;delete&#x27;;
+      const title=deleting?&#x27;确认删除&#x27;:&#x27;放弃未保存的更改？&#x27;;
+      return `&lt;div class=&quot;ks-modal-overlay ks-delete-overlay&quot;&gt;&lt;section class=&quot;ks-delete-sheet&quot; role=&quot;alertdialog&quot; aria-modal=&quot;true&quot; aria-label=&quot;${title}&quot;&gt;
+        &lt;h3&gt;${title}&lt;/h3&gt;&lt;div class=&quot;ks-period-actions&quot;&gt;${noteAction(&#x27;cancel-confirm&#x27;,deleting?&#x27;取消&#x27;:&#x27;继续编辑&#x27;)}${noteAction(&#x27;accept-confirm&#x27;,deleting?&#x27;确认删除&#x27;:&#x27;放弃更改&#x27;,&#x27;&#x27;,&#x27;ks-primary&#x27;)}&lt;/div&gt;&lt;/section&gt;&lt;/div&gt;`;
+    }
+    function toggleNoteDone(note){
+      note.status=note.status===&#x27;DONE&#x27;?&#x27;TODO&#x27;:&#x27;DONE&#x27;;
+      note.updated=new Date().toISOString();
+    }
+    function handleNoteClick(button){
+      const {noteAction:action,noteRange:range,noteId:id,noteOption:option,noteDeadline:due,noteGroup:group,noteAll:all}=button.dataset;
+      const current=notesDemo.find(n=&gt;n.id===noteList.id);
+      if(range){
+        if(range===(noteList.range??notePreferences.range))return true;
+        noteList.range=range;
+        normalizeNoteFilter(true);
+      }
+      else if(id){
+        const card=button.closest(&#x27;.ks-note-card&#x27;);
+        recordOrigin=card?{page:state.page,noteId:id}:null;entrance=visible(card)?rect(card):null;
+        noteList.id=id;noteList.returnPage=state.page;state.page=&#x27;note-detail&#x27;;
+      }
+      else if(due){if(due!==noteList.draft.due)Object.assign(noteList.draft,{due,dueFrom:&#x27;&#x27;,dueTo:&#x27;&#x27;});}
+      else if(group)noteList.draft[group]=all?null:[];
+      else if(option!==undefined||action===&#x27;new-option&#x27;){
+        const original=noteOption(noteList.domain,option);
+        noteList.option=original?{...original,order:String(original.order)}:{id:&#x27;&#x27;,name:&#x27;&#x27;,order:String(nextNoteOrder(noteOptions(noteList.domain))),archived:false};
+        noteList.baseline=JSON.stringify(noteList.option);
+        state.page=&#x27;note-option&#x27;;
+      }else if(action){
+        switch(action){
+          case &#x27;new&#x27;:openNoteForm(null);break;
+          case &#x27;edit&#x27;:openNoteForm(current);break;
+          case &#x27;pin&#x27;:current.pinned=!current.pinned;current.updated=new Date().toISOString();break;
+          case &#x27;toggle&#x27;:toggleNoteDone(current);break;
+          case &#x27;delete&#x27;:noteList.confirmation=&#x27;delete&#x27;;break;
+          case &#x27;cancel-confirm&#x27;:noteList.confirmation=null;break;
+          case &#x27;accept-confirm&#x27;:
+            if(noteList.confirmation===&#x27;delete&#x27;)notesDemo.splice(notesDemo.indexOf(current),1);
+            noteList.confirmation=null;leaveNotePage();break;
+          case &#x27;settings&#x27;:state.page=&#x27;note-settings&#x27;;break;
+          case &#x27;authors&#x27;:case &#x27;categories&#x27;:noteList.domain=action===&#x27;authors&#x27;?&#x27;author&#x27;:&#x27;category&#x27;;state.page=&#x27;note-vocabulary&#x27;;break;
+          case &#x27;filter&#x27;:noteList.draft=structuredClone(noteList.filter);break;
+          case &#x27;reset-filter&#x27;:noteList.draft=blankNoteFilter();break;
+          case &#x27;clear&#x27;:noteList.filter=blankNoteFilter();noteList.homeDeadline=false;break;
+          case &#x27;search&#x27;:
+            noteList.search=!noteList.search||!!noteList.filter.query;
+            render();
+            phone.querySelector(noteList.search?&#x27;[data-note-search]&#x27;:&#x27;[data-note-action=search]&#x27;)?.focus({preventScroll:true});
+            return true;
+          case &#x27;clear-due&#x27;:noteList.editing.due=&#x27;&#x27;;break;
+          case &#x27;overdue&#x27;:case &#x27;soon&#x27;:case &#x27;pending&#x27;:
+            noteList.range=&#x27;PENDING&#x27;;noteList.homeDeadline=action!==&#x27;pending&#x27;;noteList.filter={...blankNoteFilter(),due:action===&#x27;pending&#x27;?&#x27;ANY&#x27;:action.toUpperCase()};state.page=&#x27;notes&#x27;;break;
+        }
+      }else return false;
+      render();
+      return true;
+    }
+    function handleNoteSubmit(form){
+      const error=message=&gt;{form.querySelector(&#x27;.ks-error&#x27;).textContent=message;return true;};
+      captureNote();
+      if(form.matches(&#x27;[data-note-form]&#x27;)){
+        const n=noteList.editing;
+        if(!n.content.trim())return error(&#x27;请填写记事内容&#x27;);
+        n.title=n.title.trim();
+        n.updated=new Date().toISOString();
+        if(n.id)Object.assign(notesDemo.find(o=&gt;o.id===n.id),n);
+        else {n.id=demoNoteId();notesDemo.push(n);}
+        leaveNotePage();
+      }else if(form.matches(&#x27;[data-note-filter]&#x27;)){
+        const f=noteList.draft;
+        if((f.from&amp;&amp;f.to&amp;&amp;f.from&gt;f.to)||(f.dueFrom&amp;&amp;f.dueTo&amp;&amp;f.dueFrom&gt;f.dueTo))return error(&#x27;开始日期不能晚于结束日期&#x27;);
+        if([&#x27;due&#x27;,&#x27;dueFrom&#x27;,&#x27;dueTo&#x27;].some(key=&gt;f[key]!==noteList.filter[key]))noteList.homeDeadline=false;
+        noteList.filter=f;normalizeNoteFilter();noteList.draft=null;
+      }else if(form.matches(&#x27;[data-note-option-form]&#x27;)){
+        const o=noteList.option,options=noteOptions(noteList.domain);
+        const name=o.name.trim();
+        if(!name)return error(&#x27;请填写名称&#x27;);
+        if(noteList.domain===&#x27;category&#x27;&amp;&amp;name===&#x27;未分类&#x27;)return error(&#x27;“未分类”是保留名称&#x27;);
+        if(options.some(item=&gt;item.id!==o.id&amp;&amp;item.name.normalize(&#x27;NFC&#x27;).toLowerCase()===name.normalize(&#x27;NFC&#x27;).toLowerCase()))return error(&#x27;已有同名项目&#x27;);
+        if(o.archived&amp;&amp;noteList.domain===&#x27;author&#x27;&amp;&amp;!options.some(item=&gt;item.id!==o.id&amp;&amp;!item.archived))return error(&#x27;至少保留一个可用记入者&#x27;);
+        const original=noteOption(noteList.domain,o.id);
+        const item={id:o.id||demoNoteId(),name,order:o.order!==&#x27;&#x27;?Number(o.order):original?.order??nextNoteOrder(options),archived:o.archived};
+        if(original)Object.assign(original,item);else options.push(item);
+        if(o.archived&amp;&amp;noteList.domain===&#x27;author&#x27;&amp;&amp;o.id===notePreferences.author)notePreferences.author=[...options].sort((a,b)=&gt;a.order-b.order||a.id.localeCompare(b.id)).find(a=&gt;!a.archived).id;
+        leaveNotePage();
+      }else return false;
+      render();
+      return true;
+    }
     // Motion is deliberately separate from the example business state. Leaving copies are inert,
     // contain no business selectors, and are removed on completion or the next render.
     let rendered=null,rendering=false,recordOrigin=null,entrance=null,themeAnimation=null;
+    let fadingRecordControl=null;
     const running=new Set();
     const play=(node,frames,duration,done=()=&gt;{})=&gt;{
       if(!node||reducedMotion.matches||!node.animate){done();return null;}
@@ -3521,6 +3898,7 @@ html&gt;body{padding:0}&lt;/style&gt;
       running.clear();
       phone.querySelectorAll(&#x27;.ks-motion-copy,.ks-motion-appearance-copy&#x27;).forEach(node=&gt;node.remove());
       phone.style.minHeight=&#x27;&#x27;;
+      fadingRecordControl=null;
     };
     reducedMotion.addEventListener(&#x27;change&#x27;,()=&gt;{if(reducedMotion.matches){stopMotion();themeAnimation?.cancel();}});
     const rect=node=&gt;{
@@ -3553,8 +3931,9 @@ html&gt;body{padding:0}&lt;/style&gt;
         Object.assign(copy.style,{position:&#x27;absolute&#x27;,inset:&#x27;auto&#x27;,left:r.x+&#x27;px&#x27;,top:r.y+&#x27;px&#x27;,width:r.w+&#x27;px&#x27;,height:r.h+&#x27;px&#x27;,margin:&#x27;0&#x27;,boxSizing:&#x27;border-box&#x27;});
         const ledgerViewport=rect(node.closest(&#x27;.ks-ledger-screen .ks-main&#x27;));
         if(ledgerViewport)copy.style.clipPath=clip(r,ledgerViewport,0);
-        if(node.matches(&#x27;.ks-ledger-screen,.ks-settings-screen,.ks-github-screen&#x27;)){
-          group.pageScrollTop=node.querySelector(&#x27;.ks-main&#x27;).scrollTop;
+        if(node.matches(&#x27;.ks-ledger-screen,.ks-notes-screen,.ks-settings-screen,.ks-github-screen&#x27;)){
+          group.pageScroller=node.matches(&#x27;.ks-notes-screen&#x27;)?&#x27;.ks-record-list&#x27;:&#x27;.ks-main&#x27;;
+          group.pageScrollTop=node.querySelector(group.pageScroller).scrollTop;
         }
         group.append(copy);
       }
@@ -3563,14 +3942,14 @@ html&gt;body{padding:0}&lt;/style&gt;
     const attachGhost=group=&gt;{
       if(group){
         phone.append(group);
-        if(group.pageScrollTop)group.querySelector(&#x27;.ks-main&#x27;).scrollTop=group.pageScrollTop;
+        if(group.pageScrollTop)group.querySelector(group.pageScroller).scrollTop=group.pageScrollTop;
       }
       return group;
     };
     const discard=group=&gt;()=&gt;group?.remove();
     const pageNode=()=&gt;phone.querySelector(&#x27;:scope &gt; .ks-page-motion&#x27;);
     const modalNode=()=&gt;phone.querySelector(&#x27;:scope &gt; .ks-modal-overlay&#x27;);
-    const modalKind=()=&gt;state.deletePending?&#x27;dialog&#x27;:state.calcOpen?&#x27;calculator&#x27;:state.singleSelection?&#x27;single-selection&#x27;:state.mealPrepPickerDraft?&#x27;meal-preps&#x27;:state.walletPickerOpen?&#x27;wallet&#x27;:state.periodDraft?&#x27;period&#x27;:state.ledgerFilterDraft?&#x27;ledger-filters&#x27;:state.mealFilterOpen?&#x27;meal-filters&#x27;:state.githubDemo.review?&#x27;github-review&#x27;:state.localBackupDemo.restoreOpen?&#x27;local-restore&#x27;:state.csvDemo.previewOpen?&#x27;csv-preview&#x27;:state.mealCalendar?&#x27;date-calendar&#x27;:state.entryTimeDraft?&#x27;entry-time&#x27;:state.addingEntryCategory?&#x27;entry-category&#x27;:state.addingMealOption?&#x27;meal-option&#x27;:null;
+    const modalKind=()=&gt;noteList.confirmation?&#x27;dialog&#x27;:noteList.draft?&#x27;notes-filter&#x27;:state.deletePending?&#x27;dialog&#x27;:state.calcOpen?&#x27;calculator&#x27;:state.singleSelection?&#x27;single-selection&#x27;:state.mealPrepPickerDraft?&#x27;meal-preps&#x27;:state.walletPickerOpen?&#x27;wallet&#x27;:state.periodDraft?&#x27;period&#x27;:state.ledgerFilterDraft?&#x27;ledger-filters&#x27;:state.mealFilterOpen?&#x27;meal-filters&#x27;:state.githubDemo.review?&#x27;github-review&#x27;:(state.localBackupDemo.restoreOpen||state.localBackupDemo.summary)?&#x27;local-restore&#x27;:state.csvDemo.previewOpen?&#x27;csv-preview&#x27;:state.mealCalendar?&#x27;date-calendar&#x27;:state.entryTimeDraft?&#x27;entry-time&#x27;:state.addingEntryCategory?&#x27;entry-category&#x27;:state.addingMealOption?&#x27;meal-option&#x27;:null;
     const primary=page=&gt;navs.some(n=&gt;n[0]===page);
     const localKey=()=&gt;state.page===&#x27;meals&#x27;?JSON.stringify([state.mealTab,state.date,state.mealStatsFilters,state.mealListMode,state.mealFilters]):state.page===&#x27;ledger&#x27;?JSON.stringify([state.ledgerTab,state.ledgerMonth,state.ledgerRange,state.walletFilterIds,state.ledgerFilters]):&#x27;&#x27;;
     const localNodes=()=&gt;{
@@ -3585,11 +3964,20 @@ html&gt;body{padding:0}&lt;/style&gt;
     const fullClip=&#x27;inset(0px 0px 0px 0px round 0px)&#x27;;
     const originNode=()=&gt;{
       if(!recordOrigin||recordOrigin.page!==state.page)return null;
+      if(recordOrigin.noteId)return [...phone.querySelectorAll(&#x27;.ks-note-card-body&#x27;)]
+        .find(node=&gt;node.dataset.noteId===recordOrigin.noteId)?.closest(&#x27;.ks-note-card&#x27;);
       if(recordOrigin.id)return [...phone.querySelectorAll(&#x27;[data-entry-id]&#x27;)].find(n=&gt;n.dataset.entryId===recordOrigin.id);
       if(state.date!==recordOrigin.date&amp;&amp;!state.mealListMode)return null;
       return [...phone.querySelectorAll(&#x27;.ks-record[data-meal]&#x27;)].find(n=&gt;n.dataset.meal===recordOrigin.slot&amp;&amp;(n.dataset.mealDate||state.date)===recordOrigin.date&amp;&amp;!n.classList.contains(&#x27;ks-empty&#x27;));
     };
-    function animatePage(previous,current,oldPage,sourceRect,oldNav,oldHeight){
+    function fadeRecordControls(controls,entering,interrupted){
+      const visible=controls.filter(Boolean);
+      fadingRecordControl=visible[0]??null;
+      for(const control of visible){
+        play(control,[{opacity:interrupted?.opacity??Number(entering)},{opacity:Number(!entering)}],motion.card);
+      }
+    }
+    function animatePage(previous,current,oldPage,sourceRect,oldNav,oldFab,oldHeight,interrupted){
       const node=pageNode(),next=current.page;
       if(!node||!previous||previous.page===next){oldPage?.remove();return;}
       const oldIsPrimary=primary(previous.page),newIsPrimary=primary(next);
@@ -3615,6 +4003,12 @@ html&gt;body{padding:0}&lt;/style&gt;
       if(card&amp;&amp;box&amp;&amp;recordOrigin&amp;&amp;oldPage&amp;&amp;(!entering||(card.x&gt;=box.x&amp;&amp;card.y&gt;=box.y&amp;&amp;card.x+card.w&lt;=box.x+box.w&amp;&amp;card.y+card.h&lt;=box.y+box.h))){
         const radius=cardRadius,copy=oldPage.firstElementChild;
         if(entering){
+          if(oldFab&amp;&amp;oldNav){
+            copy.querySelector(&#x27;.ks-list-add-fab&#x27;)?.remove();
+            oldNav.append(oldFab.firstElementChild);
+          }
+          if(oldNav)oldNav.style.zIndex=&#x27;9&#x27;;
+          fadeRecordControls([oldNav],entering,interrupted);
           attachGhost(oldPage);oldPage.style.zIndex=&#x27;0&#x27;;node.style.position=&#x27;relative&#x27;;node.style.zIndex=&#x27;1&#x27;;
           play(oldPage,[{opacity:1},{opacity:0}],motion.card,discard(oldPage));
           play(node,[{clipPath:clip(card,box,radius)},{clipPath:fullClip}],motion.card,finishEnter);
@@ -3622,7 +4016,10 @@ html&gt;body{padding:0}&lt;/style&gt;
           const oldBox={x:parseFloat(copy.style.left),y:parseFloat(copy.style.top),w:parseFloat(copy.style.width),h:parseFloat(copy.style.height)};
           // If the original row moved outside the old page&#x27;s bounds, fall back to the standard pop.
           if(card.y&gt;=oldBox.y&amp;&amp;card.y+card.h&lt;=oldBox.y+oldBox.h){
-            attachGhost(oldPage);play(copy,[{clipPath:fullClip},{clipPath:clip(card,oldBox,radius)}],motion.card,discard(oldPage));
+            oldPage.classList.add(&#x27;ks-record-transition-copy&#x27;);
+            const startClip=interrupted?.clipPath;
+            attachGhost(oldPage);play(copy,[{clipPath:startClip&amp;&amp;startClip!==&#x27;none&#x27;?startClip:fullClip},{clipPath:clip(card,oldBox,radius)}],motion.card,discard(oldPage));
+            fadeRecordControls([phone.querySelector(&#x27;:scope &gt; .ks-nav&#x27;),node.querySelector(&#x27;.ks-list-add-fab&#x27;)],entering,interrupted);
           }else{attachGhost(oldPage);play(oldPage,[{transform:&#x27;translateX(0)&#x27;},{transform:&#x27;translateX(100%)&#x27;}],motion.pop,discard(oldPage));play(node,[{transform:&#x27;translateX(-12%)&#x27;},{transform:&#x27;translateX(0)&#x27;}],motion.pop);}
         }
         return;
@@ -3667,18 +4064,70 @@ html&gt;body{padding:0}&lt;/style&gt;
         themeAnimation=phone.animate([from,themeValues()],{duration:motion.theme,easing:motion.easing});
       }
     }
-    let settingsScrollTop=0;
+
+    const listAddFab=(label,actionAttribute)=&gt;`&lt;button type=&quot;button&quot; class=&quot;ks-primary ks-list-add-fab&quot; ${actionAttribute} aria-label=&quot;${label}&quot;&gt;${icon(&#x27;plus&#x27;)}&lt;span aria-hidden=&quot;true&quot;&gt;${label}&lt;/span&gt;&lt;/button&gt;`;
+
+    function forwardListAddFabScroll(fab,list){
+      let drag=null,suppressClick=false;
+      fab.addEventListener(&#x27;wheel&#x27;,event=&gt;{
+        if(!event.deltaY)return;
+        event.preventDefault();
+        list.scrollTop+=event.deltaY;
+      },{passive:false});
+      fab.addEventListener(&#x27;pointerdown&#x27;,event=&gt;{
+        if(!event.isPrimary||(event.pointerType===&#x27;mouse&#x27;&amp;&amp;event.button!==0))return;
+        drag={id:event.pointerId,x:event.clientX,y:event.clientY,lastY:event.clientY,dragging:false};
+      });
+      fab.addEventListener(&#x27;pointermove&#x27;,event=&gt;{
+        if(drag?.id!==event.pointerId)return;
+        const dy=event.clientY-drag.y,dx=event.clientX-drag.x;
+        if(!drag.dragging){
+          if(Math.abs(dy)&lt;=8||Math.abs(dy)&lt;Math.abs(dx))return;
+          drag.dragging=true;suppressClick=true;
+          try{fab.setPointerCapture(event.pointerId);}catch{}
+          list.scrollTop-=dy;
+        }else{
+          list.scrollTop-=event.clientY-drag.lastY;
+        }
+        drag.lastY=event.clientY;
+      });
+      const finishDrag=event=&gt;{
+        if(drag?.id!==event.pointerId)return;
+        const wasDragging=drag.dragging;
+        drag=null;
+        if(wasDragging)setTimeout(()=&gt;{suppressClick=false;},0);
+      };
+      fab.addEventListener(&#x27;pointerup&#x27;,finishDrag);
+      fab.addEventListener(&#x27;pointercancel&#x27;,finishDrag);
+      fab.addEventListener(&#x27;click&#x27;,event=&gt;{
+        if(!suppressClick)return;
+        suppressClick=false;
+        event.preventDefault();
+        event.stopPropagation();
+      });
+    }
+    let settingsScrollTop=0, noteScrollTop=0, noteScrollKey;
     function render(){
       const previous=rendered,kind=modalKind(),key=localKey(),changingPage=previous&amp;&amp;previous.page!==state.page;
+      if(previous?.page===&#x27;notes&#x27;)noteScrollTop=phone.querySelector(&#x27;[data-note-results]&#x27;).scrollTop;
       if(previous?.page===&#x27;settings&#x27;)settingsScrollTop=phone.querySelector(&#x27;.ks-settings-screen .ks-main&#x27;).scrollTop;
-      const keepingForm=previous?.page===state.page&amp;&amp;[&#x27;meal-form&#x27;,&#x27;entry&#x27;,&#x27;wallet-edit&#x27;].includes(state.page);
-      const formPosition=keepingForm?phone.querySelector(&#x27;.ks-main&#x27;).scrollTop:0;
+      const keepingForm=previous?.page===state.page&amp;&amp;[&#x27;meal-form&#x27;,&#x27;entry&#x27;,&#x27;wallet-edit&#x27;,&#x27;note-form&#x27;,&#x27;note-option&#x27;].includes(state.page);
+      const formScroller=state.page===&#x27;note-form&#x27;?&#x27;.ks-note-form-body&#x27;:&#x27;.ks-main&#x27;;
+      const formPosition=keepingForm?phone.querySelector(formScroller).scrollTop:0;
       const oldLedger=phone.querySelector(&#x27;.ks-ledger-screen&#x27;);
       const sameLedger=oldLedger&amp;&amp;state.page===&#x27;ledger&#x27;&amp;&amp;previous.local===key;
-      const ledgerPosition=sameLedger?oldLedger.querySelector(&#x27;.ks-main&#x27;).scrollTop:0;
-      const ledgerCollapse=sameLedger?[...oldLedger.querySelectorAll(&#x27;.ks-ledger-collapsible&#x27;)].reduce(
-        (sum,part)=&gt;sum+part.firstElementChild.offsetHeight-part.offsetHeight,0):0;
-      const ledgerCompact=sameLedger&amp;&amp;!!oldLedger.querySelector(&#x27;.ks-fab-compact&#x27;);
+      const ledgerViewport=oldLedger?{
+        key:previous.local,position:oldLedger.querySelector(&#x27;.ks-main&#x27;).scrollTop,
+        collapse:[...oldLedger.querySelectorAll(&#x27;.ks-ledger-collapsible&#x27;)].reduce(
+          (sum,part)=&gt;sum+part.firstElementChild.offsetHeight-part.offsetHeight,0),
+        compact:!!oldLedger.querySelector(&#x27;.ks-fab-compact&#x27;)
+      }:null;
+      if(changingPage&amp;&amp;entrance&amp;&amp;recordOrigin?.page===&#x27;ledger&#x27;)recordOrigin.ledgerViewport=ledgerViewport;
+      const restoredLedger=sameLedger?ledgerViewport:recordOrigin?.ledgerViewport;
+      const {position:ledgerPosition=0,collapse:ledgerCollapse=0,compact:ledgerCompact=false}=restoredLedger?.key===key?restoredLedger:{};
+      const interrupted=changingPage&amp;&amp;fadingRecordControl?.getAnimations().length?{
+        opacity:Number(getComputedStyle(fadingRecordControl).opacity),clipPath:getComputedStyle(pageNode()).clipPath
+      }:null;
       // Measure before removing old nodes, but first clear any stale visual copies.
       stopMotion();
       const oldEditor=phone.querySelector(&#x27;[data-appearance-editor]&#x27;);
@@ -3688,6 +4137,7 @@ html&gt;body{padding:0}&lt;/style&gt;
       const oldPage=changingPage&amp;&amp;!reducedMotion.matches?ghost([pageNode()].filter(Boolean)):null;
       const leavingPrimary=changingPage&amp;&amp;primary(previous.page)&amp;&amp;!primary(state.page);
       const oldNav=leavingPrimary&amp;&amp;!reducedMotion.matches?ghost([phone.querySelector(&#x27;:scope &gt; .ks-nav&#x27;)]):null;
+      const oldFab=oldNav&amp;&amp;entrance?ghost([pageNode()?.querySelector(&#x27;.ks-list-add-fab&#x27;)]):null;
       const oldHeight=oldNav?phone.getBoundingClientRect().height:0;
       const oldModal=previous?.modal&amp;&amp;!kind&amp;&amp;!reducedMotion.matches?ghost([modalNode()].filter(Boolean),true):null;
       const localChanged=previous&amp;&amp;!changingPage&amp;&amp;key!==previous.local;
@@ -3695,19 +4145,27 @@ html&gt;body{padding:0}&lt;/style&gt;
       const sourceRect=entrance;entrance=null;if(leavingPrimary&amp;&amp;!sourceRect)recordOrigin=null;
       rendering=true;
       const form=!primary(state.page);
-      const titles={home:&#x27;日常记录&#x27;,meals:&#x27;用餐&#x27;,ledger:&#x27;记账&#x27;,settings:&#x27;设置&#x27;,appearance:&#x27;外观与调色板&#x27;,&#x27;local-backup&#x27;:&#x27;本地备份与恢复&#x27;,&#x27;csv-transfer&#x27;:&#x27;CSV 导入与导出&#x27;,&#x27;wallet-edit&#x27;:&#x27;编辑钱包&#x27;, &#x27;meal-form&#x27;:`${state.editing?&#x27;编辑&#x27;:&#x27;记录&#x27;}${slots[state.slot]}`,entry:&#x27;记一笔&#x27;,&#x27;entry-detail&#x27;:&#x27;账目详情&#x27;,&#x27;category-manager&#x27;:&#x27;分类管理&#x27;,&#x27;category-owned&#x27;:&#x27;钱包专属分类&#x27;,&#x27;category-detail&#x27;:state.editingFinancialCategoryId?&#x27;编辑分类&#x27;:&#x27;新增分类&#x27;,github:&#x27;GitHub 备份&#x27;};
+      const titles={home:&#x27;日常记录&#x27;,meals:&#x27;用餐&#x27;,ledger:&#x27;记账&#x27;,notes:&#x27;记事&#x27;,&#x27;note-detail&#x27;:&#x27;记事详情&#x27;,&#x27;note-form&#x27;:noteList.editing?.id?&#x27;编辑记事&#x27;:&#x27;新增记事&#x27;,&#x27;note-settings&#x27;:&#x27;记事设置&#x27;,&#x27;note-vocabulary&#x27;:noteDomainLabel(),&#x27;note-option&#x27;:(noteList.option?.id?&#x27;编辑&#x27;:&#x27;新增&#x27;)+noteDomainLabel(),settings:&#x27;设置&#x27;,&#x27;meal-settings&#x27;:&#x27;用餐设置&#x27;,&#x27;ledger-settings&#x27;:&#x27;记账设置&#x27;,&#x27;meal-methods&#x27;:&#x27;用餐方式&#x27;,&#x27;meal-preparations&#x27;:&#x27;制作分类&#x27;,appearance:&#x27;外观与调色板&#x27;,&#x27;local-backup&#x27;:&#x27;本地备份与恢复&#x27;,&#x27;csv-transfer&#x27;:&#x27;CSV 导入与导出&#x27;,&#x27;wallet-edit&#x27;:&#x27;编辑钱包&#x27;, &#x27;meal-form&#x27;:`${state.editing?&#x27;编辑&#x27;:&#x27;记录&#x27;}${slots[state.slot]}`,entry:&#x27;记一笔&#x27;,&#x27;entry-detail&#x27;:&#x27;账目详情&#x27;,&#x27;category-manager&#x27;:state.categoryWalletId===&#x27;GLOBAL&#x27;?&#x27;通用收支分类&#x27;:&#x27;钱包专属分类&#x27;,&#x27;category-owned&#x27;:&#x27;钱包专属分类&#x27;,&#x27;category-detail&#x27;:state.editingFinancialCategoryId?&#x27;编辑分类&#x27;:&#x27;新增分类&#x27;,github:&#x27;GitHub 备份&#x27;};
       const heading=`&lt;h2 class=&quot;ks-title&quot;&gt;${titles[state.page]}&lt;/h2&gt;`;
       const mealViewDay=state.page===&#x27;meal-form&#x27;&amp;&amp;state.editing&amp;&amp;state.mealFromFilter?`&lt;button type=&quot;button&quot; class=&quot;ks-toolbar-action cursor-interaction&quot; data-action=&quot;meal-view-day&quot;&gt;${icon(&#x27;calendar-days&#x27;)}查看当天&lt;/button&gt;`:&#x27;&#x27;;
       const header=state.page===&#x27;home&#x27;?`&lt;div class=&quot;ks-home-brand&quot;&gt;&lt;span class=&quot;ks-app-mark&quot;&gt;&lt;img src=&quot;data:image/webp;base64,UklGRm4MAABXRUJQVlA4WAoAAAAQAAAAawAAawAAQUxQSLYEAAAB8ERtu2nbtm19f/7LsG3btm3bth2ybVvTtm3bts2Wc/7/L1BryaWUXFoPzpkiYgLw/0nKHAWA9CeT/chYRKRFesJs29LrbBFUVVr6FgEgmC6qGqqTFsGkDiYiMkUxKbW1CjZ+3WsOEwQZZhIARBGOeM2La0NapBaZCLLsL0h+fGdIKJEiaQWAINj5kyR/uKSEFpHhRDBdcR//kxL91gAtkQIpUujNxpT+wzug0yCoJ2CFv5i5J+O7loIWoBsANFj6fbTkbvaHpRGm1dimuJrJ3d0iv7UutKW4RLHhtxnN3T3yYjT1tIo0n2eecI/81ebQIRps/RtGn7ToHxOpLmCjaOZu5u6Jf9gc2g1TAMW2f2by6dn/tTZCbQ0uZzR3n/DEX6+H0A2YCNj090w+3SzydGhtAW9j9FbzyO8sg9ADgICVfszkbZ74UnWCBX5Ga3P3yA82Kn1ImO/TTF6a+dW5IDWIiEwL2Ch18MgHoG0iLaJ4ntGLjX9Zrg4UNDiSuYMlHgGFaKMBgARtgkBxGqOVuXFLaBWFDa5i7ODZf7u8NpjaKKbOJWv/zczLLfOQ2hQPMpqVeeIrwEI7X/TUB77y7W996d0PnbVpA7yfybsknoWmroBXMZp3NV7/7K9YGr9z2+3M3jnxytoE72Tq5pmkxZRyzjmlSJLZu5rP8Nr6PsTkPaaYzQstx+yTNrqPdLEpNZonXl3fB7q4DWPW5p54Tm0Bb62rPPMwaG0vMFpZtWbGrWtrcDtnfByZ/1gRobazmEaS+M15IHUpdqWPNPJ1UNQtWPrPNBtF4nn1iXyEyczqM//P+giVocG1jG5ebFNsqMTPiKD2gE2Sm/cxtEVejaY6SPgEU4c6s/9+ZYT6FGeOIvGDEIzhhVG4zewGrU6xi2erxKwo8dMhSGWizeeYvND6sV488TRoZXPhAiZvNbOeppp3zf7rpSRUNRc2+mu2Eq868zXQUJFgpe8ye6tN9mNm1mbW5om3AlJNwP4/YfZCM3Prpdi8OPGFVVCrzPNmMnuXduur1SbMM/9xDLSOgMs4E62kerMZ/mINCXUg4GqSPViJDePkd9dDQK0N9vngP3oonjDrLf30weWgqHn1DzMPYubmfds/L0bNuv35b/obvX8zdzMf9Bu3HroMpA6Z6yskbYAaSe4KrUNxDP9jPur/8u0SUGnAazhjQ9kgkb9aGdWILPgBWh5oSMv83bYIqFYw7/2JoyHfvx4UFQuwzpuYR2H+pd2BgKo1HPHjZKPw/KcboKg7yA5/YxpFNp4toTIEbPkbxp7M3fpLtJMQUL1i4+8z9mTWX+S/joRihIrlP8ice/KeLfGH20IxVeqCormTjNat/0S+YRk0GGkADvgumayOlPnHcwFFuVQEUSx6xz/pyYZLmXx5VQRBuaBuBTZ5rZMpD2LJyI/sAShGLgps+8q/yByz9WMpkXzfgUAIGH8IwLq3fI+kx5TNSiynaCR//cyOgChmxxCABfd/9PvOydRunPztG09aEhDF7BkUwDzbXPDiV38bWfin77/n2r0WB6CK2VVUMbn0JnudeP6V11xz8WmHbrvKXAAQVDALizaKrqFRwSwuQQuDYA4uc5T/0QlWUDggkgcAADAlAJ0BKmwAbAA+PRyKQ6IhoRWJ5aAgA8SyAEMLoP9Q/I38jvlZrP954BY3nYt/I+4DtAfnX2AP1V83T9gPcd5gP2X/Yr3a/8d/gPY36AH8+/tnWAfuB7AH6temj+5fwO/tl+4fwDfsD/8uAA2bv8V+Hn7Y9xD7K9oOXczj/ReWvfbtUbyRyH+f8RelQ+M+wB+WvQezkPmv+N/ZP4BP5T/U/+bwKP6uH/Iw1/9qcZqIOS67hkYKoBX0hmk33n8GauMQghjF51Mo26pz5rIQvfhWUDy6A/8DDNI4mdjXUpI4KA+aEI/w3WU8tuhYrE03qD4BwoLzJXjHq1qH1CzhRDzBUVwIuHKUGli5wfjwCyKt0DoBTzZeXYmRnAa+utSy6f1JXdnKu3lO2yHYywme9lVHAAD+/tAcDF49//fO8WQTrcpXY7a6vRJ+MBYAzCFCvRYkutvO+Kjq0IG5QMdyYDSYOShluOQdku7f+F+63XaX9ioF86XfJyh66wdHwyb4XqMO4JoZDE4R7n3KUwY+Mhjf0dUF5Ujb7YUAPUnP1Po/Mrstd37YHQnKMCPnpj2Xt7MjgduUyLOwdNq9sICgCEmWIb431dKSSGkkBaC+jLNvZMo9bwyPv76SoDJnBnrbzNPjcr5WCo3FYUJE9o8npYe8CiwhSBjX/8zhg4TfW4x1BTaL8HA65oBXtbVGk/rsp5mbmtCELX0//dIyNj+BwVrp+k8VtPPWsetlbr+sL2qjw/mzHhzyqePiHENwUwB3BjPCR7zPMH0y5CYT/VnfXhHPWqDJcsMo0PIEXjG3BQPVBRODeSpN68pc4FobUVHPAQrCYCT/mf3Wxz6GYrIEJLFi3PA2Ltw/GMva6YzHonLogWgf/sMY2cYxcMJi6lLxe7w6bfIHsEhCwVFFNpoiHQpQBKaexiohu2PE2GEU6uDpYWk27+KO/Ho9/Wr6tJYLE9LGjTQN8+1Wv1F0NWx2jThMTbE9Thm2lwy51PccsKDegUuP/Pfz3kvR8V6q3Rl5kPb5gKPJD+RCR1c0XMTASmV8Enhwnj31SHDPVn1Yeuq4LP46Kk3//GhJHnsbtwN/zxethb/4NMBunI989D9F7an2XauvBV3KDSIZV+FRNY+e5RWIF//aPzzxOE+H4O/qgCarkJOg/Q04pzwNZXGXoarBXsMeLP5e1uZzOfKYF/Q+Rt34RevN9eOVGGU37SJ7qD2172Bzdya5HD87MuSOvuzz2iAFtoxpA1vk83nUnrTPOepvOpbzM/PRhAURLhGCZy4bJyoQVFguyOEKvVn5BO7EgR12tFx3cRclGhQVH0z+pq+8m7i8CAUMT+ZxBjolTkjRJeFAFjpsIPeJKsePTnw/it4gD/Snp+apn5AeTT+kHfV+oWAvtvFCx1eIssZuVVGHlbFAGxoPHH033CU/oxGRAVei47bOeFDpml++ta6TMNBtWbCpkzS19kYlubo16fXufWDHxl1Ccp2w4v5+CU9y8AWw7fPlrWED5F1Ln92vwxK/SDxUUsCcDi5lOVW/M5d6h7OI+Xy2bK+i/Ey2MkCMF1DaSM3MjdEK4g0jGOa2umm1UPMR86TM/B7aWxYTs+zncDFs0D/561c7rUqrRafWymfKCW1nhK+Y/X5e/ecrDovGCE7JQFBFsqO5n4InYzm0ttawQYsDZrrt60t73Pr1yte1yw0G6KxSK8+otxO6UspAzrg9AE82s0bpoTxTo33PC/u7mi7CnpQC+KScydOWzheEJ6czn1EYuj2tpOiMuI+be2dTtSNkgReFK3a5Jg+FPhr4ui3jXH4jPwoypF+hXVFxepK0MBnHOwFh2HJnonhXdG8ERrQw9hl1vCLutj7M0T81Zc1mBW59f9/QJgifChWhpw6/ZzNuPtHKFaSwH637EQA2hV5c+IkV7jmzfWmlNZp8vImcgK8UuhUFKsXVGdb24uxSMH1H90r+LWwADU19zT80Xl/umMr4rly/BZQJckEqOK4Sz7hRRwfYnq3zPuKjzUTgf5r95OY8rgv/XQAo2M222fRRNwF/9Fv7P+LYWrgKiNmaq/dbLATYaJ2x7VQhnE+0F7jwagDrlz9YPbv7y8k0d4eaSC9W7mJj4eBMvAJKeuq9vofneQfG2+BCt9k7ZZfz+fxc1Ay0Vy9eBg8NP/sJKHbzNrny5vOgOoCuC8RDn6/eSKkaUeG2n4ylAyx/7G8EGtyGRBIPdksLBeD4MPdYVP9usbKnMRTaUDexHXF2UBGc/OBIaUt+1UL7v2IJUXIAKr8bo8TdvkwHjtZ0BrqydRFGP9oXM1djqGU/2qzjp1n3bDoYtFKr6Duvz94X7kNZwCPwPb8mYMcT6TTztfj5qS0QsUEjDPOuJnCZ9584AdqZ03bGO1c63iodZd5ncCsvrSekKxPF52uQrsCBzF57P4EqQq92V6lksZh2yJ/RmP+EaazBlQVs65sH+64orW7fZl5FzwFUej4tNxZQ3IRPvGTX32ut86V4VB8F2Tj6UGs1oFXsXCAX0G+1lwmYZAiDij0CvRCEmmrZ7X/o3dyvruYOK2OhSeCsTcCpQ99xTQMAkxBtDKAAAAAAAA==&quot; alt=&quot;&quot;&gt;&lt;/span&gt;&lt;div&gt;${heading}&lt;p class=&quot;ks-sub&quot;&gt;11 月 17 日 · 星期二&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;`:form?`&lt;button type=&quot;button&quot; class=&quot;ks-icon-btn cursor-interaction&quot; data-action=&quot;back&quot; aria-label=&quot;返回&quot;&gt;${icon(&#x27;arrow-left&#x27;)}&lt;/button&gt;${heading}${mealViewDay}`:heading;
-      const pages={home:pageHome,meals:pageMeals,ledger:pageLedger,settings:pageSettings,appearance:pageAppearance,&#x27;local-backup&#x27;:pageLocalBackup,&#x27;csv-transfer&#x27;:pageCsvTransfer,&#x27;wallet-edit&#x27;:pageWalletEdit,&#x27;meal-form&#x27;:pageMealForm,entry:pageEntry,&#x27;entry-detail&#x27;:pageEntryDetail,&#x27;category-manager&#x27;:pageCategoryManager,&#x27;category-owned&#x27;:pageOwnedCategories,&#x27;category-detail&#x27;:pageCategoryDetail,github:pageGitHubBackup};
-      const ledger=state.page===&#x27;ledger&#x27;,fab=ledger&amp;&amp;state.ledgerTab===&#x27;流水&#x27;;
+      const pages={home:pageHome,meals:pageMeals,ledger:pageLedger,notes:pageNotes,&#x27;note-detail&#x27;:pageNoteDetail,&#x27;note-form&#x27;:pageNoteForm,&#x27;note-settings&#x27;:pageNoteSettings,&#x27;note-vocabulary&#x27;:pageNoteVocabulary,&#x27;note-option&#x27;:pageNoteOption,settings:pageSettings,&#x27;meal-settings&#x27;:pageMealSettings,&#x27;ledger-settings&#x27;:pageLedgerSettings,&#x27;meal-methods&#x27;:pageMealVocabulary,&#x27;meal-preparations&#x27;:pageMealVocabulary,appearance:pageAppearance,&#x27;local-backup&#x27;:pageLocalBackup,&#x27;csv-transfer&#x27;:pageCsvTransfer,&#x27;wallet-edit&#x27;:pageWalletEdit,&#x27;meal-form&#x27;:pageMealForm,entry:pageEntry,&#x27;entry-detail&#x27;:pageEntryDetail,&#x27;category-manager&#x27;:pageCategoryManager,&#x27;category-owned&#x27;:pageOwnedCategories,&#x27;category-detail&#x27;:pageCategoryDetail,github:pageGitHubBackup};
+      const ledger=state.page===&#x27;ledger&#x27;,notes=state.page===&#x27;notes&#x27;,ledgerFab=ledger&amp;&amp;state.ledgerTab===&#x27;流水&#x27;;
+      const fab=ledgerFab?listAddFab(&#x27;记一笔&#x27;,&#x27;data-action=&quot;add-entry&quot;&#x27;):notes?listAddFab(&#x27;新增记事&#x27;,&#x27;data-note-action=&quot;new&quot;&#x27;):&#x27;&#x27;;
       const settingsScreen=state.page===&#x27;settings&#x27;||state.page===&#x27;github&#x27;?`ks-${state.page}-screen`:&#x27;&#x27;;
-      const top=`&lt;header class=&quot;ks-top ${form?&#x27;ks-subpage&#x27;:&#x27;&#x27;}&quot;&gt;${header}&lt;/header&gt;`;
-      phone.innerHTML=`&lt;div class=&quot;ks-status&quot;&gt;&lt;span&gt;9:41&lt;/span&gt;&lt;span class=&quot;ks-signal&quot;&gt;${icon(&#x27;signal&#x27;)}${icon(&#x27;wifi&#x27;)}${icon(&#x27;battery-full&#x27;)}&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;ks-page-motion ${settingsScreen} ${ledger?&#x27;ks-ledger-screen&#x27;:&#x27;&#x27;} ${fab?&#x27;ks-ledger-with-fab&#x27;:&#x27;&#x27;}&quot;&gt;${ledger?`&lt;div class=&quot;ks-ledger-collapsible&quot;&gt;${top}&lt;/div&gt;${ledgerTabs()}${ledgerFilters()}`:top}&lt;main class=&quot;ks-main&quot;&gt;${pages[state.page]()}${state.notice?`&lt;p class=&quot;ks-success&quot; role=&quot;status&quot;&gt;${escapeText(state.notice)}&lt;/p&gt;`:&#x27;&#x27;}&lt;/main&gt;${fab?`&lt;button type=&quot;button&quot; class=&quot;ks-primary ks-ledger-fab&quot; data-action=&quot;add-entry&quot; aria-label=&quot;记一笔&quot;&gt;${icon(&#x27;plus&#x27;)}&lt;span&gt;记一笔&lt;/span&gt;&lt;/button&gt;`:&#x27;&#x27;}&lt;/div&gt;${form?&#x27;&#x27;:`&lt;nav class=&quot;ks-nav&quot; aria-label=&quot;主导航&quot;&gt;${navs.map(([id,name,ic])=&gt;`&lt;button type=&quot;button&quot; data-page=&quot;${id}&quot; class=&quot;cursor-interaction&quot; ${state.page===id?&#x27;aria-current=&quot;page&quot;&#x27;:&#x27;&#x27;}&gt;&lt;span&gt;${icon(ic)}&lt;/span&gt;${name}&lt;/button&gt;`).join(&#x27;&#x27;)}&lt;/nav&gt;`}&lt;div class=&quot;ks-home-indicator&quot; aria-hidden=&quot;true&quot;&gt;&lt;/div&gt;`;
+      const noteFilterAction=state.page===&#x27;notes&#x27;
+        ?`&lt;button type=&quot;button&quot; class=&quot;ks-icon-btn&quot; aria-label=&quot;${noteList.search&amp;&amp;!noteList.filter.query?&#x27;收起搜索&#x27;:&#x27;搜索记事&#x27;}&quot; data-note-action=&quot;search&quot;&gt;${icon(&#x27;search&#x27;)}&lt;/button&gt;&lt;button type=&quot;button&quot; class=&quot;ks-icon-btn&quot; aria-label=&quot;筛选记事&quot; data-note-action=&quot;filter&quot;&gt;${icon(&#x27;list-filter&#x27;)}&lt;/button&gt;`:&#x27;&#x27;;
+      const top=`&lt;header class=&quot;ks-top ${form?&#x27;ks-subpage&#x27;:&#x27;&#x27;}&quot;&gt;${header}${noteFilterAction}&lt;/header&gt;`;
+      phone.innerHTML=`&lt;div class=&quot;ks-status&quot;&gt;&lt;span&gt;9:41&lt;/span&gt;&lt;span class=&quot;ks-signal&quot;&gt;${icon(&#x27;signal&#x27;)}${icon(&#x27;wifi&#x27;)}${icon(&#x27;battery-full&#x27;)}&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;ks-page-motion ${settingsScreen} ${state.page===&#x27;notes&#x27;?&#x27;ks-notes-screen&#x27;:state.page===&#x27;note-form&#x27;?&#x27;ks-note-form-screen&#x27;:&#x27;&#x27;} ${ledger?&#x27;ks-ledger-screen&#x27;:&#x27;&#x27;}&quot;&gt;${ledger?`&lt;div class=&quot;ks-ledger-collapsible&quot;&gt;${top}&lt;/div&gt;${ledgerTabs()}${ledgerFilters()}`:top}&lt;main class=&quot;ks-main ${ledgerFab?&#x27;ks-list-add-fab-space&#x27;:&#x27;&#x27;}&quot;&gt;${pages[state.page]()}${state.notice?`&lt;p class=&quot;ks-success&quot; role=&quot;status&quot;&gt;${escapeText(state.notice)}&lt;/p&gt;`:&#x27;&#x27;}&lt;/main&gt;${fab}&lt;/div&gt;${form?&#x27;&#x27;:`&lt;nav class=&quot;ks-nav&quot; aria-label=&quot;主导航&quot;&gt;${navs.map(([id,name,ic])=&gt;`&lt;button type=&quot;button&quot; data-page=&quot;${id}&quot; class=&quot;cursor-interaction&quot; ${state.page===id?&#x27;aria-current=&quot;page&quot;&#x27;:&#x27;&#x27;}&gt;&lt;span&gt;${icon(ic)}&lt;/span&gt;${name}&lt;/button&gt;`).join(&#x27;&#x27;)}&lt;/nav&gt;`}&lt;div class=&quot;ks-home-indicator&quot; aria-hidden=&quot;true&quot;&gt;&lt;/div&gt;`;
       if(state.calcOpen){phone.insertAdjacentHTML(&#x27;beforeend&#x27;,calculatorSheet());phone.querySelector(&#x27;.ks-top&#x27;).inert=true;phone.querySelector(&#x27;.ks-main&#x27;).inert=true;updateCalculatorReadout();phone.querySelector(&#x27;[data-calc-action=cancel]&#x27;).focus({preventScroll:true});}
       if(state.deletePending){phone.insertAdjacentHTML(&#x27;beforeend&#x27;,deleteConfirmation());phone.querySelector(&#x27;.ks-top&#x27;).inert=true;phone.querySelector(&#x27;.ks-main&#x27;).inert=true;phone.querySelector(&#x27;[data-delete-action=cancel]&#x27;).focus({preventScroll:true});}
-      if(state.walletPickerOpen||state.ledgerFilterDraft||state.mealFilterOpen||state.singleSelection||state.mealPrepPickerDraft){
-        const panel=state.walletPickerOpen?walletRangeDialog():state.ledgerFilterDraft?ledgerFiltersDialog():state.mealFilterOpen?mealFiltersDialog():state.mealPrepPickerDraft?mealPreparationPickerDialog():singleSelectionPanel();
+      if(noteList.confirmation){
+        phone.insertAdjacentHTML(&#x27;beforeend&#x27;,noteConfirmation());
+        for(const child of phone.children)if(!child.classList.contains(&#x27;ks-modal-overlay&#x27;))child.inert=true;
+        phone.querySelector(&#x27;[data-note-action=cancel-confirm]&#x27;).focus({preventScroll:true});
+      }
+      if(noteList.draft||state.walletPickerOpen||state.ledgerFilterDraft||state.mealFilterOpen||state.singleSelection||state.mealPrepPickerDraft){
+        const panel=noteList.draft?noteFilterPanel():state.walletPickerOpen?walletRangeDialog():state.ledgerFilterDraft?ledgerFiltersDialog():state.mealFilterOpen?mealFiltersDialog():state.mealPrepPickerDraft?mealPreparationPickerDialog():singleSelectionPanel();
         phone.insertAdjacentHTML(&#x27;beforeend&#x27;,panel);
         for(const child of phone.children)if(!child.classList.contains(&#x27;ks-modal-overlay&#x27;))child.inert=true;
         phone.querySelector(&#x27;.ks-selection-panel [data-select-close]&#x27;).focus({preventScroll:true});
@@ -3722,10 +4180,10 @@ html&gt;body{padding:0}&lt;/style&gt;
         for(const child of phone.children)if(!child.classList.contains(&#x27;ks-modal-overlay&#x27;))child.inert=true;
         phone.querySelector(&#x27;[data-github-action=cancel]&#x27;).focus({preventScroll:true});
       }
-      if(state.localBackupDemo.restoreOpen){
-        phone.insertAdjacentHTML(&#x27;beforeend&#x27;,localRestoreDialog());
+      if(state.localBackupDemo.restoreOpen||state.localBackupDemo.summary){
+        phone.insertAdjacentHTML(&#x27;beforeend&#x27;,state.localBackupDemo.summary?localRestoreSummary():localRestoreDialog());
         for(const child of phone.children)if(!child.classList.contains(&#x27;ks-modal-overlay&#x27;))child.inert=true;
-        phone.querySelector(&#x27;[data-local-backup-action=close-restore]&#x27;).focus({preventScroll:true});
+        phone.querySelector(&#x27;[data-local-backup-action=close-restore],[data-local-backup-action=cancel-summary]&#x27;).focus({preventScroll:true});
       }
       if(state.csvDemo.previewOpen&amp;&amp;!state.singleSelection){
         phone.insertAdjacentHTML(&#x27;beforeend&#x27;,csvPreviewDialog());
@@ -3749,7 +4207,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         phone.querySelector(&#x27;[data-entry-category] [name=categoryName]&#x27;).focus({preventScroll:true});
       }
       if(state.page===&#x27;settings&#x27;)phone.querySelector(&#x27;.ks-settings-screen .ks-main&#x27;).scrollTop=settingsScrollTop;
-      if(keepingForm)phone.querySelector(&#x27;.ks-main&#x27;).scrollTop=formPosition;
+      if(keepingForm)phone.querySelector(formScroller).scrollTop=formPosition;
       if(state.addingMealOption){
         phone.insertAdjacentHTML(&#x27;beforeend&#x27;,mealOptionDialog());
         for(const child of phone.children)if(!child.classList.contains(&#x27;ks-modal-overlay&#x27;))child.inert=true;
@@ -3758,12 +4216,22 @@ html&gt;body{padding:0}&lt;/style&gt;
       if(state.page===&#x27;appearance&#x27;)updateAppearancePreview();
       globalThis.lucide?.createIcons({root:phone,attrs:{width:18,height:18}});
       if(ledger)attachLedgerScroll(ledgerPosition,ledgerCollapse,ledgerCompact);
+      if(notes){
+        const list=phone.querySelector(&#x27;[data-note-results]&#x27;),button=phone.querySelector(&#x27;.ks-list-add-fab&#x27;);
+        const nextKey=noteListQueryKey();
+        const update=()=&gt;button.classList.toggle(&#x27;ks-fab-compact&#x27;,list.scrollTop&gt;0);
+        list.scrollTop=noteScrollKey===nextKey?noteScrollTop:0;
+        noteScrollKey=nextKey;
+        update();
+        list.addEventListener(&#x27;scroll&#x27;,update,{passive:true});
+        forwardListAddFabScroll(button,list);
+      }
       rendering=false;
       const previousStack=previous?.stack??[],pageIndex=previousStack.indexOf(state.page);
       const stack=primary(state.page)?[state.page]:pageIndex&lt;0?[...previousStack,state.page]:previousStack.slice(0,pageIndex+1);
       rendered={page:state.page,modal:kind,local:key,stack};
       if(!reducedMotion.matches){
-        if(changingPage)animatePage(previous,rendered,oldPage,sourceRect,oldNav,oldHeight);
+        if(changingPage)animatePage(previous,rendered,oldPage,sourceRect,oldNav,oldFab,oldHeight,interrupted);
         if(localChanged){attachGhost(oldLocal);play(oldLocal,outFade,motion.local,discard(oldLocal));for(const node of localNodes())play(node,inFade,motion.local);}
         animateModal(previous?.modal||null,oldModal);
         if(previous?.page===&#x27;appearance&#x27;&amp;&amp;state.page===&#x27;appearance&#x27;){
@@ -3776,6 +4244,7 @@ html&gt;body{padding:0}&lt;/style&gt;
       if(changingPage&amp;&amp;!kind){const header=phone.querySelector(&#x27;.ks-top&#x27;);header.setAttribute(&#x27;tabindex&#x27;,&#x27;-1&#x27;);header.focus({preventScroll:true});}
     }
     function capture(){
+      captureNote();
       const form=phone.querySelector(&#x27;[data-meal-form]&#x27;);
       if(form){
         state.dishes=form.elements.dishes.value;state.note=form.elements.note.value;
@@ -3932,8 +4401,11 @@ html&gt;body{padding:0}&lt;/style&gt;
             state.csvMethod=value;break;
           case &#x27;csv-wallet&#x27;:
             state.csvWallet=value;break;
+          case &#x27;csv-note-author&#x27;:
+            state.csvNoteAuthor=value;break;
           case &#x27;currency&#x27;:
             state.walletEditDraft.code=value;break;
+          default: chooseNote(kind,value);
         }
       }
       state.singleSelection=null;render();
@@ -3981,7 +4453,8 @@ html&gt;body{padding:0}&lt;/style&gt;
       if(target)phone.querySelector(`[data-open-meal-preps=&quot;${target}&quot;]`)?.focus({preventScroll:true});
     }
     function cancelSelection(){
-      if(state.singleSelection)closeSingleSelection();
+      if(noteList.draft){noteList.draft=null;render();phone.querySelector(&#x27;[data-note-action=filter]&#x27;)?.focus({preventScroll:true});}
+      else if(state.singleSelection)closeSingleSelection();
       else if(state.mealPrepPickerDraft)closeMealPrepPicker(false);
       else if(state.walletPickerOpen)closeWalletPicker(&#x27;cancel&#x27;);
       else if(state.ledgerFilterDraft)closeLedgerFilters(false);
@@ -4079,6 +4552,8 @@ html&gt;body{padding:0}&lt;/style&gt;
       if(event.target.matches(&#x27;[data-meal-option-overlay]&#x27;)){closeMealOption();return;}
       const b=event.target.closest(&#x27;button&#x27;);if(!b)return;
       capture();state.notice=&#x27;&#x27;;
+      if(handleNoteClick(b))return;
+      if(b.dataset.action===&#x27;back&#x27;&amp;&amp;state.page.startsWith(&#x27;note-&#x27;)){noteBack();return;}
       if(b.hasAttribute(&#x27;data-select-close&#x27;)){cancelSelection();return;}
       if(b.dataset.selectOpen){state.singleSelection=b.dataset.selectOpen;render();return;}
       if(b.dataset.openMealPreps){
@@ -4106,7 +4581,9 @@ html&gt;body{padding:0}&lt;/style&gt;
         else if(action===&#x27;manual&#x27;){state.notice=&#x27;完整备份已导出并校验（示意）&#x27;;}
         else if(action===&#x27;open-restore&#x27;){demo.restoreOpen=true;}
         else if(action===&#x27;close-restore&#x27;){demo.restoreOpen=false;}
-        else if(action===&#x27;pick-candidate&#x27;||action===&#x27;pick-file&#x27;){demo.restoreOpen=false;state.notice=&#x27;已进入完整恢复预览（示意）&#x27;;}
+        else if(action===&#x27;pick-candidate&#x27;||action===&#x27;pick-file&#x27;){demo.restoreOpen=false;demo.summary=b.dataset.backupVersion||&#x27;legacy&#x27;;}
+        else if(action===&#x27;cancel-summary&#x27;)demo.summary=null;
+        else if(action===&#x27;restore&#x27;){demo.summary=null;state.notice=&#x27;保护文件已校验，完整恢复已提交（示意）&#x27;;}
         render();return;
       }
       if(b.dataset.csvKind){state.csvDemo.kind=b.dataset.csvKind;render();return;}
@@ -4116,8 +4593,8 @@ html&gt;body{padding:0}&lt;/style&gt;
         else if(action===&#x27;preview&#x27;){demo.previewOpen=true;}
         else if(action===&#x27;close-preview&#x27;){demo.previewOpen=false;}
         else if(action===&#x27;commit&#x27;){demo.previewOpen=false;state.notice=`CSV 导入已提交（新增 ${demo.additions} 条）`;}
-        else if(action===&#x27;template&#x27;){state.notice=`${demo.kind===&#x27;MEALS&#x27;?&#x27;用餐&#x27;:&#x27;记账&#x27;} CSV 模板已导出（示意）`;}
-        else if(action===&#x27;export&#x27;){state.notice=`${demo.kind===&#x27;MEALS&#x27;?&#x27;用餐&#x27;:&#x27;记账&#x27;} CSV 已导出（示意）`;}
+        else if(action===&#x27;template&#x27;){state.notice=`${csvLabels[demo.kind]} CSV 模板已导出（示意）`;}
+        else if(action===&#x27;export&#x27;){state.notice=`${csvLabels[demo.kind]} CSV 已导出（示意）`;}
         render();return;
       }
       if(b.dataset.action===&#x27;cancel-entry-category&#x27;){closeEntryCategory();return;}
@@ -4393,7 +4870,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         });
         return;
       }
-      if(b.dataset.action===&#x27;back&#x27;){if(state.page===&#x27;meal-form&#x27;)state.date=state.mealBrowseDate;state.page=state.page===&#x27;entry&#x27;?state.entryReturn:state.page===&#x27;category-detail&#x27;?state.categoryDetailReturn:state.page===&#x27;category-owned&#x27;?&#x27;category-manager&#x27;:state.page===&#x27;category-manager&#x27;?state.categoryReturn:[&#x27;appearance&#x27;,&#x27;github&#x27;,&#x27;local-backup&#x27;,&#x27;csv-transfer&#x27;].includes(state.page)?&#x27;settings&#x27;:state.page===&#x27;meal-form&#x27;?state.mealReturn:&#x27;ledger&#x27;;render();return;}
+      if(b.dataset.action===&#x27;back&#x27;){if(state.page===&#x27;meal-form&#x27;)state.date=state.mealBrowseDate;state.page=state.page===&#x27;entry&#x27;?state.entryReturn:state.page===&#x27;category-detail&#x27;?state.categoryDetailReturn:state.page===&#x27;category-owned&#x27;?&#x27;category-manager&#x27;:state.page===&#x27;category-manager&#x27;?state.categoryReturn:[&#x27;meal-methods&#x27;,&#x27;meal-preparations&#x27;].includes(state.page)?&#x27;meal-settings&#x27;:[&#x27;meal-settings&#x27;,&#x27;ledger-settings&#x27;,&#x27;appearance&#x27;,&#x27;github&#x27;,&#x27;local-backup&#x27;,&#x27;csv-transfer&#x27;].includes(state.page)?&#x27;settings&#x27;:state.page===&#x27;meal-form&#x27;?state.mealReturn:&#x27;ledger&#x27;;render();return;}
       if(b.dataset.addMealOption){state.addingMealOption=b.dataset.addMealOption;render();return;}
       if(b.dataset.action===&#x27;cancel-meal-option&#x27;){closeMealOption();return;}
     });
@@ -4469,9 +4946,11 @@ html&gt;body{padding:0}&lt;/style&gt;
       if(!modalKind())return;
       if(event.key===&#x27;Escape&#x27;){
         event.preventDefault();
-        if(state.githubDemo.review){
+        if(noteList.confirmation){noteList.confirmation=null;render();}
+        else if(noteList.draft)cancelSelection();
+        else if(state.githubDemo.review){
           state.githubDemo.review=null;render();phone.querySelector(&#x27;[data-github-action=restore-preview]&#x27;)?.focus({preventScroll:true});
-        }else if(state.localBackupDemo.restoreOpen){state.localBackupDemo.restoreOpen=false;render();}
+        }else if(state.localBackupDemo.restoreOpen||state.localBackupDemo.summary){state.localBackupDemo.restoreOpen=false;state.localBackupDemo.summary=null;render();}
         else if(state.csvDemo.previewOpen&amp;&amp;!state.singleSelection){state.csvDemo.previewOpen=false;render();}
         else if(state.addingMealOption)closeMealOption();
         else if(state.mealCalendar)closeMealCalendar(false);
@@ -4496,6 +4975,13 @@ html&gt;body{padding:0}&lt;/style&gt;
     });
     phone.addEventListener(&#x27;change&#x27;,event=&gt;{
       const e=event.target;
+      if(e.matches(&#x27;[data-github-legacy]&#x27;)){state.githubDemo.legacy=e.checked;return;}
+      if(e.matches(&#x27;[data-note-toggle]&#x27;)){toggleNoteDone(notesDemo.find(n=&gt;n.id===e.dataset.noteToggle));render();return;}
+      if(e.matches(&#x27;[data-note-preferences] input&#x27;)){
+        notePreferences[e.name]=e.checked;
+        if(e.name===&#x27;completed&#x27;)normalizeNoteFilter();
+        return;
+      }
       if(e.matches(&#x27;[data-filter-group] input[type=checkbox]&#x27;)){
         const group=e.closest(&#x27;[data-filter-group]&#x27;),key=group.dataset.filterGroup;
         const options=[...group.querySelectorAll(&#x27;input&#x27;)].map(input=&gt;input.value);
@@ -4531,6 +5017,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         render();phone.querySelector(&#x27;.ks-selection-body&#x27;).scrollTop=scroll;
         phone.querySelector(`[data-wallet-option=${id}]`).focus({preventScroll:true});return;
       }
+      if(e.matches(&#x27;[data-note-form] [name=due]&#x27;)){captureNote();render();return;}
       if(e.matches(&#x27;[data-meal-filter-form] input[type=date]&#x27;)){
         const panelBody=phone.querySelector(&#x27;.ks-selection-panel .ks-selection-body&#x27;),scroll=panelBody?panelBody.scrollTop:0;
         const name=e.name;
@@ -4544,6 +5031,17 @@ html&gt;body{padding:0}&lt;/style&gt;
     });
     phone.addEventListener(&#x27;input&#x27;,event=&gt;{
       const e=event.target;
+      if(e.matches(&#x27;[data-note-search]&#x27;)){
+        noteList.filter.query=e.value;
+        noteScrollKey=noteListQueryKey();
+        const results=phone.querySelector(&#x27;[data-note-results]&#x27;);
+        results.innerHTML=noteResults();
+        results.scrollTop=0;
+        phone.querySelector(&#x27;[data-note-action=search]&#x27;).ariaLabel=e.value?&#x27;搜索记事&#x27;:&#x27;收起搜索&#x27;;
+        phone.querySelector(&#x27;[data-note-clear]&#x27;).hidden=JSON.stringify(noteList.filter)===JSON.stringify(blankNoteFilter());
+        globalThis.lucide?.createIcons({root:results,attrs:{width:18,height:18}});
+        return;
+      }
       if(e.matches(&#x27;[data-meal-filter-form] [name=keyword]&#x27;)){
         state.mealFilterDraft.keyword=e.value;
         const clearBtn=e.form.querySelector(&#x27;[data-clear-meal-keyword]&#x27;);
@@ -4619,6 +5117,7 @@ html&gt;body{padding:0}&lt;/style&gt;
     });
     phone.addEventListener(&#x27;submit&#x27;,event=&gt;{
       event.preventDefault();const f=event.target;capture();
+      if(handleNoteSubmit(f))return;
       if(f.matches(&#x27;[data-entry-time]&#x27;)){closeEntryTime(true);return;}
       if(f.matches(&#x27;[data-meal-option-form]&#x27;)){
         const name=f.elements.optionName.value.trim(),method=state.addingMealOption===&#x27;method&#x27;;

@@ -41,6 +41,11 @@
       const kind=state.singleSelection,wallet=entryWallet(),scope=financialScopeOf(state.entryType);
       const managedWallet=state.categoryWalletId==='GLOBAL'?null:wallets.find(w=>w.id===state.categoryWalletId);
       let title,choices,current,subtitle='',footer='';
+      const note=noteSelection(kind);
+      if(note){
+        const [title,choices,current]=note;
+        return selectionPanel(title,choices.map(option=>selectionOption(option,option[0]===current,'data-select-value')).join(''));
+      }
       switch(kind){
         case 'entry-wallet':
           title='选择钱包';choices=wallets.filter(w=>!w.archived).map(walletSelectionOption);current=wallet?.id;break;
@@ -65,6 +70,9 @@
           title='选择调色板';choices=appearancePalettes;current=state.appearanceDraft.presetColor;break;
         case 'csv-method':
           title='选择映射 外送';choices=mealMethods.map(m=>[m,m]);current=state.csvMethod;break;
+        case 'csv-note-author':
+          title='映射记入者 随手记录';choices=noteAuthors.map(o=>[o.id,o.name,o.archived?'已停用':'']);
+          current=state.csvNoteAuthor;break;
         case 'csv-wallet':
           title='选择映射 随身账户 · CNY';choices=wallets.filter(w=>w.code==='CNY').map(walletSelectionOption);current=state.csvWallet;break;
         case 'currency':

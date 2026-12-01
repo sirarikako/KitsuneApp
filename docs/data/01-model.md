@@ -1,13 +1,13 @@
-# v1 数据模型与通用约定
+# 数据模型与通用约定
 
 ## 1. 版本与数据边界
 
-| 概念 | v1 约定 |
+| 概念 | 当前约定 |
 | --- | --- |
-| Room 数据库 schemaVersion | 当前为 3，支持从 1 或 2 自动迁移 |
-| 完整 JSON formatVersion | 数字 `1` |
+| Room 数据库 schemaVersion | 当前为 5，支持从 1～4 非破坏性迁移 |
+| 完整 JSON formatVersion | 数字 `3` |
 | 完整 JSON format | 固定字符串 `kitsune-backup` |
-| CSV | 两套固定表头，称为 meals-v1 和 ledger-v1；不在文件开头插入非 CSV 注释 |
+| CSV | 三套固定表头，称为 meals-v1、ledger-v1 和 notes-v1；不在文件开头插入非 CSV 注释 |
 | 应用版本 | 与上述格式版本独立，初始化工程时记录 |
 
 完整 JSON 是模块业务数据和可迁移设置的快照。CSV 是记录交换格式，不用于完整恢复钱包初始余额、方式配置或主题。Room 表可以使用规范化关系，JSON 使用便于迁移的聚合结构，二者不要求字段布局完全相同。
@@ -49,7 +49,7 @@
 
 ## 3. 逻辑实体与约束
 
-普通业务实体共有 `id,createdAt,updatedAt`。以下列出其余字段；所有字段的序列化类型以[JSON v1 契约](02-json.md#4-json-v1)为准。
+普通业务实体共有 `id,createdAt,updatedAt`。以下列出其余字段；所有字段的序列化类型以[JSON 完整备份契约](02-json.md#4-json-完整备份)为准。
 
 ### 3.1 用餐
 
@@ -79,7 +79,7 @@ Wallet 字段：`name,normalizedName,currencyCode,currencyScale,openingBalanceMi
 - normalizedName 只用于匹配，不作为外键；同名映射不明确时必须在预览阶段解决，不能随意选第一个钱包。
 - `separateAccounting` 为布尔值，创建默认 `false`；它只影响查询的默认钱包范围，余额及历史记录按原有钱包 ID 不变。独立核算钱包仍进入完整 JSON 备份和恢复，不能在 CSV 导出或导入时因默认筛选被漏掉。修改此值允许在钱包已有流水后进行。
 - 余额为派生值，不导出 currentBalance 或余额缓存，也不以缓存覆盖流水。
-- 早期 v1 JSON 快照的字段缺省迁移及严格校验例外，统一按 [JSON v1 契约](02-json.md#41-顶层结构) 执行。
+- 早期 v1 JSON 快照的字段缺省迁移及严格校验例外，统一按 [JSON 完整备份契约](02-json.md#41-顶层结构) 执行。
 - `incomeCategoryMode`／`expenseCategoryMode` 的枚举值为 DEFAULT／CUSTOM，分别决定该钱包收入／支出的可用类别集合，创建默认 DEFAULT；`separateAccounting` 与类别模式相互独立。
 - Category 新增 `walletId`：PREPARATION 及通用 INCOME／EXPENSE 分类的值为 null，专属收入／支出分类为存在的钱包 UUID。收入和支出各仅有一个 `walletId=null,isDefault=true` 的全局“未分类”兜底项；`walletId!=null` 的分类必须 `isDefault=false`，且不能使用保留显示名“未分类”。
 - Category 的可空 `icon` 仅适用于普通 INCOME／EXPENSE 分类。可选值为 `FOOD`、`TRANSPORT`、`HOME`、`WORK`、`MONEY`、`SHOPPING`、`HEALTH`、`GIFT`、`EDUCATION`、`TRAVEL`、`ENTERTAINMENT`；空值使用默认图标。更改图标不改变分类 ID。
@@ -142,7 +142,7 @@ v1 只导出以上主题偏好；计算出的整套色板、壁纸颜色、系�
 
 ImportReceipt 字段：`kind,sha256,importedAt`，联合唯一键为 `(kind,sha256)`。
 
-- kind 为 MEALS 或 LEDGER；sha256 为成功导入的原文件字节 SHA-256，小写 64 位十六进制字符串，包含原文件的 BOM 和换行差异。
+- kind 为 MEALS、LEDGER 或 NOTES；sha256 为成功导入的原文件字节 SHA-256，小写 64 位十六进制字符串，包含原文件的 BOM 和换行差异。
 - importedAt 为 UTC 时间；只有成功新增至少一条记录后，才在同一事务中保存凭据。
 - 凭据随 JSON 迁移，用于恢复后识别同一个无 ID 文件。不同字节的文件不保证凭摘要去重，仍需 ID 与冲突校验。
 - 不保存源绝对路径或原 CSV 内容；取消、失败及纯重复无新增的操作不创建凭据或新数据修订。
@@ -172,3 +172,11 @@ GitHub 另行持久化以下本机状态，调度和交互见 [GitHub 私有库�
 | 暂停原因、事件标识与已处理提醒 | 冲突、连接异常和恢复待授权持久化为本机状态。用户确认对应远端版本并成功发布后解除暂停。提醒的选择随本次事件保存，取消、重启或「立即备份」不会解除暂停。 |
 | 仓库容量提醒阈值、仓库 ID、最近有效容量（KB）与检查时间、检查状态、待提醒状态、上次已提示容量 | 阈值为本机设置，随 App 重启保留。读数和提醒按仓库 ID 归属。查询失败不使用零值替代。计量与去重见 [仓库容量提醒规则](../features/09-backup.md#仓库容量提醒)。 |
 
+
+### 3.7 记事
+
+- `NoteRecord` 使用独立 UUID。用户可编辑的 `recordedDate`、`recordedTime` 分别使用业务本地日期和 24 小时制分钟，`dueDate` 是可空日期。创建和更新时间遵循通用 UTC 审计约定。
+- `authorId` 必填，`categoryId` 可空。标题可空字符串，表单保存时去除首尾空白。正文必须含非空白字符，标题和正文遵循通用字节限制，正文保留换行及原始空格。
+- `status` 为 TODO、IN_PROGRESS、ON_HOLD、DONE 或 NOTE，默认 TODO。置顶 `pinned` 默认 false。`completedAt` 仅在 DONE 时必填，由应用在进入 DONE 时记录，保持 DONE 不改写，退出 DONE 清空。
+- `NoteAuthor`、`NoteCategory` 两域分别沿用主数据的名称、规范化唯一键、排序、停用及审计约定。分类名“未分类”保留给空引用。历史引用和停用主数据保留，录入只选可用项。
+- `NotePreferences` 为单例，默认范围为 ALL、排序为 PRIORITY，全部隐藏完成项，首页显示概览。默认记入者必须可用；停用默认项时以排序、ID 顺序选中首个可用项，至少留一个可用项。新库和 v4 → v5 迁移各播种一次“本人”，迁移保留现有安装归属、任务代次、业务修订和设置，仅更新数组计数。记录、主数据和可迁移偏好通过统一提交事务更新。
