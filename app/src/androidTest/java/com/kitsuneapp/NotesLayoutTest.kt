@@ -166,8 +166,8 @@ class NotesLayoutTest {
 
     @Test
     fun notesHeaderCollapsesIntoSingleRowAndHandlesSearchFilterAndTabs() {
-        val notes = (1..20).map { index ->
-            note("n-$index", "记事条目 $index", recordedTime = "09:%02d".format(index))
+        val notes = (1..60).map { index ->
+            note("n-$index", "记事条目 $index", recordedTime = "%02d:%02d".format(9 + index / 60, index % 60))
         }
         var range by mutableStateOf(NoteRange.ALL)
         var filter by mutableStateOf(NoteFilter(pinned = false))
