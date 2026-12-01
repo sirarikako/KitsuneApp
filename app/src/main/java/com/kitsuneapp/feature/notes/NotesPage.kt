@@ -1,30 +1,51 @@
 package com.kitsuneapp.feature.notes
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.kitsuneapp.AppViewModel
 import com.kitsuneapp.R
 import com.kitsuneapp.data.*
 import com.kitsuneapp.ui.*
 import java.time.LocalDate
+import kotlin.math.roundToInt
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun NotesPage(
     records: Records,
@@ -36,6 +57,44 @@ internal fun NotesPage(
     model: AppViewModel,
     open: (String) -> Unit,
     viewNote: (String) -> Unit,
+    active: Boolean = true,
+    returningFromRecord: Boolean = false,
+) {
+    val busy by model.busy.collectAsState()
+    val error by model.error.collectAsState()
+    NotesPageContent(
+        records = records,
+        today = today,
+        range = range,
+        changeRange = changeRange,
+        filter = filter,
+        changeFilter = changeFilter,
+        busy = busy,
+        error = error,
+        toggleCompleted = { id, checked -> model.save { setNoteCompleted(id, checked) } },
+        open = open,
+        viewNote = viewNote,
+        active = active,
+        returningFromRecord = returningFromRecord,
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun NotesPageContent(
+    records: Records,
+    today: LocalDate,
+    range: NoteRange,
+    changeRange: (NoteRange) -> Unit,
+    filter: NoteFilter,
+    changeFilter: (NoteFilter) -> Unit,
+    busy: Boolean,
+    error: String?,
+    toggleCompleted: (String, Boolean) -> Unit,
+    open: (String) -> Unit,
+    viewNote: (String) -> Unit,
+    active: Boolean = true,
+    returningFromRecord: Boolean = false,
 ) {
     val preferences = records.notePreferences
     var showFilter by rememberSaveable { mutableStateOf(false) }
@@ -45,9 +104,18 @@ internal fun NotesPage(
     var selectedSort by rememberSaveable(preferences.sort) { mutableStateOf<NoteSort?>(null) }
     var showSort by rememberSaveable { mutableStateOf(false) }
     val sort = selectedSort ?: preferences.sort
-    val busy by model.busy.collectAsState()
-    val error by model.error.collectAsState()
     val listState = rememberLazyListState()
+    var titleHeight by remember { mutableIntStateOf(0) }
+    var sortHeight by remember { mutableIntStateOf(0) }
+    var collapsed by rememberSaveable { mutableFloatStateOf(0f) }
+    var compactFab by rememberSaveable { mutableStateOf(false) }
+    val searchOpen = showSearch || filter.query.isNotEmpty()
+    val filterActive = filter.hasConditions
+    val searchLabel = if (showSearch && filter.query.isEmpty()) "收起搜索" else "搜索记事"
+    val fullyCollapsed by remember { derivedStateOf { collapsed >= 1f } }
+    val compactActionsActive by remember { derivedStateOf { collapsed >= 0.5f } }
+    val collapseEnabled by rememberUpdatedState(!searchOpen)
+
     val visible = remember(records.notes, range, preferences.showCompletedInAll, filter, sort, today) {
         records.notes.asSequence()
             .filter { it.inRange(range, preferences.showCompletedInAll) && filter.matches(it, today) }
@@ -55,6 +123,18 @@ internal fun NotesPage(
     }
     val authorNames = remember(records.noteAuthors) { records.noteAuthors.associate { it.id to it.name } }
     val categoryNames = remember(records.noteCategories) { records.noteCategories.associate { it.id to it.name } }
+
+    LaunchedEffect(active) {
+        // Restoring the list alone would shift the return target if the header were expanded.
+        if (active && !returningFromRecord) {
+            collapsed = 0f
+            compactFab = false
+        }
+    }
+    LaunchedEffect(searchOpen) {
+        if (searchOpen && collapsed > 0f) collapsed = 0f
+    }
+
     // The scroll position returns with the page and resets only when its query changes in place.
     var viewKey by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(range, filter, sort) {
@@ -62,42 +142,119 @@ internal fun NotesPage(
         if (viewKey.isNotEmpty() && viewKey != next) listState.scrollToItem(0)
         viewKey = next
     }
-    Column(Modifier.fillMaxSize()) {
-        Header("记事", action = {
-            SquareIcon(designIcon(R.drawable.ks_search), if (showSearch && filter.query.isEmpty()) "收起搜索" else "搜索记事") {
-                showSearch = !showSearch || filter.query.isNotEmpty()
-                focusSearch = showSearch
+
+    val scroll = remember(listState, active) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (!collapseEnabled || available.y <= 0f || collapsed == 0f) return Offset.Zero
+                val height = titleHeight + sortHeight
+                if (height == 0) return Offset.Zero
+                // Give the first part of a reverse gesture to the header, keeping the current list item anchored.
+                val expanded = minOf(available.y, height * collapsed)
+                collapsed = (collapsed - expanded / height).coerceAtLeast(0f)
+                return Offset(0f, expanded)
             }
-            SquareIcon(designIcon(R.drawable.ks_list_filter), "筛选记事") { showFilter = true }
-        })
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            Tabs(NoteRange.entries.map { it.label }, range.ordinal) { changeRange(NoteRange.entries[it]) }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (!listState.canScrollBackward) {
+                    collapsed = 0f
+                    compactFab = false
+                } else if (consumed.y < 0f) {
+                    if (collapseEnabled) {
+                        val height = titleHeight + sortHeight
+                        if (height > 0) collapsed = (collapsed - consumed.y / height).coerceAtMost(1f)
+                    }
+                    compactFab = true
+                }
+                return Offset.Zero
+            }
         }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-            if (showSearch || filter.query.isNotEmpty()) {
-                Field("搜索标题或内容", filter.query, { changeFilter(filter.copy(query = it)) },
-                    Modifier.padding(top = 8.dp).focusRequester(searchFocus),
-                    placeholder = "搜索标题或内容", showLabel = false)
-                LaunchedEffect(focusSearch) {
-                    if (focusSearch) {
-                        searchFocus.requestFocus()
-                        focusSearch = false
+    }
+    if (active) {
+        LaunchedEffect(listState) {
+            snapshotFlow { listState.canScrollBackward }.collect { awayFromTop ->
+                if (!awayFromTop) {
+                    collapsed = 0f
+                    compactFab = false
+                }
+            }
+        }
+    }
+
+    val onSearchClick = {
+        if (collapsed > 0f) {
+            collapsed = 0f
+            showSearch = true
+            focusSearch = true
+        } else {
+            showSearch = !showSearch || filter.query.isNotEmpty()
+            focusSearch = showSearch
+        }
+    }
+    val onFilterClick = { showFilter = true }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.collapsibleHeaderPart(fullyCollapsed, { collapsed }) { titleHeight = it }) {
+                Header("记事", action = {
+                    val actionModifier = if (compactActionsActive) Modifier.inert("expanded-header-actions") else Modifier
+                    NoteHeaderIconButton(
+                        icon = designIcon(R.drawable.ks_search),
+                        label = searchLabel,
+                        active = false,
+                        modifier = actionModifier,
+                        onClick = onSearchClick,
+                    )
+                    NoteHeaderIconButton(
+                        icon = designIcon(R.drawable.ks_list_filter),
+                        label = "筛选记事",
+                        active = filterActive,
+                        modifier = actionModifier,
+                        onClick = onFilterClick,
+                    )
+                })
+            }
+            NotesTabBar(
+                selected = range,
+                onSelect = changeRange,
+                collapsed = { collapsed },
+                actionsActive = compactActionsActive,
+                searchLabel = searchLabel,
+                filterActive = filterActive,
+                onSearch = onSearchClick,
+                onFilter = onFilterClick,
+            )
+            if (searchOpen) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    Field("搜索标题或内容", filter.query, { changeFilter(filter.copy(query = it)) },
+                        Modifier.padding(top = 8.dp).focusRequester(searchFocus),
+                        placeholder = "搜索标题或内容", showLabel = false)
+                    LaunchedEffect(focusSearch) {
+                        if (focusSearch) {
+                            searchFocus.requestFocus()
+                            focusSearch = false
+                        }
                     }
                 }
             }
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
-                if (filter.hasConditions || filter.query.isNotEmpty()) {
-                    TextAction("清除筛选", { changeFilter(NoteFilter()) }, leading = designIcon(R.drawable.ks_x))
+            Box(Modifier.collapsibleHeaderPart(fullyCollapsed, { collapsed }) { sortHeight = it }) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
+                        if (filter.hasConditions || filter.query.isNotEmpty()) {
+                            TextAction("清除筛选", { changeFilter(NoteFilter()) }, leading = designIcon(R.drawable.ks_x))
+                        }
+                        TextAction(sort.label, { showSort = true }, leading = designIcon(R.drawable.ks_arrow_down_wide_narrow),
+                            modifier = Modifier.semantics { contentDescription = "记事排序" })
+                    }
+                    error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 }
-                TextAction(sort.label, { showSort = true }, leading = designIcon(R.drawable.ks_arrow_down_wide_narrow),
-                    modifier = Modifier.semantics { contentDescription = "记事排序" })
             }
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-        }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            LazyColumn(Modifier.fillMaxSize(), state = listState,
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = ListAddFabBottomPadding),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth().then(if (active) Modifier.nestedScroll(scroll) else Modifier),
+                state = listState,
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = ListAddFabBottomPadding),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 if (visible.isEmpty()) item {
                     EmptyState(if (filter.hasConditions || filter.query.isNotBlank()) "没有符合条件的记事"
                         else if (range == NoteRange.ALL) "暂无记事" else "暂无${range.label}事项")
@@ -106,12 +263,12 @@ internal fun NotesPage(
                     NoteCard(
                         note, today, authorNames.getValue(note.authorId), categoryNames[note.categoryId] ?: "未分类",
                         busy, { viewNote(note.id) },
-                    ) { checked -> model.save { setNoteCompleted(note.id, checked) } }
+                    ) { checked -> toggleCompleted(note.id, checked) }
                 }
             }
-            ListAddFab("新增记事", !listState.canScrollBackward, { open("noteForm/-") },
-                remember(listState) { ListFabScrollTarget(listState) }, enabled = !busy)
         }
+        ListAddFab("新增记事", !compactFab, { open("noteForm/-") },
+            remember(listState, scroll) { ListFabScrollTarget(listState, scroll) }, enabled = !busy)
     }
     if (showFilter) {
         val statuses = remember(range, preferences.showCompletedInAll) {
@@ -130,6 +287,176 @@ internal fun NotesPage(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
+private fun NotesTabBar(
+    selected: NoteRange,
+    onSelect: (NoteRange) -> Unit,
+    collapsed: () -> Float,
+    actionsActive: Boolean,
+    searchLabel: String,
+    filterActive: Boolean,
+    onSearch: () -> Unit,
+    onFilter: () -> Unit,
+) {
+    val actionAlpha = { ((collapsed() - 0.35f) / 0.65f).coerceIn(0f, 1f) }
+    val actionModifier = (if (actionsActive) Modifier else Modifier.inert("collapsed-toolbar-actions"))
+        .graphicsLayer { alpha = actionAlpha() }
+    Column(Modifier.fillMaxWidth()) {
+        Layout(
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp).clipToBounds(),
+            content = {
+                FlowRow(
+                    Modifier.selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    NoteRange.entries.forEach { option ->
+                        val active = option == selected
+                        Column(
+                            Modifier.width(IntrinsicSize.Max).widthIn(min = 44.dp).heightIn(min = 48.dp).fillMaxRowHeight()
+                                .selectable(active, role = Role.Tab, onClick = { onSelect(option) }),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Bottom,
+                        ) {
+                            Text(
+                                option.label,
+                                Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
+                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (active) MaterialTheme.colorScheme.onSurface
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                            Spacer(
+                                Modifier.fillMaxWidth().height(2.dp)
+                                    .background(if (active) MaterialTheme.colorScheme.onSurface else Color.Transparent),
+                            )
+                        }
+                    }
+                }
+                Box(
+                    Modifier.padding(horizontal = 4.dp).width(1.dp).height(18.dp)
+                        .graphicsLayer { alpha = actionAlpha() }
+                        .background(MaterialTheme.colorScheme.outlineVariant),
+                )
+                Row(actionModifier, verticalAlignment = Alignment.CenterVertically) {
+                    NoteCompactIconButton(
+                        icon = designIcon(R.drawable.ks_search),
+                        label = searchLabel,
+                        active = false,
+                        onClick = onSearch,
+                    )
+                    NoteCompactIconButton(
+                        icon = designIcon(R.drawable.ks_list_filter),
+                        label = "筛选记事",
+                        active = filterActive,
+                        onClick = onFilter,
+                    )
+                }
+            },
+        ) { measurables, constraints ->
+            val loose = constraints.copy(minWidth = 0, minHeight = 0)
+            val dividerPlaceable = measurables[1].measure(loose)
+            val actionsPlaceable = measurables[2].measure(loose)
+            val maxH = if (constraints.hasBoundedHeight) constraints.maxHeight else 10_000
+            val tabsSingleRowWidth = measurables[0].maxIntrinsicWidth(maxH)
+            val singleRow = tabsSingleRowWidth + dividerPlaceable.width + actionsPlaceable.width <= constraints.maxWidth
+            if (singleRow) {
+                val maxTabsWidth = (constraints.maxWidth - dividerPlaceable.width - actionsPlaceable.width).coerceAtLeast(0)
+                val tabsPlaceable = measurables[0].measure(loose.copy(maxWidth = maxTabsWidth))
+                val height = maxOf(tabsPlaceable.height, actionsPlaceable.height)
+                layout(constraints.maxWidth, height) {
+                    tabsPlaceable.placeRelative(0, height - tabsPlaceable.height)
+                    dividerPlaceable.placeRelative(
+                        constraints.maxWidth - actionsPlaceable.width - dividerPlaceable.width,
+                        (height - dividerPlaceable.height) / 2,
+                    )
+                    actionsPlaceable.placeRelative(
+                        constraints.maxWidth - actionsPlaceable.width,
+                        (height - actionsPlaceable.height) / 2,
+                    )
+                }
+            } else {
+                val tabsPlaceable = measurables[0].measure(loose.copy(maxWidth = constraints.maxWidth))
+                val extraHeight = (actionsPlaceable.height * actionAlpha()).roundToInt()
+                val height = tabsPlaceable.height + extraHeight
+                layout(constraints.maxWidth, height) {
+                    tabsPlaceable.placeRelative(0, 0)
+                    if (extraHeight > 0) {
+                        actionsPlaceable.placeRelative(
+                            constraints.maxWidth - actionsPlaceable.width,
+                            tabsPlaceable.height,
+                        )
+                    }
+                }
+            }
+        }
+        HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+@Composable
+private fun NoteHeaderIconButton(
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val semanticsModifier = if (active) Modifier.semantics { selected = true } else Modifier
+    Box(
+        modifier.size(48.dp)
+            .then(semanticsModifier)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(44.dp).clip(ControlShape)
+                .background(if (active) colors.primaryContainer else colors.surface)
+                .border(1.dp, if (active) colors.primary else colors.outlineVariant, ControlShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            NoteActionGlyph(icon, label, active, if (active) colors.primary else colors.onSurface)
+        }
+    }
+}
+
+@Composable
+private fun NoteCompactIconButton(
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val semanticsModifier = if (active) Modifier.semantics { selected = true } else Modifier
+    Box(
+        Modifier.size(48.dp)
+            .clip(CircleShape)
+            .then(semanticsModifier)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        NoteActionGlyph(icon, label, active, if (active) colors.primary else colors.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun NoteActionGlyph(icon: ImageVector, label: String, active: Boolean, tint: Color) {
+    Box(contentAlignment = Alignment.Center) {
+        Icon(icon, label, Modifier.size(18.dp), tint = tint)
+        if (active) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 3.dp, y = (-3).dp)
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+            )
+        }
+    }
+}
+
+@Composable
 private fun NoteCard(
     note: NoteRecord,
     today: LocalDate,
@@ -139,35 +466,142 @@ private fun NoteCard(
     onClick: () -> Unit,
     toggle: (Boolean) -> Unit,
 ) {
-    Paper(recordBounds(Modifier, note.id).clip(CardShape).clickable(enabled = !busy, onClick = onClick), padding = 8) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val scheme = MaterialTheme.colorScheme
+    val completed = note.status == NoteStatus.DONE
+    val overdue = note.overdue(today)
+    Surface(
+        modifier = recordBounds(Modifier, note.id).fillMaxWidth().clip(CardShape).clickable(enabled = !busy, onClick = onClick),
+        shape = CardShape,
+        color = scheme.surface,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
+    ) {
+        Row(Modifier.fillMaxWidth()) {
             if (note.status == NoteStatus.NOTE) {
                 Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                    Icon(designIcon(R.drawable.ks_notebook_pen), "备忘", Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(
+                        designIcon(R.drawable.ks_notebook_pen),
+                        "备忘",
+                        Modifier.size(18.dp),
+                        tint = scheme.onSurfaceVariant,
+                    )
                 }
             } else {
-                val completed = note.status == NoteStatus.DONE
-                Checkbox(completed, toggle, enabled = !busy,
-                    modifier = Modifier.semantics { contentDescription = if (completed) "恢复为未处理" else "完成记事" })
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(note.displayTitle, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val summary = remember(note) { note.summary }
-                if (summary.isNotEmpty()) Secondary(summary, lines = 2)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Tag(note.status.label)
-                    Tag(category)
-                    if (note.pinned) Tag("置顶")
-                }
-                NoteDeadline(note, today)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Secondary(author, lines = 1)
-                    Secondary("${note.recordedDate} ${note.recordedTime}")
+                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                    Checkbox(
+                        checked = completed,
+                        onCheckedChange = toggle,
+                        enabled = !busy,
+                        modifier = Modifier.semantics {
+                            contentDescription = if (completed) "恢复为未处理" else "完成记事"
+                        },
+                        colors = CheckboxDefaults.colors(
+                            checkedColor = scheme.primary,
+                            uncheckedColor = scheme.onSurfaceVariant,
+                            checkmarkColor = scheme.onPrimary,
+                        ),
+                    )
                 }
             }
-            Icon(designIcon(R.drawable.ks_chevron_right), null, Modifier.padding(top = 4.dp).size(14.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(
+                Modifier.weight(1f).padding(top = 12.dp, bottom = 12.dp, end = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Text(
+                        note.displayTitle,
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (completed) scheme.onSurfaceVariant else scheme.onSurface,
+                        textDecoration = if (completed) TextDecoration.LineThrough else null,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (note.pinned) {
+                        Icon(
+                            designIcon(R.drawable.ks_pin),
+                            "已置顶",
+                            Modifier.padding(top = 3.dp).size(14.dp),
+                            tint = if (completed) scheme.onSurfaceVariant else scheme.primary,
+                        )
+                    }
+                    Icon(
+                        designIcon(R.drawable.ks_chevron_right),
+                        null,
+                        Modifier.padding(top = 3.dp).size(14.dp),
+                        tint = scheme.onSurfaceVariant,
+                    )
+                }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val statusNote = when (note.status) {
+                        NoteStatus.IN_PROGRESS, NoteStatus.ON_HOLD -> note.status.label
+                        else -> null
+                    }
+                    val categoryText = buildAnnotatedString {
+                        withStyle(SpanStyle(color = scheme.onSurfaceVariant)) {
+                            append(category)
+                        }
+                        if (statusNote != null) {
+                            withStyle(SpanStyle(color = scheme.onSurfaceVariant)) {
+                                append(" · ")
+                            }
+                            withStyle(
+                                SpanStyle(
+                                    color = if (note.status == NoteStatus.IN_PROGRESS) scheme.primary else scheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.Medium,
+                                ),
+                            ) {
+                                append(statusNote)
+                            }
+                        }
+                    }
+                    Text(
+                        categoryText,
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    val dueDate = note.dueDate
+                    if (dueDate != null) {
+                        val dueColor = when {
+                            overdue -> scheme.error
+                            completed -> scheme.onSurfaceVariant
+                            else -> scheme.primary
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                designIcon(R.drawable.ks_calendar_days),
+                                null,
+                                Modifier.size(13.dp),
+                                tint = dueColor,
+                            )
+                            Text(
+                                formatNoteDate(dueDate, today),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = dueColor,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+                Text(
+                    "$author · ${formatNoteDate(note.recordedDate, today)} ${note.recordedTime}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

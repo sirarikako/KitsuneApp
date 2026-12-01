@@ -9,17 +9,12 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
@@ -33,7 +28,6 @@ import com.kitsuneapp.ui.*
 import java.math.BigInteger
 import java.math.MathContext
 import java.time.YearMonth
-import kotlin.math.roundToInt
 
 private data class LedgerContent(
     val page: Int,
@@ -77,13 +71,13 @@ fun LedgerPage(
 
     Box(Modifier.fillMaxSize()) {
         Column {
-            Box(Modifier.ledgerHeaderPart(fullyCollapsed, { collapsed }) { titleHeight = it }) {
+            Box(Modifier.collapsibleHeaderPart(fullyCollapsed, { collapsed }) { titleHeight = it }) {
                 Header("记账")
             }
             Column(Modifier.padding(horizontal = 16.dp)) {
                 Tabs(listOf("流水", "钱包", "统计"), tab) { tab = it; datePicker = false }
             }
-            Box(Modifier.ledgerHeaderPart(fullyCollapsed, { collapsed }) { filterHeight = it }) {
+            Box(Modifier.collapsibleHeaderPart(fullyCollapsed, { collapsed }) { filterHeight = it }) {
                 if (tab != 1) {
                     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -291,21 +285,6 @@ internal const val NEW_ENTRY_ROUTE = "entryForm/-"
 
 internal fun newEntryRoute(ledger: Ledger): String =
     if (ledger.availableWallets().isEmpty()) "wallet/-" else NEW_ENTRY_ROUTE
-
-private fun Modifier.ledgerHeaderPart(
-    hidden: Boolean,
-    collapsed: () -> Float,
-    onHeight: (Int) -> Unit,
-): Modifier = then(if (hidden) Modifier.clearAndSetSemantics { hideFromAccessibility() } else Modifier)
-    .clipToBounds()
-    .layout { measurable, constraints ->
-        val part = measurable.measure(constraints.copy(minHeight = 0))
-        val visible = (part.height * (1f - collapsed())).roundToInt()
-        layout(part.width, visible) {
-            if (visible > 0) part.placeRelative(0, visible - part.height)
-        }
-    }
-    .onSizeChanged { onHeight(it.height) }
 
 @Composable
 private fun CategoryTotals(title: String, totals: Map<String, BigInteger>, scale: Int, ledger: Ledger, color: Color) {

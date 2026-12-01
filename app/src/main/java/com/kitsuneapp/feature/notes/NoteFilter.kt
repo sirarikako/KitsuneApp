@@ -124,3 +124,7 @@ internal val NoteRecord.summary: String
         val lines = content.lineSequence().map(String::trim).filter(String::isNotEmpty)
         return (if (lines.firstOrNull() == displayTitle.trim()) lines.drop(1) else lines).joinToString(" ")
     }
+
+internal fun formatNoteDate(date: String, today: LocalDate): String =
+    if (date.length >= 10 && date.startsWith("${today.year}-")) date.drop(5) else date
+

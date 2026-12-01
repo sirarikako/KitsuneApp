@@ -337,7 +337,9 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
                                             next.dueTo != noteFilter.dueTo) hasHomeNoteDeadline = false
                                         storedNoteFilter = next
                                     }, model, ::open,
-                                    viewNote = { id -> openRecord("noteDetail/$id", id) })
+                                    viewNote = { id -> openRecord("noteDetail/$id", id) },
+                                    active = active,
+                                    returningFromRecord = active && path == recordTransition?.source)
                                 "noteDetail" -> NoteDetail(records, parts[1], now, model, ::open, goBack)
                                 "noteForm" -> NoteForm(records, parts[1].takeUnless { it == "-" }, now, model, active, goBack)
                                 "mealSettings" -> MealSettingsPage(::open, goBack)

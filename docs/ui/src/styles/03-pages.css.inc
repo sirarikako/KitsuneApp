@@ -146,20 +146,50 @@
   @media(prefers-reduced-motion:reduce){#kitsune-preview .ks-list-add-fab span{transition:none}}
   #kitsune-preview .ks-phone:has(>:is(.ks-notes-screen,.ks-note-form-screen)){height:clamp(520px,92vh,776px);min-height:0}
   #kitsune-preview .ks-notes-screen{position:relative;min-height:0;overflow:hidden}
-  #kitsune-preview .ks-notes-screen .ks-main{display:flex;flex-direction:column;gap:8px;overflow:hidden;min-height:0;padding-inline:var(--ks-space-4);padding-bottom:0}
+  #kitsune-preview .ks-notes-collapsible{flex:none;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+  #kitsune-preview .ks-notes-collapsible>*{flex:none}
+  #kitsune-preview .ks-notes-screen .ks-main{display:flex;flex-direction:column;gap:8px;overflow:hidden;min-height:0;padding:8px var(--ks-space-4) 0}
   #kitsune-preview .ks-notes-screen .ks-top{padding-inline:var(--ks-space-4)}
   #kitsune-preview .ks-notes-screen .ks-top .ks-title{flex:1}
-  #kitsune-preview .ks-note-toolbar{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:0 12px}
+  #kitsune-preview .ks-note-header-btn{position:relative;min-width:48px;min-height:48px}
+  #kitsune-preview .ks-note-header-btn.ks-filter-active{background:var(--ks-accent-bg);border-color:var(--ks-accent);color:var(--ks-accent)}
+  #kitsune-preview .ks-notes-tabbar{flex:none;padding:0 var(--ks-space-4);border-bottom:1px solid var(--ks-line);--ks-notes-action-alpha:0}
+  #kitsune-preview .ks-notes-tabbar-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 4px}
+  #kitsune-preview .ks-notes-tabs{border-bottom:0;margin:0;gap:4px}
+  #kitsune-preview .ks-notes-tabs button{min-height:48px;min-width:44px;padding:12px 10px}
+  #kitsune-preview .ks-notes-tabbar-sep{width:1px;height:18px;background:var(--ks-line);margin-inline:4px;opacity:var(--ks-notes-action-alpha);flex:none}
+  #kitsune-preview .ks-notes-compact-actions{display:flex;align-items:center;margin-inline-start:auto;opacity:var(--ks-notes-action-alpha);pointer-events:none}
+  #kitsune-preview .ks-notes-tabbar.ks-notes-compact-active .ks-notes-compact-actions{pointer-events:auto}
+  #kitsune-preview .ks-notes-plain-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border:0;border-radius:999px;background:transparent;color:var(--ks-dim);cursor:pointer}
+  #kitsune-preview .ks-notes-plain-btn.ks-filter-active{color:var(--ks-accent)}
+  #kitsune-preview .ks-filter-dot{position:absolute;top:12px;right:12px;width:6px;height:6px;border-radius:50%;background:var(--ks-accent)}
+  #kitsune-preview .ks-notes-search-wrap{flex:none;padding:8px var(--ks-space-4) 0}
+  #kitsune-preview .ks-note-toolbar{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:0 12px;padding:0 var(--ks-space-4)}
   #kitsune-preview .ks-note-toolbar button{min-height:44px}
   #kitsune-preview [data-note-results]{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
   #kitsune-preview .ks-list-add-fab-space{padding-bottom:84px}
-  #kitsune-preview .ks-note-card{flex:none;align-items:flex-start;padding:8px;min-height:0}
-  #kitsune-preview .ks-note-card-body{flex:1;min-width:0;display:grid;gap:3px;text-align:left;background:transparent;color:inherit;border:0;padding:0}
-  #kitsune-preview .ks-note-card input[type=checkbox]{width:20px;height:20px;accent-color:var(--ks-accent)}
-  #kitsune-preview .ks-note-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-  #kitsune-preview .ks-note-overdue{color:var(--ks-danger)}
+  #kitsune-preview .ks-note-card{flex:none;display:flex;align-items:flex-start;padding:0;gap:0;min-height:0}
+  #kitsune-preview .ks-note-lead{flex:none;display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;color:var(--ks-dim)}
+  #kitsune-preview .ks-note-lead svg{width:18px;height:18px}
+  #kitsune-preview .ks-note-card input[type=checkbox]{width:18px;height:18px;accent-color:var(--ks-accent);margin:0;cursor:pointer}
+  #kitsune-preview .ks-note-card-body{flex:1;min-width:0;display:grid;gap:4px;text-align:left;background:transparent;color:inherit;border:0;padding:12px 12px 12px 0;cursor:pointer}
+  #kitsune-preview .ks-note-row-top{display:flex;align-items:flex-start;gap:6px;min-width:0}
+  #kitsune-preview .ks-note-title{flex:1;min-width:0;font-size:14px;line-height:21px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+  #kitsune-preview .ks-note-done .ks-note-title{color:var(--ks-dim);text-decoration:line-through}
+  #kitsune-preview .ks-note-pin{flex:none;display:inline-flex;padding-top:3px;color:var(--ks-accent)}
+  #kitsune-preview .ks-note-done .ks-note-pin{color:var(--ks-dim)}
+  #kitsune-preview .ks-note-pin svg,#kitsune-preview .ks-note-chevron svg{width:14px;height:14px}
+  #kitsune-preview .ks-note-chevron{flex:none;display:inline-flex;padding-top:3px;color:var(--ks-dim)}
+  #kitsune-preview .ks-note-row-mid{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;font-size:12px;line-height:18px}
+  #kitsune-preview .ks-note-cat{flex:1;min-width:0;color:var(--ks-dim)}
+  #kitsune-preview .ks-note-in-progress{color:var(--ks-accent);font-weight:500}
+  #kitsune-preview .ks-note-due{flex:none;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+  #kitsune-preview .ks-note-due svg{width:13px;height:13px}
+  #kitsune-preview .ks-note-due-normal{color:var(--ks-accent)}
+  #kitsune-preview .ks-note-due-overdue{color:var(--ks-danger)}
+  #kitsune-preview .ks-note-due-done{color:var(--ks-dim)}
+  #kitsune-preview .ks-note-meta-line{font-size:11px;line-height:16px;color:var(--ks-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #kitsune-preview .ks-note-full{white-space:pre-wrap;overflow-wrap:anywhere}
-  #kitsune-preview .ks-note-meta{display:flex;flex-wrap:wrap;column-gap:8px}
   #kitsune-preview .ks-note-form-screen{min-height:0}
   #kitsune-preview .ks-note-form-screen .ks-main,#kitsune-preview [data-note-form]{display:flex;flex-direction:column;min-height:0;flex:1}
   #kitsune-preview .ks-note-form-screen .ks-main{padding-bottom:8px}

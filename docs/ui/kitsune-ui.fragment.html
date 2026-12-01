@@ -381,20 +381,50 @@
   @media(prefers-reduced-motion:reduce){#kitsune-preview .ks-list-add-fab span{transition:none}}
   #kitsune-preview .ks-phone:has(>:is(.ks-notes-screen,.ks-note-form-screen)){height:clamp(520px,92vh,776px);min-height:0}
   #kitsune-preview .ks-notes-screen{position:relative;min-height:0;overflow:hidden}
-  #kitsune-preview .ks-notes-screen .ks-main{display:flex;flex-direction:column;gap:8px;overflow:hidden;min-height:0;padding-inline:var(--ks-space-4);padding-bottom:0}
+  #kitsune-preview .ks-notes-collapsible{flex:none;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+  #kitsune-preview .ks-notes-collapsible>*{flex:none}
+  #kitsune-preview .ks-notes-screen .ks-main{display:flex;flex-direction:column;gap:8px;overflow:hidden;min-height:0;padding:8px var(--ks-space-4) 0}
   #kitsune-preview .ks-notes-screen .ks-top{padding-inline:var(--ks-space-4)}
   #kitsune-preview .ks-notes-screen .ks-top .ks-title{flex:1}
-  #kitsune-preview .ks-note-toolbar{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:0 12px}
+  #kitsune-preview .ks-note-header-btn{position:relative;min-width:48px;min-height:48px}
+  #kitsune-preview .ks-note-header-btn.ks-filter-active{background:var(--ks-accent-bg);border-color:var(--ks-accent);color:var(--ks-accent)}
+  #kitsune-preview .ks-notes-tabbar{flex:none;padding:0 var(--ks-space-4);border-bottom:1px solid var(--ks-line);--ks-notes-action-alpha:0}
+  #kitsune-preview .ks-notes-tabbar-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 4px}
+  #kitsune-preview .ks-notes-tabs{border-bottom:0;margin:0;gap:4px}
+  #kitsune-preview .ks-notes-tabs button{min-height:48px;min-width:44px;padding:12px 10px}
+  #kitsune-preview .ks-notes-tabbar-sep{width:1px;height:18px;background:var(--ks-line);margin-inline:4px;opacity:var(--ks-notes-action-alpha);flex:none}
+  #kitsune-preview .ks-notes-compact-actions{display:flex;align-items:center;margin-inline-start:auto;opacity:var(--ks-notes-action-alpha);pointer-events:none}
+  #kitsune-preview .ks-notes-tabbar.ks-notes-compact-active .ks-notes-compact-actions{pointer-events:auto}
+  #kitsune-preview .ks-notes-plain-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border:0;border-radius:999px;background:transparent;color:var(--ks-dim);cursor:pointer}
+  #kitsune-preview .ks-notes-plain-btn.ks-filter-active{color:var(--ks-accent)}
+  #kitsune-preview .ks-filter-dot{position:absolute;top:12px;right:12px;width:6px;height:6px;border-radius:50%;background:var(--ks-accent)}
+  #kitsune-preview .ks-notes-search-wrap{flex:none;padding:8px var(--ks-space-4) 0}
+  #kitsune-preview .ks-note-toolbar{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:0 12px;padding:0 var(--ks-space-4)}
   #kitsune-preview .ks-note-toolbar button{min-height:44px}
   #kitsune-preview [data-note-results]{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
   #kitsune-preview .ks-list-add-fab-space{padding-bottom:84px}
-  #kitsune-preview .ks-note-card{flex:none;align-items:flex-start;padding:8px;min-height:0}
-  #kitsune-preview .ks-note-card-body{flex:1;min-width:0;display:grid;gap:3px;text-align:left;background:transparent;color:inherit;border:0;padding:0}
-  #kitsune-preview .ks-note-card input[type=checkbox]{width:20px;height:20px;accent-color:var(--ks-accent)}
-  #kitsune-preview .ks-note-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-  #kitsune-preview .ks-note-overdue{color:var(--ks-danger)}
+  #kitsune-preview .ks-note-card{flex:none;display:flex;align-items:flex-start;padding:0;gap:0;min-height:0}
+  #kitsune-preview .ks-note-lead{flex:none;display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;color:var(--ks-dim)}
+  #kitsune-preview .ks-note-lead svg{width:18px;height:18px}
+  #kitsune-preview .ks-note-card input[type=checkbox]{width:18px;height:18px;accent-color:var(--ks-accent);margin:0;cursor:pointer}
+  #kitsune-preview .ks-note-card-body{flex:1;min-width:0;display:grid;gap:4px;text-align:left;background:transparent;color:inherit;border:0;padding:12px 12px 12px 0;cursor:pointer}
+  #kitsune-preview .ks-note-row-top{display:flex;align-items:flex-start;gap:6px;min-width:0}
+  #kitsune-preview .ks-note-title{flex:1;min-width:0;font-size:14px;line-height:21px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+  #kitsune-preview .ks-note-done .ks-note-title{color:var(--ks-dim);text-decoration:line-through}
+  #kitsune-preview .ks-note-pin{flex:none;display:inline-flex;padding-top:3px;color:var(--ks-accent)}
+  #kitsune-preview .ks-note-done .ks-note-pin{color:var(--ks-dim)}
+  #kitsune-preview .ks-note-pin svg,#kitsune-preview .ks-note-chevron svg{width:14px;height:14px}
+  #kitsune-preview .ks-note-chevron{flex:none;display:inline-flex;padding-top:3px;color:var(--ks-dim)}
+  #kitsune-preview .ks-note-row-mid{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;font-size:12px;line-height:18px}
+  #kitsune-preview .ks-note-cat{flex:1;min-width:0;color:var(--ks-dim)}
+  #kitsune-preview .ks-note-in-progress{color:var(--ks-accent);font-weight:500}
+  #kitsune-preview .ks-note-due{flex:none;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+  #kitsune-preview .ks-note-due svg{width:13px;height:13px}
+  #kitsune-preview .ks-note-due-normal{color:var(--ks-accent)}
+  #kitsune-preview .ks-note-due-overdue{color:var(--ks-danger)}
+  #kitsune-preview .ks-note-due-done{color:var(--ks-dim)}
+  #kitsune-preview .ks-note-meta-line{font-size:11px;line-height:16px;color:var(--ks-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #kitsune-preview .ks-note-full{white-space:pre-wrap;overflow-wrap:anywhere}
-  #kitsune-preview .ks-note-meta{display:flex;flex-wrap:wrap;column-gap:8px}
   #kitsune-preview .ks-note-form-screen{min-height:0}
   #kitsune-preview .ks-note-form-screen .ks-main,#kitsune-preview [data-note-form]{display:flex;flex-direction:column;min-height:0;flex:1}
   #kitsune-preview .ks-note-form-screen .ks-main{padding-bottom:8px}
@@ -1730,7 +1760,11 @@
         .sort((a,b)=>noteCompare(sort??notePreferences.sort,a,b));
     };
     const noteDueText=n=>n.due?(noteOverdue(n)?'超期 · ':'期限 ')+n.due:'无期限';
-    const noteChip=label=>`<span class="ks-pill">${escapeText(label)}</span>`;
+    const noteShortDate=date=>date&&date.startsWith(demoToday.slice(0,5))?date.slice(5):date;
+    const noteHasFilterConditions=()=>{
+      const f=noteList.filter;
+      return f.due!=='ANY'||!!f.from||!!f.to||!!f.dueFrom||!!f.dueTo||f.status!==null||f.author!==null||f.category!==null||f.pinned;
+    };
     const noteAction=(action,label,glyph='',css='ks-choice')=>`<button type="button" class="${css} cursor-interaction" data-note-action="${action}">${glyph?icon(glyph):''}${label}</button>`;
     function noteOverview(){
       if(!notePreferences.overview)return '';
@@ -1742,28 +1776,110 @@
         ${attention.length?attention.map(n=>`<button type="button" class="ks-setting ks-setting-link" data-note-id="${n.id}"><span>${escapeText(noteTitle(n))}<small class="ks-note">${noteDueText(n)}</small></span>${icon('chevron-right')}</button>`).join(''):'<p class="ks-home-empty">暂无需要关注的待办</p>'}
         ${noteAction('new','新增记事','plus','ks-primary ks-full')}</section>`;
     }
-    function pageNotes(){
+    function notesTabs(){
       const active=noteList.range??notePreferences.range;
+      const filterActive=noteHasFilterConditions();
+      const searchLabel=noteList.search&&!noteList.filter.query?'收起搜索':'搜索记事';
+      return `<div class="ks-notes-tabbar" data-notes-tabbar>
+        <div class="ks-notes-tabbar-row">
+          <div class="ks-tabs ks-notes-tabs" aria-label="记事范围">${noteRanges.map(([value,label])=>`<button type="button" data-note-range="${value}" aria-pressed="${value===active}">${label}</button>`).join('')}</div>
+          <span class="ks-notes-tabbar-sep" aria-hidden="true"></span>
+          <div class="ks-notes-compact-actions" data-notes-compact-actions inert>
+            <button type="button" class="ks-notes-plain-btn" aria-label="${searchLabel}" data-note-action="search">${icon('search')}</button>
+            <button type="button" class="ks-notes-plain-btn ${filterActive?'ks-filter-active':''}" aria-label="筛选记事" aria-pressed="${filterActive}" data-note-action="filter">${icon('list-filter')}${filterActive?'<span class="ks-filter-dot" aria-hidden="true"></span>':''}</button>
+          </div>
+        </div>
+      </div>`;
+    }
+    function notesSortBar(){
       const filterActive=JSON.stringify(noteList.filter)!==JSON.stringify(blankNoteFilter());
-      return `<div class="ks-tabs" aria-label="记事范围">${noteRanges.map(([value,label])=>`<button type="button" data-note-range="${value}" aria-pressed="${value===active}">${label}</button>`).join('')}</div>
-        ${noteList.search||noteList.filter.query?`<input type="search" class="ks-control" data-note-search aria-label="搜索标题或内容" placeholder="搜索标题或内容" value="${escapeText(noteList.filter.query)}">`:''}
-        <div class="ks-note-toolbar"><div data-note-clear ${filterActive?'':'hidden'}>${noteAction('clear','清除筛选','x','ks-text-btn')}</div>
-          <button type="button" class="ks-text-btn" aria-label="记事排序 · ${noteName(noteSorts,noteList.sort??notePreferences.sort)}" data-select-open="note-sort">${icon('arrow-down-wide-narrow')}${noteName(noteSorts,noteList.sort??notePreferences.sort)}</button></div>
-        <div class="ks-record-list ks-list-add-fab-space" data-note-results>${noteResults()}</div>`;
+      return `${noteList.search||noteList.filter.query?`<div class="ks-notes-search-wrap"><input type="search" class="ks-control" data-note-search aria-label="搜索标题或内容" placeholder="搜索标题或内容" value="${escapeText(noteList.filter.query)}"></div>`:''}
+        <div class="ks-notes-collapsible"><div class="ks-note-toolbar"><div data-note-clear ${filterActive?'':'hidden'}>${noteAction('clear','清除筛选','x','ks-text-btn')}</div>
+          <button type="button" class="ks-text-btn" aria-label="记事排序 · ${noteName(noteSorts,noteList.sort??notePreferences.sort)}" data-select-open="note-sort">${icon('arrow-down-wide-narrow')}${noteName(noteSorts,noteList.sort??notePreferences.sort)}</button></div></div>`;
+    }
+    function attachNotesScroll(position, collapsed, compact){
+      const list=phone.querySelector('[data-note-results]');
+      if(!list)return;
+      const parts=[...phone.querySelectorAll('.ks-notes-screen .ks-notes-collapsible')];
+      const tabbar=phone.querySelector('[data-notes-tabbar]');
+      const compactActions=phone.querySelector('[data-notes-compact-actions]');
+      const headerActions=phone.querySelectorAll('.ks-notes-screen .ks-top [data-note-action]');
+      const fab=phone.querySelector('.ks-list-add-fab');
+      const searchOpen=!!(noteList.search||noteList.filter.query);
+      let sizes=[],height=0,previous=position;
+      if(searchOpen)collapsed=0;
+      const layout=()=>{
+        const ratio=height?Math.min(1,Math.max(0,collapsed/height)):0;
+        const visible=1-ratio;
+        const actionAlpha=Math.min(1,Math.max(0,(ratio-0.35)/0.65));
+        const compactActive=ratio>=0.5;
+        parts.forEach((part,i)=>{
+          part.style.height=`${sizes[i]*visible}px`;
+          part.inert=visible===0;
+        });
+        if(tabbar){
+          tabbar.style.setProperty('--ks-notes-action-alpha',String(actionAlpha));
+          tabbar.classList.toggle('ks-notes-compact-active',compactActive);
+        }
+        if(compactActions)compactActions.inert=!compactActive;
+        headerActions.forEach(btn=>{btn.inert=compactActive;});
+        fab?.classList.toggle('ks-fab-compact',compact);
+      };
+      const measure=()=>{
+        sizes=parts.map(part=>part.firstElementChild.offsetHeight);
+        height=sizes.reduce((sum,size)=>sum+size,0);
+        collapsed=searchOpen?0:Math.min(height,collapsed);
+        layout();
+      };
+      measure();
+      list.scrollTop=position;
+      previous=list.scrollTop;
+      list.addEventListener('scroll',()=>{
+        const current=list.scrollTop,delta=current-previous;
+        if(!delta)return;
+        if(!searchOpen)collapsed=current<=0?0:Math.min(height,Math.max(0,collapsed+delta));
+        compact=current>0;
+        layout();
+        previous=list.scrollTop;
+      },{passive:true});
+      const observer=new ResizeObserver(()=>{
+        if(!list.isConnected){observer.disconnect();return;}
+        measure();
+        previous=list.scrollTop;
+      });
+      parts.forEach(part=>observer.observe(part.firstElementChild));
+      if(fab)forwardListAddFabScroll(fab,list);
+    }
+    function pageNotes(){
+      return `<div class="ks-record-list ks-list-add-fab-space" data-note-results>${noteResults()}</div>`;
     }
     function noteResults(){
       const visible=notesVisible();
       const filtered=JSON.stringify(noteList.filter)!==JSON.stringify(blankNoteFilter());
       const empty=filtered?'没有符合条件的记事':(noteList.range??notePreferences.range)==='ALL'?'暂无记事':`暂无${noteName(noteRanges,noteList.range??notePreferences.range)}事项`;
-      return visible.map(n=>`<article class="ks-record ks-note-card">
-        ${n.status==='NOTE'?recordIcon('notebook-pen'):`<input type="checkbox" data-note-toggle="${n.id}" aria-label="${n.status==='DONE'?'恢复为未处理':'完成记事'}" ${n.status==='DONE'?'checked':''}>`}
-        <button type="button" class="ks-note-card-body" data-note-id="${n.id}">
-          <strong class="ks-note-title">${escapeText(noteTitle(n))}</strong>
-          ${noteSummary(n)?`<span class="ks-note ks-note-title">${escapeText(noteSummary(n))}</span>`:''}
-          <span class="ks-choices">${noteChip(noteName(noteStatuses,n.status))}${noteChip(noteOption('category',n.category)?.name||'未分类')}${n.pinned?noteChip('置顶'):''}</span>
-          <small class="ks-note ${noteOverdue(n)?'ks-note-overdue':''}">${noteDueText(n)}</small>
-          <span class="ks-note-meta"><small class="ks-note">${escapeText(noteOption('author',n.author)?.name||'')}</small><small class="ks-note">${n.recorded.replace('T',' ')}</small></span>
-        </button>${icon('chevron-right')}</article>`).join('')||`<p class="ks-home-empty">${empty}</p>`;
+      return visible.map(n=>{
+        const done=n.status==='DONE';
+        const overdue=noteOverdue(n);
+        const statusNote=n.status==='IN_PROGRESS'||n.status==='ON_HOLD'?noteName(noteStatuses,n.status):'';
+        const category=escapeText(noteOption('category',n.category)?.name||'未分类');
+        const dueClass=overdue?'ks-note-due-overdue':done?'ks-note-due-done':'ks-note-due-normal';
+        const author=escapeText(noteOption('author',n.author)?.name||'');
+        const recorded=`${noteShortDate(n.recorded.slice(0,10))} ${n.recorded.slice(11)}`;
+        return `<article class="ks-record ks-note-card ${done?'ks-note-done':''}">
+          <span class="ks-note-lead">${n.status==='NOTE'?icon('notebook-pen'):`<input type="checkbox" data-note-toggle="${n.id}" aria-label="${done?'恢复为未处理':'完成记事'}" ${done?'checked':''}>`}</span>
+          <button type="button" class="ks-note-card-body" data-note-id="${n.id}">
+            <span class="ks-note-row-top">
+              <strong class="ks-note-title">${escapeText(noteTitle(n))}</strong>
+              ${n.pinned?`<span class="ks-note-pin" aria-label="已置顶">${icon('pin')}</span>`:''}
+              <span class="ks-note-chevron" aria-hidden="true">${icon('chevron-right')}</span>
+            </span>
+            <span class="ks-note-row-mid">
+              <span class="ks-note-cat">${category}${statusNote?` · <span class="${n.status==='IN_PROGRESS'?'ks-note-in-progress':''}">${statusNote}</span>`:''}</span>
+              ${n.due?`<span class="ks-note-due ${dueClass}">${icon('calendar-days')}${noteShortDate(n.due)}</span>`:''}
+            </span>
+            <small class="ks-note-meta-line">${author} · ${recorded}</small>
+          </button></article>`;
+      }).join('')||`<p class="ks-home-empty">${empty}</p>`;
     }
     function pageNoteDetail(){
       const n=notesDemo.find(item=>item.id===noteList.id);
@@ -1945,11 +2061,13 @@
           case 'filter':noteList.draft=structuredClone(noteList.filter);break;
           case 'reset-filter':noteList.draft=blankNoteFilter();break;
           case 'clear':noteList.filter=blankNoteFilter();noteList.homeDeadline=false;break;
-          case 'search':
-            noteList.search=!noteList.search||!!noteList.filter.query;
+          case 'search':{
+            const collapsed=!!phone.querySelector('.ks-notes-compact-active');
+            noteList.search=collapsed?true:!noteList.search||!!noteList.filter.query;
             render();
-            phone.querySelector(noteList.search?'[data-note-search]':'[data-note-action=search]')?.focus({preventScroll:true});
+            phone.querySelector(noteList.search?'[data-note-search]':'.ks-top [data-note-action=search]')?.focus({preventScroll:true});
             return true;
+          }
           case 'clear-due':noteList.editing.due='';break;
           case 'overdue':case 'soon':case 'pending':
             noteList.range='PENDING';noteList.homeDeadline=action!=='pending';noteList.filter={...blankNoteFilter(),due:action==='pending'?'ANY':action.toUpperCase()};state.page='notes';break;
@@ -2218,7 +2336,6 @@
     let settingsScrollTop=0, noteScrollTop=0, noteScrollKey;
     function render(){
       const previous=rendered,kind=modalKind(),key=localKey(),changingPage=previous&&previous.page!==state.page;
-      if(previous?.page==='notes')noteScrollTop=phone.querySelector('[data-note-results]').scrollTop;
       if(previous?.page==='settings')settingsScrollTop=phone.querySelector('.ks-settings-screen .ks-main').scrollTop;
       const keepingForm=previous?.page===state.page&&['meal-form','entry','wallet-edit','note-form','note-option'].includes(state.page);
       const formScroller=state.page==='note-form'?'.ks-note-form-body':'.ks-main';
@@ -2234,6 +2351,18 @@
       if(changingPage&&entrance&&recordOrigin?.page==='ledger')recordOrigin.ledgerViewport=ledgerViewport;
       const restoredLedger=sameLedger?ledgerViewport:recordOrigin?.ledgerViewport;
       const {position:ledgerPosition=0,collapse:ledgerCollapse=0,compact:ledgerCompact=false}=restoredLedger?.key===key?restoredLedger:{};
+      const oldNotes=phone.querySelector('.ks-notes-screen');
+      const nextNoteKey=noteListQueryKey();
+      const notesViewport=oldNotes?{
+        key:noteScrollKey,position:oldNotes.querySelector('[data-note-results]').scrollTop,
+        collapse:[...oldNotes.querySelectorAll('.ks-notes-collapsible')].reduce(
+          (sum,part)=>sum+part.firstElementChild.offsetHeight-part.offsetHeight,0),
+        compact:!!oldNotes.querySelector('.ks-fab-compact')
+      }:null;
+      if(changingPage&&entrance&&recordOrigin?.page==='notes')recordOrigin.notesViewport=notesViewport;
+      const sameNotes=oldNotes&&state.page==='notes'&&noteScrollKey===nextNoteKey;
+      const restoredNotes=sameNotes?notesViewport:recordOrigin?.notesViewport;
+      const {position:notesPosition=0,collapse:notesCollapse=0,compact:notesCompact=false}=restoredNotes?.key===nextNoteKey?restoredNotes:{};
       const interrupted=changingPage&&fadingRecordControl?.getAnimations().length?{
         opacity:Number(getComputedStyle(fadingRecordControl).opacity),clipPath:getComputedStyle(pageNode()).clipPath
       }:null;
@@ -2262,10 +2391,12 @@
       const ledger=state.page==='ledger',notes=state.page==='notes',ledgerFab=ledger&&state.ledgerTab==='流水';
       const fab=ledgerFab?listAddFab('记一笔','data-action="add-entry"'):notes?listAddFab('新增记事','data-note-action="new"'):'';
       const settingsScreen=state.page==='settings'||state.page==='github'?`ks-${state.page}-screen`:'';
+      const noteFilterActive=noteHasFilterConditions();
       const noteFilterAction=state.page==='notes'
-        ?`<button type="button" class="ks-icon-btn" aria-label="${noteList.search&&!noteList.filter.query?'收起搜索':'搜索记事'}" data-note-action="search">${icon('search')}</button><button type="button" class="ks-icon-btn" aria-label="筛选记事" data-note-action="filter">${icon('list-filter')}</button>`:'';
+        ?`<button type="button" class="ks-icon-btn ks-note-header-btn" aria-label="${noteList.search&&!noteList.filter.query?'收起搜索':'搜索记事'}" data-note-action="search">${icon('search')}</button><button type="button" class="ks-icon-btn ks-note-header-btn ${noteFilterActive?'ks-filter-active':''}" aria-label="筛选记事" aria-pressed="${noteFilterActive}" data-note-action="filter">${icon('list-filter')}${noteFilterActive?'<span class="ks-filter-dot" aria-hidden="true"></span>':''}</button>`:'';
       const top=`<header class="ks-top ${form?'ks-subpage':''}">${header}${noteFilterAction}</header>`;
-      phone.innerHTML=`<div class="ks-status"><span>9:41</span><span class="ks-signal">${icon('signal')}${icon('wifi')}${icon('battery-full')}</span></div><div class="ks-page-motion ${settingsScreen} ${state.page==='notes'?'ks-notes-screen':state.page==='note-form'?'ks-note-form-screen':''} ${ledger?'ks-ledger-screen':''}">${ledger?`<div class="ks-ledger-collapsible">${top}</div>${ledgerTabs()}${ledgerFilters()}`:top}<main class="ks-main ${ledgerFab?'ks-list-add-fab-space':''}">${pages[state.page]()}${state.notice?`<p class="ks-success" role="status">${escapeText(state.notice)}</p>`:''}</main>${fab}</div>${form?'':`<nav class="ks-nav" aria-label="主导航">${navs.map(([id,name,ic])=>`<button type="button" data-page="${id}" class="cursor-interaction" ${state.page===id?'aria-current="page"':''}><span>${icon(ic)}</span>${name}</button>`).join('')}</nav>`}<div class="ks-home-indicator" aria-hidden="true"></div>`;
+      const topBar=ledger?`<div class="ks-ledger-collapsible">${top}</div>${ledgerTabs()}${ledgerFilters()}`:notes?`<div class="ks-notes-collapsible">${top}</div>${notesTabs()}${notesSortBar()}`:top;
+      phone.innerHTML=`<div class="ks-status"><span>9:41</span><span class="ks-signal">${icon('signal')}${icon('wifi')}${icon('battery-full')}</span></div><div class="ks-page-motion ${settingsScreen} ${state.page==='notes'?'ks-notes-screen':state.page==='note-form'?'ks-note-form-screen':''} ${ledger?'ks-ledger-screen':''}">${topBar}<main class="ks-main ${ledgerFab?'ks-list-add-fab-space':''}">${pages[state.page]()}${state.notice?`<p class="ks-success" role="status">${escapeText(state.notice)}</p>`:''}</main>${fab}</div>${form?'':`<nav class="ks-nav" aria-label="主导航">${navs.map(([id,name,ic])=>`<button type="button" data-page="${id}" class="cursor-interaction" ${state.page===id?'aria-current="page"':''}><span>${icon(ic)}</span>${name}</button>`).join('')}</nav>`}<div class="ks-home-indicator" aria-hidden="true"></div>`;
       if(state.calcOpen){phone.insertAdjacentHTML('beforeend',calculatorSheet());phone.querySelector('.ks-top').inert=true;phone.querySelector('.ks-main').inert=true;updateCalculatorReadout();phone.querySelector('[data-calc-action=cancel]').focus({preventScroll:true});}
       if(state.deletePending){phone.insertAdjacentHTML('beforeend',deleteConfirmation());phone.querySelector('.ks-top').inert=true;phone.querySelector('.ks-main').inert=true;phone.querySelector('[data-delete-action=cancel]').focus({preventScroll:true});}
       if(noteList.confirmation){
@@ -2326,14 +2457,8 @@
       globalThis.lucide?.createIcons({root:phone,attrs:{width:18,height:18}});
       if(ledger)attachLedgerScroll(ledgerPosition,ledgerCollapse,ledgerCompact);
       if(notes){
-        const list=phone.querySelector('[data-note-results]'),button=phone.querySelector('.ks-list-add-fab');
-        const nextKey=noteListQueryKey();
-        const update=()=>button.classList.toggle('ks-fab-compact',list.scrollTop>0);
-        list.scrollTop=noteScrollKey===nextKey?noteScrollTop:0;
-        noteScrollKey=nextKey;
-        update();
-        list.addEventListener('scroll',update,{passive:true});
-        forwardListAddFabScroll(button,list);
+        noteScrollKey=nextNoteKey;
+        attachNotesScroll(notesPosition,notesCollapse,notesCompact);
       }
       rendering=false;
       const previousStack=previous?.stack??[],pageIndex=previousStack.indexOf(state.page);
