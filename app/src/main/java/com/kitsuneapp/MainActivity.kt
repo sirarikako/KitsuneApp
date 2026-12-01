@@ -114,7 +114,8 @@ private val roots = listOf("home", "meals", "ledger", "notes", "settings")
 private val titles = listOf("首页", "用餐", "记账", "记事", "设置")
 
 private data class RecordNavigation(val id: String, val source: String, val detail: String) {
-    fun isReturning(from: String, to: String) = from == detail && to == source
+    fun connects(from: String, to: String) =
+        (from == source && to == detail) || (from == detail && to == source)
 }
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -214,17 +215,19 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
     val pageSettled = transition.currentState == transition.targetState && !transition.isRunning
     val onPrimaryPage = top in roots
     val showBottomBar = onPrimaryPage || transition.currentState.last() in roots
-    val returningRecord = recordNavigation?.isReturning(transition.segment.initialState.last(), top) == true
-    val returnAlpha = transition.animateFloat(
+    val recordTransition = recordNavigation?.takeIf {
+        it.connects(transition.segment.initialState.last(), transition.segment.targetState.last())
+    }
+    val controlsAlpha = transition.animateFloat(
         transitionSpec = {
-            if (recordNavigation?.isReturning(initialState.last(), targetState.last()) == true) {
+            if (recordNavigation?.connects(initialState.last(), targetState.last()) == true) {
                 tween(RecordMotionMillis, easing = motion)
             } else snap()
         },
-        label = "记录返回控件淡入",
+        label = "共享元素控件透明度",
     ) { if (it.last() in roots) 1f else 0f }
-    NavigationFrame(showBottomBar, returningRecord, bottomBar = {
-        val modifier = if (returningRecord) Modifier.graphicsLayer { alpha = returnAlpha.value } else Modifier
+    NavigationFrame(showBottomBar, recordTransition != null, bottomBar = {
+        val modifier = if (recordTransition != null) Modifier.graphicsLayer { alpha = controlsAlpha.value } else Modifier
         MainNavigation(root, onPrimaryPage, ::open, modifier)
     }) { bottomBarHeight ->
         SharedTransitionLayout(Modifier.fillMaxSize().clipToBounds().testTag("navigation-pages")) {
@@ -235,9 +238,7 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
                 transitionSpec = {
                     val from = initialState.last()
                     val to = targetState.last()
-                    val record = recordNavigation
-                    val transform = record != null && ((record.source == from && record.detail == to) ||
-                        record.isReturning(from, to))
+                    val transform = recordNavigation?.connects(from, to) == true
                     val pageTransition = when {
                         transform -> fadeIn(tween(RecordMotionMillis, easing = motion)) togetherWith
                             fadeOut(tween(RecordMotionMillis, easing = motion))
@@ -270,8 +271,8 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
                     } else {
                         pageBackground.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
                     }
-                    val chromeAlpha = returnAlpha.takeIf { returningRecord && path == navigation?.source }
-                    CompositionLocalProvider(LocalRecordMotion provides RecordMotion(shared, this@AnimatedContent, chromeAlpha)) {
+                    val sourceControlsAlpha = controlsAlpha.takeIf { path == recordTransition?.source }
+                    CompositionLocalProvider(LocalRecordMotion provides RecordMotion(shared, this@AnimatedContent, sourceControlsAlpha)) {
                         Box(recordBounds(outgoing, key).fillMaxSize().then(pageInsets)) {
                             when (parts[0]) {
                                 "home" -> Home(records, now, ::open, ::openMeal)
@@ -358,7 +359,7 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
                                 "github" -> GitHubPage(records, model, goBack)
                                 "ledger" -> LedgerPage(records, ::open,
                                     openDetails = { id -> openRecord("entry/$id", id) }, active = active,
-                                    returningFromRecord = returningRecord)
+                                    returningFromRecord = active && path == recordTransition?.source)
                                 "wallet" -> WalletForm(records, parts[1].takeUnless { it == "-" }, model, goBack)
                                 "entry" -> EntryDetails(records, parts[1], model, ::open, goBack)
                                 "entryForm" -> EntryForm(records, parts[1].takeUnless { it == "-" }, null, model, goBack, ::back,
@@ -382,19 +383,19 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
 @Composable
 private fun NavigationFrame(
     showBottomBar: Boolean,
-    returningRecord: Boolean,
+    barAbovePages: Boolean,
     bottomBar: @Composable () -> Unit,
     pages: @Composable (Dp) -> Unit,
 ) {
     // Keep the primary viewport's height stable while its scroll position is restored.
-    // Slides cover the bar with the subpage. A shrinking record passes behind the bar.
+    // Slides cover the bar with the subpage. Shared records pass behind the bar in either direction.
     val frameInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
     SubcomposeLayout(Modifier.fillMaxSize().windowInsetsPadding(frameInsets).imePadding()) { constraints ->
         val bar = subcompose("bottomBar", bottomBar).single().measure(constraints.copy(minHeight = 0))
         val viewport = subcompose("pages") { pages(bar.height.toDp()) }.single().measure(constraints)
         layout(viewport.width, viewport.height) {
             if (showBottomBar) {
-                bar.placeRelative(0, viewport.height - bar.height, zIndex = if (returningRecord) 1f else 0f)
+                bar.placeRelative(0, viewport.height - bar.height, zIndex = if (barAbovePages) 1f else 0f)
             }
             viewport.placeRelative(0, 0)
         }

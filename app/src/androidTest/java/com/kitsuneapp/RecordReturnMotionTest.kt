@@ -14,6 +14,7 @@ import com.kitsuneapp.data.*
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -28,7 +29,7 @@ class RecordReturnMotionTest {
     })
 
     @Test
-    fun ledgerReturnDrawsAddButtonAndBottomBarOverShrinkingRecord() {
+    fun ledgerTransitionDrawsAddButtonAndBottomBarOverRecord() {
         val repository = repository()
         val prefix = "流水-" + UUID.randomUUID().toString().take(8)
         val walletId = runBlocking {
@@ -44,7 +45,7 @@ class RecordReturnMotionTest {
                 }
             }
             compose.onNodeWithText("记账").performClick()
-            verifyReturn("记账", hasText("$prefix/8", substring = true) and hasClickAction(), "账目详情", "记一笔")
+            verifyTransition("记账", hasText("$prefix/8", substring = true) and hasClickAction(), "账目详情", "记一笔")
         } finally {
             runBlocking {
                 repository.read().entries.filter { it.walletId == walletId }.forEach { repository.removeEntry(it.id) }
@@ -54,7 +55,7 @@ class RecordReturnMotionTest {
     }
 
     @Test
-    fun noteReturnDrawsAddButtonAndBottomBarOverShrinkingRecord() {
+    fun noteTransitionDrawsAddButtonAndBottomBarOverRecord() {
         val repository = repository()
         val prefix = "记事-" + UUID.randomUUID().toString().take(8)
         try {
@@ -68,7 +69,7 @@ class RecordReturnMotionTest {
             }
             compose.onNodeWithText("记事").performClick()
             compose.onNodeWithText("备忘").performClick()
-            verifyReturn("记事", hasText("$prefix/8") and hasClickAction(), "记事详情", "新增记事")
+            verifyTransition("记事", hasText("$prefix/8") and hasClickAction(), "记事详情", "新增记事")
         } finally {
             runBlocking {
                 repository.read().notes.filter { it.title.startsWith(prefix) }.forEach { repository.deleteNote(it.id) }
@@ -77,7 +78,7 @@ class RecordReturnMotionTest {
     }
 
     @Test
-    fun mealReturnDrawsBottomBarOverShrinkingRecord() {
+    fun mealTransitionDrawsBottomBarOverRecord() {
         val repository = repository()
         val title = "用餐-" + UUID.randomUUID().toString().take(8)
         val date = LocalDate.now().toString()
@@ -90,7 +91,7 @@ class RecordReturnMotionTest {
         }
         try {
             compose.onNodeWithText("用餐").performClick()
-            verifyReturn("用餐", hasText(title) and hasClickAction(), "编辑${slot.label}")
+            verifyTransition("用餐", hasText(title) and hasClickAction(), "编辑${slot.label}")
         } finally {
             runBlocking { repository.read().meals.singleOrNull { it.dishes == title }?.let { repository.deleteMeal(it.id) } }
         }
@@ -101,7 +102,7 @@ class RecordReturnMotionTest {
         return runBlocking { (compose.activity.application as KitsuneApplication).repository() }
     }
 
-    private fun verifyReturn(tab: String, record: SemanticsMatcher, detail: String, addButton: String? = null) {
+    private fun verifyTransition(tab: String, record: SemanticsMatcher, detail: String, addButton: String? = null) {
         val nav = compose.onNodeWithTag("main-navigation", useUnmergedTree = true)
         val tabNode = compose.onNode(hasText(tab) and hasAnyAncestor(hasTestTag("main-navigation")))
         val list = compose.onNode(hasScrollToNodeAction())
@@ -122,45 +123,87 @@ class RecordReturnMotionTest {
         val originalCard = card.fetchSemanticsNode().boundsInRoot
         fun scrollPosition() = list.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
         val originalScroll = scrollPosition()
-        val settled = capture()
-        card.performClick()
+        val listFrame = capture()
+        compose.mainClock.autoAdvance = false
+        val openingFrame = try {
+            card.performClick()
+            compose.mainClock.advanceTimeBy(80)
+            capture()
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
         compose.onNodeWithText(detail).assertIsDisplayed()
         val detailFrame = capture()
+
+        // The record changes the color behind the bar. Compare the selected tab to the adjacent
+        // bar background within each frame to isolate the bar's contribution.
+        fun barStrength(frame: Bitmap) = controlStrength(navPixel, frame, detailFrame, listFrame, navBackgroundPixel)
+        val openingBar = barStrength(openingFrame)
+        assertTrue("Bottom bar must be visible and fading out during expansion ($openingBar)", openingBar in 0.2f..0.9f)
+        if (fabPixel != null) {
+            val openingFab = controlStrength(fabPixel, openingFrame, detailFrame, listFrame)
+            assertTrue("Add button must be visible and fading out during expansion ($openingFab)", openingFab in 0.2f..0.9f)
+        }
+
+        fun assertOriginalList() {
+            assertEquals("The list must return to its prior scroll position", originalScroll, scrollPosition(), 0f)
+            assertEquals(originalCard, card.fetchSemanticsNode().boundsInRoot)
+        }
 
         compose.mainClock.autoAdvance = false
         try {
             compose.onNodeWithContentDescription("返回").performClick()
             compose.mainClock.advanceTimeBy(80)
-            val early = capture()
-            // The shrinking detail changes the color behind the bar. Measure the tab indicator
-            // against the adjacent bar background in the same frame to isolate the bar itself.
-            assertAppearing("Bottom bar", navPixel, early, detailFrame, settled, minFraction = 0.25f,
-                relativeTo = navBackgroundPixel)
-            compose.mainClock.advanceTimeBy(64)
-            val middle = capture()
+            val returningBar = barStrength(capture())
+            assertTrue("Bottom bar must draw above the shrinking record ($returningBar)", returningBar >= 0.25f)
             if (fabPixel != null) {
-                assertAppearing("Add button", fabPixel, middle, detailFrame, settled, minFraction = 0.7f)
+                compose.mainClock.advanceTimeBy(64)
+                val returningFab = controlStrength(fabPixel, capture(), detailFrame, listFrame)
+                assertTrue("Add button must draw above the shrinking record ($returningFab)", returningFab >= 0.7f)
             }
         } finally {
             compose.mainClock.autoAdvance = true
         }
-        assertEquals("The list must return to its prior scroll position", originalScroll, scrollPosition(), 0f)
-        assertEquals(originalCard, card.fetchSemanticsNode().boundsInRoot)
+        assertOriginalList()
+
+        compose.mainClock.autoAdvance = false
+        try {
+            card.performClick()
+            compose.mainClock.advanceTimeBy(80)
+            val beforeBack = capture()
+            compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+            compose.mainClock.advanceTimeByFrame()
+            val afterBack = capture()
+            val barBeforeBack = barStrength(beforeBack)
+            val barAfterBack = barStrength(afterBack)
+            assertTrue("Bottom bar flashed after an interrupted expansion ($barBeforeBack → $barAfterBack)",
+                abs(barAfterBack - barBeforeBack) <= 0.3f)
+            if (fabPixel != null) {
+                val fabBeforeBack = controlStrength(fabPixel, beforeBack, detailFrame, listFrame)
+                val fabAfterBack = controlStrength(fabPixel, afterBack, detailFrame, listFrame)
+                assertTrue("Add button flashed after an interrupted expansion ($fabBeforeBack → $fabAfterBack)",
+                    abs(fabAfterBack - fabBeforeBack) <= 0.3f)
+            }
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        assertOriginalList()
+        nav.assertIsDisplayed()
+        fab?.assertIsDisplayed()
+        compose.onNodeWithText(detail).assertDoesNotExist()
     }
 
     private fun px(dp: Int) = with(compose.density) { dp.dp.toPx() }
 
     private fun capture() = compose.onRoot().captureToImage().asAndroidBitmap()
 
-    private fun assertAppearing(
-        label: String,
+    private fun controlStrength(
         point: Offset,
         frame: Bitmap,
-        before: Bitmap,
-        after: Bitmap,
-        minFraction: Float,
+        detailFrame: Bitmap,
+        listFrame: Bitmap,
         relativeTo: Offset? = null,
-    ) {
+    ): Float {
         fun channels(bitmap: Bitmap, point: Offset): List<Int> {
             val pixel = bitmap.getPixel(point.x.roundToInt(), point.y.roundToInt())
             return listOf(Color.red(pixel), Color.green(pixel), Color.blue(pixel))
@@ -170,13 +213,12 @@ class RecordReturnMotionTest {
             return relativeTo?.let { foreground.zip(channels(bitmap, it)) { color, background -> color - background } }
                 ?: foreground
         }
-        val start = sample(before)
-        val expected = sample(after)
+        val start = sample(detailFrame)
+        val expected = sample(listFrame)
         val actual = sample(frame)
         val change = expected.zip(start) { end, begin -> end - begin }
         val lengthSquared = change.sumOf { it * it }
-        val progress = actual.indices.sumOf { (actual[it] - start[it]) * change[it] }.toFloat() / lengthSquared
-        assertTrue("$label did not fade in above the record at $point ($start → $actual → $expected, progress $progress)",
-            lengthSquared >= 16 && progress >= minFraction)
+        assertTrue("The control at $point must contrast with the detail ($start → $expected)", lengthSquared >= 16)
+        return actual.indices.sumOf { (actual[it] - start[it]) * change[it] }.toFloat() / lengthSquared
     }
 }

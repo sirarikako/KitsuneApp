@@ -169,7 +169,7 @@ internal fun BoxScope.ListAddFab(
     Surface(
         onClick,
         Modifier.align(Alignment.BottomEnd)
-            .aboveReturningRecord()
+            .aboveSharedRecord()
             .padding(ListAddFabMargin)
             .forwardVerticalScroll(scope, { currentTarget }, { currentFling })
             .semantics { contentDescription = label },

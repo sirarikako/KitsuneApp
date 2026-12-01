@@ -120,9 +120,9 @@
   #kitsune-preview :is(.ks-settings-screen,.ks-github-screen) .ks-main{min-height:0;overflow-y:auto;overscroll-behavior:contain}
   #kitsune-preview .ks-motion-copy{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden;border-radius:30px}
   #kitsune-preview .ks-motion-copy *{pointer-events:none!important}
-  #kitsune-preview .ks-phone:has(>.ks-record-return-copy) .ks-list-add-fab,
-  #kitsune-preview .ks-phone:has(>.ks-record-return-copy)>.ks-nav{z-index:9}
-  #kitsune-preview .ks-phone:has(>.ks-record-return-copy)>.ks-nav{position:relative}
+  #kitsune-preview .ks-phone:has(>.ks-record-transition-copy) .ks-list-add-fab,
+  #kitsune-preview .ks-phone:has(>.ks-record-transition-copy)>.ks-nav{z-index:9}
+  #kitsune-preview .ks-phone:has(>.ks-record-transition-copy)>.ks-nav{position:relative}
   #kitsune-preview .ks-motion-modal-copy{z-index:21}
   #kitsune-preview .ks-motion-appearance-copy{pointer-events:none;overflow:hidden}
   #kitsune-preview .ks-phone:has(>.ks-ledger-screen){height:clamp(570px,92vh,740px);min-height:0}

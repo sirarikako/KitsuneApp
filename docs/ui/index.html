@@ -2246,9 +2246,9 @@ html&gt;body{padding:0}&lt;/style&gt;
   #kitsune-preview :is(.ks-settings-screen,.ks-github-screen) .ks-main{min-height:0;overflow-y:auto;overscroll-behavior:contain}
   #kitsune-preview .ks-motion-copy{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden;border-radius:30px}
   #kitsune-preview .ks-motion-copy *{pointer-events:none!important}
-  #kitsune-preview .ks-phone:has(&gt;.ks-record-return-copy) .ks-list-add-fab,
-  #kitsune-preview .ks-phone:has(&gt;.ks-record-return-copy)&gt;.ks-nav{z-index:9}
-  #kitsune-preview .ks-phone:has(&gt;.ks-record-return-copy)&gt;.ks-nav{position:relative}
+  #kitsune-preview .ks-phone:has(&gt;.ks-record-transition-copy) .ks-list-add-fab,
+  #kitsune-preview .ks-phone:has(&gt;.ks-record-transition-copy)&gt;.ks-nav{z-index:9}
+  #kitsune-preview .ks-phone:has(&gt;.ks-record-transition-copy)&gt;.ks-nav{position:relative}
   #kitsune-preview .ks-motion-modal-copy{z-index:21}
   #kitsune-preview .ks-motion-appearance-copy{pointer-events:none;overflow:hidden}
   #kitsune-preview .ks-phone:has(&gt;.ks-ledger-screen){height:clamp(570px,92vh,740px);min-height:0}
@@ -3884,6 +3884,7 @@ html&gt;body{padding:0}&lt;/style&gt;
     // Motion is deliberately separate from the example business state. Leaving copies are inert,
     // contain no business selectors, and are removed on completion or the next render.
     let rendered=null,rendering=false,recordOrigin=null,entrance=null,themeAnimation=null;
+    let fadingRecordControl=null;
     const running=new Set();
     const play=(node,frames,duration,done=()=&gt;{})=&gt;{
       if(!node||reducedMotion.matches||!node.animate){done();return null;}
@@ -3897,6 +3898,7 @@ html&gt;body{padding:0}&lt;/style&gt;
       running.clear();
       phone.querySelectorAll(&#x27;.ks-motion-copy,.ks-motion-appearance-copy&#x27;).forEach(node=&gt;node.remove());
       phone.style.minHeight=&#x27;&#x27;;
+      fadingRecordControl=null;
     };
     reducedMotion.addEventListener(&#x27;change&#x27;,()=&gt;{if(reducedMotion.matches){stopMotion();themeAnimation?.cancel();}});
     const rect=node=&gt;{
@@ -3929,8 +3931,9 @@ html&gt;body{padding:0}&lt;/style&gt;
         Object.assign(copy.style,{position:&#x27;absolute&#x27;,inset:&#x27;auto&#x27;,left:r.x+&#x27;px&#x27;,top:r.y+&#x27;px&#x27;,width:r.w+&#x27;px&#x27;,height:r.h+&#x27;px&#x27;,margin:&#x27;0&#x27;,boxSizing:&#x27;border-box&#x27;});
         const ledgerViewport=rect(node.closest(&#x27;.ks-ledger-screen .ks-main&#x27;));
         if(ledgerViewport)copy.style.clipPath=clip(r,ledgerViewport,0);
-        if(node.matches(&#x27;.ks-ledger-screen,.ks-settings-screen,.ks-github-screen&#x27;)){
-          group.pageScrollTop=node.querySelector(&#x27;.ks-main&#x27;).scrollTop;
+        if(node.matches(&#x27;.ks-ledger-screen,.ks-notes-screen,.ks-settings-screen,.ks-github-screen&#x27;)){
+          group.pageScroller=node.matches(&#x27;.ks-notes-screen&#x27;)?&#x27;.ks-record-list&#x27;:&#x27;.ks-main&#x27;;
+          group.pageScrollTop=node.querySelector(group.pageScroller).scrollTop;
         }
         group.append(copy);
       }
@@ -3939,7 +3942,7 @@ html&gt;body{padding:0}&lt;/style&gt;
     const attachGhost=group=&gt;{
       if(group){
         phone.append(group);
-        if(group.pageScrollTop)group.querySelector(&#x27;.ks-main&#x27;).scrollTop=group.pageScrollTop;
+        if(group.pageScrollTop)group.querySelector(group.pageScroller).scrollTop=group.pageScrollTop;
       }
       return group;
     };
@@ -3967,7 +3970,14 @@ html&gt;body{padding:0}&lt;/style&gt;
       if(state.date!==recordOrigin.date&amp;&amp;!state.mealListMode)return null;
       return [...phone.querySelectorAll(&#x27;.ks-record[data-meal]&#x27;)].find(n=&gt;n.dataset.meal===recordOrigin.slot&amp;&amp;(n.dataset.mealDate||state.date)===recordOrigin.date&amp;&amp;!n.classList.contains(&#x27;ks-empty&#x27;));
     };
-    function animatePage(previous,current,oldPage,sourceRect,oldNav,oldHeight){
+    function fadeRecordControls(controls,entering,interrupted){
+      const visible=controls.filter(Boolean);
+      fadingRecordControl=visible[0]??null;
+      for(const control of visible){
+        play(control,[{opacity:interrupted?.opacity??Number(entering)},{opacity:Number(!entering)}],motion.card);
+      }
+    }
+    function animatePage(previous,current,oldPage,sourceRect,oldNav,oldFab,oldHeight,interrupted){
       const node=pageNode(),next=current.page;
       if(!node||!previous||previous.page===next){oldPage?.remove();return;}
       const oldIsPrimary=primary(previous.page),newIsPrimary=primary(next);
@@ -3993,6 +4003,12 @@ html&gt;body{padding:0}&lt;/style&gt;
       if(card&amp;&amp;box&amp;&amp;recordOrigin&amp;&amp;oldPage&amp;&amp;(!entering||(card.x&gt;=box.x&amp;&amp;card.y&gt;=box.y&amp;&amp;card.x+card.w&lt;=box.x+box.w&amp;&amp;card.y+card.h&lt;=box.y+box.h))){
         const radius=cardRadius,copy=oldPage.firstElementChild;
         if(entering){
+          if(oldFab&amp;&amp;oldNav){
+            copy.querySelector(&#x27;.ks-list-add-fab&#x27;)?.remove();
+            oldNav.append(oldFab.firstElementChild);
+          }
+          if(oldNav)oldNav.style.zIndex=&#x27;9&#x27;;
+          fadeRecordControls([oldNav],entering,interrupted);
           attachGhost(oldPage);oldPage.style.zIndex=&#x27;0&#x27;;node.style.position=&#x27;relative&#x27;;node.style.zIndex=&#x27;1&#x27;;
           play(oldPage,[{opacity:1},{opacity:0}],motion.card,discard(oldPage));
           play(node,[{clipPath:clip(card,box,radius)},{clipPath:fullClip}],motion.card,finishEnter);
@@ -4000,11 +4016,10 @@ html&gt;body{padding:0}&lt;/style&gt;
           const oldBox={x:parseFloat(copy.style.left),y:parseFloat(copy.style.top),w:parseFloat(copy.style.width),h:parseFloat(copy.style.height)};
           // If the original row moved outside the old page&#x27;s bounds, fall back to the standard pop.
           if(card.y&gt;=oldBox.y&amp;&amp;card.y+card.h&lt;=oldBox.y+oldBox.h){
-            oldPage.classList.add(&#x27;ks-record-return-copy&#x27;);
-            attachGhost(oldPage);play(copy,[{clipPath:fullClip},{clipPath:clip(card,oldBox,radius)}],motion.card,discard(oldPage));
-            for(const control of [node.querySelector(&#x27;.ks-list-add-fab&#x27;),phone.querySelector(&#x27;:scope &gt; .ks-nav&#x27;)]){
-              play(control,[{opacity:0},{opacity:1}],motion.card);
-            }
+            oldPage.classList.add(&#x27;ks-record-transition-copy&#x27;);
+            const startClip=interrupted?.clipPath;
+            attachGhost(oldPage);play(copy,[{clipPath:startClip&amp;&amp;startClip!==&#x27;none&#x27;?startClip:fullClip},{clipPath:clip(card,oldBox,radius)}],motion.card,discard(oldPage));
+            fadeRecordControls([phone.querySelector(&#x27;:scope &gt; .ks-nav&#x27;),node.querySelector(&#x27;.ks-list-add-fab&#x27;)],entering,interrupted);
           }else{attachGhost(oldPage);play(oldPage,[{transform:&#x27;translateX(0)&#x27;},{transform:&#x27;translateX(100%)&#x27;}],motion.pop,discard(oldPage));play(node,[{transform:&#x27;translateX(-12%)&#x27;},{transform:&#x27;translateX(0)&#x27;}],motion.pop);}
         }
         return;
@@ -4101,10 +4116,18 @@ html&gt;body{padding:0}&lt;/style&gt;
       const formPosition=keepingForm?phone.querySelector(formScroller).scrollTop:0;
       const oldLedger=phone.querySelector(&#x27;.ks-ledger-screen&#x27;);
       const sameLedger=oldLedger&amp;&amp;state.page===&#x27;ledger&#x27;&amp;&amp;previous.local===key;
-      const ledgerPosition=sameLedger?oldLedger.querySelector(&#x27;.ks-main&#x27;).scrollTop:0;
-      const ledgerCollapse=sameLedger?[...oldLedger.querySelectorAll(&#x27;.ks-ledger-collapsible&#x27;)].reduce(
-        (sum,part)=&gt;sum+part.firstElementChild.offsetHeight-part.offsetHeight,0):0;
-      const ledgerCompact=sameLedger&amp;&amp;!!oldLedger.querySelector(&#x27;.ks-fab-compact&#x27;);
+      const ledgerViewport=oldLedger?{
+        key:previous.local,position:oldLedger.querySelector(&#x27;.ks-main&#x27;).scrollTop,
+        collapse:[...oldLedger.querySelectorAll(&#x27;.ks-ledger-collapsible&#x27;)].reduce(
+          (sum,part)=&gt;sum+part.firstElementChild.offsetHeight-part.offsetHeight,0),
+        compact:!!oldLedger.querySelector(&#x27;.ks-fab-compact&#x27;)
+      }:null;
+      if(changingPage&amp;&amp;entrance&amp;&amp;recordOrigin?.page===&#x27;ledger&#x27;)recordOrigin.ledgerViewport=ledgerViewport;
+      const restoredLedger=sameLedger?ledgerViewport:recordOrigin?.ledgerViewport;
+      const {position:ledgerPosition=0,collapse:ledgerCollapse=0,compact:ledgerCompact=false}=restoredLedger?.key===key?restoredLedger:{};
+      const interrupted=changingPage&amp;&amp;fadingRecordControl?.getAnimations().length?{
+        opacity:Number(getComputedStyle(fadingRecordControl).opacity),clipPath:getComputedStyle(pageNode()).clipPath
+      }:null;
       // Measure before removing old nodes, but first clear any stale visual copies.
       stopMotion();
       const oldEditor=phone.querySelector(&#x27;[data-appearance-editor]&#x27;);
@@ -4114,6 +4137,7 @@ html&gt;body{padding:0}&lt;/style&gt;
       const oldPage=changingPage&amp;&amp;!reducedMotion.matches?ghost([pageNode()].filter(Boolean)):null;
       const leavingPrimary=changingPage&amp;&amp;primary(previous.page)&amp;&amp;!primary(state.page);
       const oldNav=leavingPrimary&amp;&amp;!reducedMotion.matches?ghost([phone.querySelector(&#x27;:scope &gt; .ks-nav&#x27;)]):null;
+      const oldFab=oldNav&amp;&amp;entrance?ghost([pageNode()?.querySelector(&#x27;.ks-list-add-fab&#x27;)]):null;
       const oldHeight=oldNav?phone.getBoundingClientRect().height:0;
       const oldModal=previous?.modal&amp;&amp;!kind&amp;&amp;!reducedMotion.matches?ghost([modalNode()].filter(Boolean),true):null;
       const localChanged=previous&amp;&amp;!changingPage&amp;&amp;key!==previous.local;
@@ -4207,7 +4231,7 @@ html&gt;body{padding:0}&lt;/style&gt;
       const stack=primary(state.page)?[state.page]:pageIndex&lt;0?[...previousStack,state.page]:previousStack.slice(0,pageIndex+1);
       rendered={page:state.page,modal:kind,local:key,stack};
       if(!reducedMotion.matches){
-        if(changingPage)animatePage(previous,rendered,oldPage,sourceRect,oldNav,oldHeight);
+        if(changingPage)animatePage(previous,rendered,oldPage,sourceRect,oldNav,oldFab,oldHeight,interrupted);
         if(localChanged){attachGhost(oldLocal);play(oldLocal,outFade,motion.local,discard(oldLocal));for(const node of localNodes())play(node,inFade,motion.local);}
         animateModal(previous?.modal||null,oldModal);
         if(previous?.page===&#x27;appearance&#x27;&amp;&amp;state.page===&#x27;appearance&#x27;){

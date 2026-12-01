@@ -8,10 +8,18 @@
       const formPosition=keepingForm?phone.querySelector(formScroller).scrollTop:0;
       const oldLedger=phone.querySelector('.ks-ledger-screen');
       const sameLedger=oldLedger&&state.page==='ledger'&&previous.local===key;
-      const ledgerPosition=sameLedger?oldLedger.querySelector('.ks-main').scrollTop:0;
-      const ledgerCollapse=sameLedger?[...oldLedger.querySelectorAll('.ks-ledger-collapsible')].reduce(
-        (sum,part)=>sum+part.firstElementChild.offsetHeight-part.offsetHeight,0):0;
-      const ledgerCompact=sameLedger&&!!oldLedger.querySelector('.ks-fab-compact');
+      const ledgerViewport=oldLedger?{
+        key:previous.local,position:oldLedger.querySelector('.ks-main').scrollTop,
+        collapse:[...oldLedger.querySelectorAll('.ks-ledger-collapsible')].reduce(
+          (sum,part)=>sum+part.firstElementChild.offsetHeight-part.offsetHeight,0),
+        compact:!!oldLedger.querySelector('.ks-fab-compact')
+      }:null;
+      if(changingPage&&entrance&&recordOrigin?.page==='ledger')recordOrigin.ledgerViewport=ledgerViewport;
+      const restoredLedger=sameLedger?ledgerViewport:recordOrigin?.ledgerViewport;
+      const {position:ledgerPosition=0,collapse:ledgerCollapse=0,compact:ledgerCompact=false}=restoredLedger?.key===key?restoredLedger:{};
+      const interrupted=changingPage&&fadingRecordControl?.getAnimations().length?{
+        opacity:Number(getComputedStyle(fadingRecordControl).opacity),clipPath:getComputedStyle(pageNode()).clipPath
+      }:null;
       // Measure before removing old nodes, but first clear any stale visual copies.
       stopMotion();
       const oldEditor=phone.querySelector('[data-appearance-editor]');
@@ -21,6 +29,7 @@
       const oldPage=changingPage&&!reducedMotion.matches?ghost([pageNode()].filter(Boolean)):null;
       const leavingPrimary=changingPage&&primary(previous.page)&&!primary(state.page);
       const oldNav=leavingPrimary&&!reducedMotion.matches?ghost([phone.querySelector(':scope > .ks-nav')]):null;
+      const oldFab=oldNav&&entrance?ghost([pageNode()?.querySelector('.ks-list-add-fab')]):null;
       const oldHeight=oldNav?phone.getBoundingClientRect().height:0;
       const oldModal=previous?.modal&&!kind&&!reducedMotion.matches?ghost([modalNode()].filter(Boolean),true):null;
       const localChanged=previous&&!changingPage&&key!==previous.local;
@@ -114,7 +123,7 @@
       const stack=primary(state.page)?[state.page]:pageIndex<0?[...previousStack,state.page]:previousStack.slice(0,pageIndex+1);
       rendered={page:state.page,modal:kind,local:key,stack};
       if(!reducedMotion.matches){
-        if(changingPage)animatePage(previous,rendered,oldPage,sourceRect,oldNav,oldHeight);
+        if(changingPage)animatePage(previous,rendered,oldPage,sourceRect,oldNav,oldFab,oldHeight,interrupted);
         if(localChanged){attachGhost(oldLocal);play(oldLocal,outFade,motion.local,discard(oldLocal));for(const node of localNodes())play(node,inFade,motion.local);}
         animateModal(previous?.modal||null,oldModal);
         if(previous?.page==='appearance'&&state.page==='appearance'){
