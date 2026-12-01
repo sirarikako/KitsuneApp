@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.google.gson.JsonParser
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.OutputStream
@@ -68,7 +69,7 @@ class SnapshotTest {
         val output = ByteArrayOutputStream()
         store.export(BackupKind.MANUAL, output)
         val backup = output.toString("UTF-8")
-        assertTrue(backup.contains("\"formatVersion\": 3"))
+        assertTrue(backup.contains("\"formatVersion\": 4"))
         assertTrue(backup.contains("\"icon\": \"WORK\""))
         store.stage(backup.byteInputStream()).use { staged ->
             assertEquals(category, staged.db.records().category(category.id))
@@ -186,7 +187,7 @@ class SnapshotTest {
         repository.saveNote(NoteDraft(recordedDate = "2026-11-29", recordedTime = "08:45", dueDate = "2026-12-01",
             authorId = originalAuthor.id, categoryId = category.id, content = "第一行\n第二行", status = NoteStatus.DONE, pinned = true))
         repository.saveNoteAuthor(originalAuthor.id, originalAuthor.name, null, true)
-        repository.saveNoteCategory(category.id, category.name, null, true)
+        repository.saveNoteCategory(category.id, category.name, null, true, defaultHidden = true)
         repository.updateNotePreferences { it.copy(defaultRange = NoteRange.MEMOS, sort = NoteSort.DUE,
             showCompletedInAll = true, showHomeOverview = false) }
         val before = repository.read()
@@ -197,7 +198,22 @@ class SnapshotTest {
             assertEquals(before.notePreferences, staged.db.records().notePreferences())
             assertEquals(before.noteAuthors, staged.db.records().noteAuthors())
             assertEquals(before.noteCategories, staged.db.records().noteCategories())
+            assertTrue(staged.db.records().noteCategories().single().defaultHidden)
         }
+        val legacyJson = JsonParser.parseString(full.toString(Charsets.UTF_8)).asJsonObject
+        legacyJson.getAsJsonObject("data").getAsJsonObject("notes").getAsJsonArray("categories")[0]
+            .asJsonObject.remove("defaultHidden")
+        assertTrue(runCatching { store.stage(legacyJson.toString().byteInputStream()).close() }.isFailure)
+        legacyJson.addProperty("formatVersion", 3)
+        store.stage(legacyJson.toString().byteInputStream()).use { staged ->
+            assertEquals(3, staged.info.formatVersion)
+            store.restore(staged) {}
+        }
+        assertFalse(repository.read().noteCategories.single().defaultHidden)
+        assertEquals(before.notes, repository.read().notes)
+        store.stage(full.inputStream()).use { staged -> store.restore(staged) {} }
+        val beforeLegacyRestore = repository.read()
+        assertEquals(before.noteCategories, beforeLegacyRestore.noteCategories)
         val protected = ByteArrayOutputStream()
         for (version in 1..2) {
             val legacy = sample.replace("\"formatVersion\": 1", "\"formatVersion\": $version")
@@ -205,13 +221,13 @@ class SnapshotTest {
                 assertEquals(version, staged.info.formatVersion)
                 assertEquals(0, staged.counts.notes)
                 assertTrue(runCatching { store.restore(staged) { error("保护文件写入失败") } }.isFailure)
-                assertEquals(before, repository.read())
+                assertEquals(beforeLegacyRestore, repository.read())
                 assertTrue(runCatching {
                     store.restore(staged, beforeCommit = { error("恢复已取消") }) {}
                 }.isFailure)
-                assertEquals(before, repository.read())
+                assertEquals(beforeLegacyRestore, repository.read())
                 if (version == 2) store.restore(staged) { state ->
-                    assertEquals(before.state, state)
+                    assertEquals(beforeLegacyRestore.state, state)
                     store.export(BackupKind.PRE_RESTORE, protected)
                 }
             }
@@ -221,16 +237,16 @@ class SnapshotTest {
         assertTrue(restored.noteCategories.isEmpty())
         assertEquals(listOf("本人"), restored.noteAuthors.map { it.name })
         assertEquals(NotePreferences(), restored.notePreferences)
-        assertEquals(before.state.revision + 1, restored.state.revision)
-        assertEquals(before.state.generation + 1, restored.state.generation)
-        assertEquals(before.state.installationId, restored.state.installationId)
+        assertEquals(beforeLegacyRestore.state.revision + 1, restored.state.revision)
+        assertEquals(beforeLegacyRestore.state.generation + 1, restored.state.generation)
+        assertEquals(beforeLegacyRestore.state.installationId, restored.state.installationId)
         store.stage(protected.toByteArray().inputStream()).use { staged ->
             assertEquals(BackupKind.PRE_RESTORE, staged.info.kind)
             assertEquals(before.notes, staged.db.records().notes())
         }
         val next = ByteArrayOutputStream().also { store.export(BackupKind.AUTO, it) }.toByteArray()
         store.stage(next.inputStream()).use { staged ->
-            assertEquals(3, staged.info.formatVersion)
+            assertEquals(4, staged.info.formatVersion)
             assertEquals(0, staged.counts.notes)
             repository.saveNote(NoteDraft(recordedDate = "2026-11-29", recordedTime = "10:00",
                 authorId = restored.notePreferences.defaultAuthorId, content = "稍后新增"))
@@ -272,7 +288,7 @@ class SnapshotTest {
             current.outputStream().use { store.export(BackupKind.MANUAL, it) }
             current.inputStream().use { input ->
                 store.stage(input).use { staged ->
-                    assertEquals(3, staged.info.formatVersion)
+                    assertEquals(4, staged.info.formatVersion)
                     assertEquals(MAX_ARRAY_ELEMENTS + 1, staged.db.records().countElements())
                     assertEquals(SELF_NOTE_AUTHOR_ID, staged.db.records().noteAuthors().single().id)
                     assertEquals(false, staged.db.records().notePreferences()?.showHomeOverview)
@@ -282,6 +298,29 @@ class SnapshotTest {
             legacy.delete()
             current.delete()
         }
+    }
+
+    @Test
+    fun versionFiveNoteCategoriesMigrateWithDefaultHiddenOff() = runBlocking {
+        val name = "note-visibility-migration-" + newId()
+        val id = newId()
+        val stamp = utcNow()
+        val migration = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), KitsuneDatabase::class.java)
+        try {
+            migration.createDatabase(name, 5).use { old ->
+                old.execSQL(
+                    """INSERT INTO NoteCategory (id, name, normalizedName, sortOrder, archived, createdAt, updatedAt)
+                        VALUES (?, '生活', '生活', 7, 1, ?, ?)""",
+                    arrayOf<Any>(id, stamp, stamp),
+                )
+            }
+            Room.databaseBuilder(context, KitsuneDatabase::class.java, name).build().use { upgraded ->
+                assertEquals(NoteCategory(id, "生活", "生活", 7, true, stamp, stamp), upgraded.records().noteCategory(id))
+            }
+        } finally {
+            context.deleteDatabase(name)
+        }
+        Unit
     }
 
     @Test
