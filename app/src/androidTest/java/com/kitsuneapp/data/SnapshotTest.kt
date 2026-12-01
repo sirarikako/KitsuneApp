@@ -380,7 +380,7 @@ class SnapshotTest {
             { it.getAsJsonObject("data").getAsJsonObject("notes").getAsJsonArray("authors")[0]
                 .asJsonObject.addProperty("archived", true) },
             { it.addProperty("formatVersion", 2) },
-            { it.addProperty("formatVersion", 4) },
+            { it.addProperty("formatVersion", it.get("formatVersion").asInt + 1) },
         )
         val before = repository.read()
         for (mutate in mutations) {
