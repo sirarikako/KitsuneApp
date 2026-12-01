@@ -30,10 +30,12 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.core.view.ViewCompat
@@ -344,14 +346,19 @@ class SelectionSheetsTest {
         compose.onNodeWithText("更多分类").performScrollTo().performClick()
         sheetText("选择制作分类").assertIsDisplayed()
         compose.onNodeWithContentDescription("搜索分类").performTextReplacement("10")
-        sheetText("制作10").performClick()
+        sheetText("制作10").assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
+        sheetText("制作10").assertIsOn()
         close()
+        compose.waitUntilDoesNotExist(isDialog(), 5_000)
         compose.onNodeWithText("已选更多分类 · 制作10").assertDoesNotExist()
 
         compose.onNodeWithText("更多分类").performScrollTo().performClick()
+        sheetText("选择制作分类").assertIsDisplayed()
         compose.onNodeWithContentDescription("搜索分类").performTextReplacement("10")
-        sheetText("制作10").performClick()
-        sheetText("应用").performClick()
+        sheetText("制作10").assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
+        sheetText("制作10").assertIsOn()
+        sheetText("应用").assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntilDoesNotExist(isDialog(), 5_000)
         compose.onNodeWithText("已选更多分类 · 制作10").performScrollTo().assertIsDisplayed()
     }
 

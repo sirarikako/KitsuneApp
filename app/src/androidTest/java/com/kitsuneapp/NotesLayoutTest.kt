@@ -171,6 +171,7 @@ class NotesLayoutTest {
         }
         var range by mutableStateOf(NoteRange.ALL)
         var filter by mutableStateOf(NoteFilter(pinned = false))
+        var error by mutableStateOf<String?>(null)
         compose.setContent {
             KitsuneTheme(ThemePreferences(), forceDark = false) {
                 Surface(Modifier.width(360.dp).height(640.dp), color = MaterialTheme.colorScheme.background) {
@@ -182,7 +183,7 @@ class NotesLayoutTest {
                         filter = filter,
                         changeFilter = { filter = it },
                         busy = false,
-                        error = null,
+                        error = error,
                         toggleCompleted = { _, _ -> },
                         open = {},
                         viewNote = {},
@@ -209,6 +210,13 @@ class NotesLayoutTest {
         repeat(3) { drag(0.85f, 0.15f) }
         title.assertIsNotDisplayed()
         sort.assertIsNotDisplayed()
+
+        // Errors remain visible even when the header is fully collapsed.
+        compose.runOnIdle { error = "保存记事失败" }
+        compose.onNodeWithText("保存记事失败").assertIsDisplayed()
+        compose.runOnIdle { error = null }
+        compose.onNodeWithText("保存记事失败").assertDoesNotExist()
+
         val lastTabBounds = compose.onNodeWithText("完成").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val searchNode = compose.onNodeWithContentDescription("搜索记事").assertIsDisplayed()
         val filterNode = compose.onNodeWithContentDescription("筛选记事").assertIsDisplayed().assertIsSelected()

@@ -246,8 +246,15 @@ internal fun NotesPageContent(
                         TextAction(sort.label, { showSort = true }, leading = designIcon(R.drawable.ks_arrow_down_wide_narrow),
                             modifier = Modifier.semantics { contentDescription = "记事排序" })
                     }
-                    error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 }
+            }
+            error?.let {
+                Text(
+                    it,
+                    Modifier.fillMaxWidth().padding(start = 16.dp, top = 4.dp, end = 16.dp),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth().then(if (active) Modifier.nestedScroll(scroll) else Modifier),
