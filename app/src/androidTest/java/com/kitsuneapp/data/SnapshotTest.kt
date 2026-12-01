@@ -314,13 +314,15 @@ class SnapshotTest {
                     arrayOf<Any>(id, stamp, stamp),
                 )
             }
-            Room.databaseBuilder(context, KitsuneDatabase::class.java, name).build().use { upgraded ->
+            val upgraded = Room.databaseBuilder(context, KitsuneDatabase::class.java, name).build()
+            try {
                 assertEquals(NoteCategory(id, "生活", "生活", 7, true, stamp, stamp), upgraded.records().noteCategory(id))
+            } finally {
+                upgraded.close()
             }
         } finally {
             context.deleteDatabase(name)
         }
-        Unit
     }
 
     @Test
