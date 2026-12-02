@@ -1,11 +1,7 @@
 package com.kitsuneapp
 
-import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.waitUntilAtLeastOneExists
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kitsuneapp.data.NoteDraft
 import com.kitsuneapp.data.NoteRange
@@ -44,7 +40,7 @@ class FixedSigningUpgradeTest {
             if (phase == "seed") {
                 assertTrue(repository.read().wallets.none { it.name == name })
                 repository.saveWallet(WalletDraft(null, name, "JPY", "12345", 0, false, false))
-                repository.saveNoteCategory(null, "升级验证分类", null, false)
+                repository.saveNoteCategory(null, "升级验证分类", null, false, defaultHidden = true)
                 val records = repository.read()
                 assertTrue(records.notes.isEmpty())
                 repository.saveNote(NoteDraft(recordedDate = "2026-11-29", recordedTime = "10:30",
@@ -61,7 +57,9 @@ class FixedSigningUpgradeTest {
             assertEquals(noteContent, note.content)
             assertEquals(NoteStatus.NOTE, note.status)
             assertTrue(note.pinned)
-            assertEquals("升级验证分类", records.noteCategories.single { it.id == note.categoryId }.name)
+            val category = records.noteCategories.single { it.id == note.categoryId }
+            assertEquals("升级验证分类", category.name)
+            assertTrue(category.defaultHidden)
             assertEquals("本人", records.noteAuthors.single { it.id == note.authorId }.name)
             assertEquals(NoteRange.MEMOS, records.notePreferences.defaultRange)
         }
@@ -69,6 +67,12 @@ class FixedSigningUpgradeTest {
         compose.onNodeWithText("钱包").performClick()
         compose.waitUntilAtLeastOneExists(hasText("$name · JPY"), 20_000)
         compose.onNodeWithText("记事").performClick()
+        compose.onNodeWithText(noteTitle).assertDoesNotExist()
+        compose.onNodeWithContentDescription("筛选记事").performClick()
+        val allCategories = hasContentDescription("全选分类")
+        compose.onNode(hasScrollToNodeAction() and hasAnyAncestor(isDialog())).performScrollToNode(allCategories)
+        compose.onNode(allCategories).performClick()
+        compose.onNodeWithText("应用筛选").performClick()
         compose.waitUntilAtLeastOneExists(hasText(noteTitle), 20_000)
     }
 }

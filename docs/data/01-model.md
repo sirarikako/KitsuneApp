@@ -5,7 +5,7 @@
 | 概念 | 当前约定 |
 | --- | --- |
 | Room 数据库 schemaVersion | 当前为 5，支持从 1～4 非破坏性迁移 |
-| 完整 JSON formatVersion | 数字 `3` |
+| 完整 JSON formatVersion | 数字 `4` |
 | 完整 JSON format | 固定字符串 `kitsune-backup` |
 | CSV | 三套固定表头，称为 meals-v1、ledger-v1 和 notes-v1；不在文件开头插入非 CSV 注释 |
 | 应用版本 | 与上述格式版本独立，初始化工程时记录 |
@@ -178,5 +178,5 @@ GitHub 另行持久化以下本机状态，调度和交互见 [GitHub 私有库�
 - `NoteRecord` 使用独立 UUID。用户可编辑的 `recordedDate`、`recordedTime` 分别使用业务本地日期和 24 小时制分钟，`dueDate` 是可空日期。创建和更新时间遵循通用 UTC 审计约定。
 - `authorId` 必填，`categoryId` 可空。标题可空字符串，表单保存时去除首尾空白。正文必须含非空白字符，标题和正文遵循通用字节限制，正文保留换行及原始空格。
 - `status` 为 TODO、IN_PROGRESS、ON_HOLD、DONE 或 NOTE，默认 TODO。置顶 `pinned` 默认 false。`completedAt` 仅在 DONE 时必填，由应用在进入 DONE 时记录，保持 DONE 不改写，退出 DONE 清空。
-- `NoteAuthor`、`NoteCategory` 两域分别沿用主数据的名称、规范化唯一键、排序、停用及审计约定。分类名“未分类”保留给空引用。历史引用和停用主数据保留，录入只选可用项。
+- `NoteAuthor`、`NoteCategory` 两域分别沿用主数据的名称、规范化唯一键、排序、停用及审计约定。分类名“未分类”保留给空引用。`NoteCategory.defaultHidden` 为布尔值，默认 false，仅控制默认查询范围，停用规则和引用保持原有语义。历史引用和停用主数据保留，录入只选可用项。
 - `NotePreferences` 为单例，默认范围为 ALL、排序为 PRIORITY，全部隐藏完成项，首页显示概览。默认记入者必须可用；停用默认项时以排序、ID 顺序选中首个可用项，至少留一个可用项。新库和 v4 → v5 迁移各播种一次“本人”，迁移保留现有安装归属、任务代次、业务修订和设置，仅更新数组计数。记录、主数据和可迁移偏好通过统一提交事务更新。

@@ -12,6 +12,7 @@ import com.kitsuneapp.data.NoteDraft
 import com.kitsuneapp.data.NoteStatus
 import com.kitsuneapp.data.deleteNote
 import com.kitsuneapp.data.saveNote
+import com.kitsuneapp.data.saveNoteCategory
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -228,6 +229,86 @@ class NotesNavigationTest {
             compose.onNodeWithText(title).assertIsDisplayed()
         } finally {
             runBlocking { repository.read().notes.filter { it.title == title }.forEach { repository.deleteNote(it.id) } }
+        }
+    }
+
+    @Test
+    fun hiddenCategoriesCanBeSelectedUntilLeavingNotesAndRefreshWhenEdited() {
+        val categoryName = "隐藏分类 ${UUID.randomUUID()}"
+        val title = "隐藏置顶记事 ${UUID.randomUUID()}"
+        compose.waitUntilAtLeastOneExists(hasText("日常记录"), 20_000)
+        val repository = runBlocking { (compose.activity.application as KitsuneApplication).repository() }
+        val category = runBlocking {
+            repository.saveNoteCategory(null, categoryName, null, false, defaultHidden = true)
+            repository.read().noteCategories.single { it.name == categoryName }
+        }
+        try {
+            runBlocking {
+                repository.saveNote(NoteDraft.new(LocalDateTime.now(), repository.read().notePreferences)
+                    .copy(title = title, content = "搜索词", pinned = true, categoryId = category.id))
+            }
+            compose.onNodeWithText(title).assertDoesNotExist()
+            compose.onNodeWithText("记事").performClick()
+            compose.onNodeWithText("待办").performClick()
+            val filter = compose.onNodeWithContentDescription("筛选记事")
+            val sheet = compose.onNode(hasScrollToNodeAction() and hasAnyAncestor(isDialog()))
+            val categoryRow = hasText(categoryName) and hasAnyAncestor(isDialog())
+            val titleNode = hasText(title)
+            fun scrollTo(matcher: SemanticsMatcher) = sheet.performScrollToNode(matcher)
+            fun applyFilter() = compose.onNodeWithText("应用筛选").performClick()
+
+            filter.assertIsNotSelected().performClick()
+            scrollTo(categoryRow)
+            compose.onNode(categoryRow).assertIsOff().performClick()
+            applyFilter()
+            filter.assertIsSelected()
+            compose.onNode(titleNode).assertIsDisplayed().performClick()
+            compose.onNodeWithContentDescription("返回").performClick()
+            compose.onNode(titleNode).assertIsDisplayed()
+
+            filter.performClick()
+            val none = hasContentDescription("全不选分类")
+            scrollTo(none)
+            compose.onNode(none).performClick()
+            applyFilter()
+            compose.onNode(titleNode).assertDoesNotExist()
+
+            filter.performClick()
+            val all = hasContentDescription("全选分类")
+            scrollTo(all)
+            compose.onNode(all).performClick()
+            applyFilter()
+            compose.onNode(titleNode).assertIsDisplayed()
+
+            filter.performClick()
+            compose.onNodeWithText("重置条件").performClick()
+            scrollTo(categoryRow)
+            compose.onNode(categoryRow).assertIsOff()
+            applyFilter()
+            filter.assertIsNotSelected()
+            compose.onNode(titleNode).assertDoesNotExist()
+
+            filter.performClick()
+            scrollTo(categoryRow)
+            compose.onNode(categoryRow).performClick()
+            applyFilter()
+            compose.onNodeWithText("首页").performClick()
+            compose.onNode(titleNode).assertDoesNotExist()
+            compose.onNodeWithText("记事").performClick()
+            filter.assertIsNotSelected()
+            compose.onNode(titleNode).assertDoesNotExist()
+
+            runBlocking { repository.saveNoteCategory(category.id, category.name, null, false) }
+            compose.onNodeWithText("待办").performClick()
+            compose.waitUntilAtLeastOneExists(titleNode, 20_000)
+            filter.assertIsNotSelected()
+            compose.onNodeWithText("首页").performClick()
+            compose.waitUntilAtLeastOneExists(titleNode, 20_000)
+        } finally {
+            runBlocking {
+                repository.read().notes.filter { it.title == title }.forEach { repository.deleteNote(it.id) }
+                repository.saveNoteCategory(category.id, category.name, null, true)
+            }
         }
     }
 

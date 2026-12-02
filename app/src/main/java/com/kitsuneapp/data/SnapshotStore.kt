@@ -17,7 +17,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 enum class BackupKind { AUTO, MANUAL, PRE_RESTORE }
-private const val BACKUP_FORMAT_VERSION = 3
+private const val BACKUP_FORMAT_VERSION = 4
 
 data class SnapshotInfo(
     val datasetId: String, val snapshotId: String, val revision: Long, val exportedAt: String, val kind: BackupKind,
@@ -96,7 +96,7 @@ class SnapshotStore(private val context: Context, private val repository: Reposi
                     row(noteOptionFields, it.id, it.name, it.sortOrder, it.archived, it.createdAt, it.updatedAt)
                 }
                 writer.array("categories", dao::noteCategoryPage, NoteCategory::id) {
-                    row(noteOptionFields, it.id, it.name, it.sortOrder, it.archived, it.createdAt, it.updatedAt)
+                    row(noteCategoryFields, it.id, it.name, it.sortOrder, it.archived, it.createdAt, it.updatedAt, it.defaultHidden)
                 }
                 writer.array("records", dao::notePage, NoteRecord::id) {
                     row(noteFields, it.id, it.recordedDate, it.recordedTime, it.dueDate, it.authorId, it.categoryId, it.title,
@@ -222,6 +222,11 @@ class SnapshotStore(private val context: Context, private val repository: Reposi
             }
         }
         require(version != 1 || !sections.hasCategoryIcons) { "备份版本 1 不支持分类图标字段" }
+        if (version >= 4) {
+            require(!sections.missingDefaultHidden) { "备份缺少记事分类的默认隐藏字段" }
+        } else {
+            require(!sections.hasDefaultHidden) { "此备份版本不支持记事分类的默认隐藏字段" }
+        }
         val exportedAt = values.getValue("exportedAt")
         if (version >= 3) {
             require(sections.hasNotes && sections.hasNoteSettings) { "备份缺少记事模块或记事设置" }
@@ -247,6 +252,8 @@ class SnapshotStore(private val context: Context, private val repository: Reposi
         var hasNotes = false
         var hasNoteSettings = false
         var hasNoteReceipts = false
+        var hasDefaultHidden = false
+        var missingDefaultHidden = false
     }
 
     private suspend fun readData(input: JsonInput, dao: RecordsDao, sections: DataSections) = with(input) {
@@ -281,7 +288,12 @@ class SnapshotStore(private val context: Context, private val repository: Reposi
                     obj(setOf("authors", "categories", "records")) { field ->
                         when (field) {
                             "authors" -> list { dao.insertNoteAuthor(row(noteOptionFields).noteAuthor()) }
-                            "categories" -> list { dao.insertNoteCategory(row(noteOptionFields).noteCategory()) }
+                            "categories" -> list {
+                                val category = row(noteCategoryFields)
+                                if (category.has("defaultHidden")) sections.hasDefaultHidden = true
+                                else sections.missingDefaultHidden = true
+                                dao.insertNoteCategory(category.noteCategory())
+                            }
                             "records" -> list { dao.insertNote(row(noteFields).note()) }
                         }
                     }

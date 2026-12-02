@@ -10,6 +10,24 @@ internal enum class NoteDue(val label: String) {
 
 internal const val UNCATEGORIZED_NOTE = ""
 
+internal sealed interface NoteCategoryFilter : Serializable {
+    data object Default : NoteCategoryFilter
+    data object All : NoteCategoryFilter
+    data class Selected(val ids: Set<String>) : NoteCategoryFilter
+
+    fun selection(defaults: Set<String>, options: Set<String>): Set<String> = when (this) {
+        Default -> defaults
+        All -> options
+        is Selected -> ids.intersect(options)
+    }
+}
+
+internal fun defaultNoteCategories(categories: List<NoteCategory>): Set<String> =
+    categories.filterNot { it.defaultHidden }.mapTo(linkedSetOf(UNCATEGORIZED_NOTE)) { it.id }
+
+internal fun allNoteCategories(categories: List<NoteCategory>): Set<String> =
+    categories.mapTo(linkedSetOf(UNCATEGORIZED_NOTE)) { it.id }
+
 internal data class NoteFilter(
     val query: String = "",
     val recordedFrom: String = "",
@@ -17,15 +35,19 @@ internal data class NoteFilter(
     val due: NoteDue = NoteDue.ANY,
     val dueFrom: String = "",
     val dueTo: String = "",
-    val categories: Set<String>? = null,
+    val categories: NoteCategoryFilter = NoteCategoryFilter.Default,
     val authors: Set<String>? = null,
     val statuses: Set<NoteStatus>? = null,
     val pinned: Boolean = false,
 ) : Serializable {
-    val hasConditions get() = copy(query = "") != NoteFilter()
+    fun hasConditions(defaults: Set<String>, options: Set<String>): Boolean =
+        categories.selection(defaults, options) != defaults ||
+            copy(query = "", categories = NoteCategoryFilter.Default) != NoteFilter()
 
     fun validIn(records: Records) = copy(
-        categories = categories.pruned(records.noteCategories.map { it.id } + UNCATEGORIZED_NOTE),
+        categories = if (categories is NoteCategoryFilter.Selected) {
+            NoteCategoryFilter.Selected(categories.ids.intersect(allNoteCategories(records.noteCategories)))
+        } else categories,
         authors = authors.pruned(records.noteAuthors.map { it.id }),
     )
 
@@ -43,12 +65,18 @@ internal data class NoteFilter(
         } else compatible.withCompatibleDeadline(range)
     }
 
-    fun matches(note: NoteRecord, today: LocalDate): Boolean {
+    fun matches(note: NoteRecord, today: LocalDate, defaultCategories: Set<String>): Boolean {
+        val category = note.categoryId.orEmpty()
+        val categoryMatches = when (categories) {
+            NoteCategoryFilter.Default -> category in defaultCategories
+            NoteCategoryFilter.All -> true
+            is NoteCategoryFilter.Selected -> category in categories.ids
+        }
         val keyword = query.trim()
         return (keyword.isEmpty() || note.title.contains(keyword, ignoreCase = true) ||
             note.content.contains(keyword, ignoreCase = true)) &&
             note.recordedDate.within(recordedFrom, recordedTo) &&
-            (categories == null || note.categoryId.orEmpty() in categories) &&
+            categoryMatches &&
             (authors == null || note.authorId in authors) &&
             (statuses == null || note.status in statuses) && (!pinned || note.pinned) &&
             when (due) {

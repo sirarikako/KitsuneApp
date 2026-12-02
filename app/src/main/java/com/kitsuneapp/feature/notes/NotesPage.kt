@@ -48,9 +48,12 @@ internal fun NotesPage(
     val busy by model.busy.collectAsState()
     val error by model.error.collectAsState()
     val listState = rememberLazyListState()
-    val visible = remember(records.notes, range, preferences.showCompletedInAll, filter, sort, today) {
+    val categoryOptions = remember(records.noteCategories) { allNoteCategories(records.noteCategories) }
+    val defaultCategories = remember(records.noteCategories) { defaultNoteCategories(records.noteCategories) }
+    val filterActive = filter.hasConditions(defaultCategories, categoryOptions)
+    val visible = remember(records.notes, range, preferences.showCompletedInAll, filter, sort, today, defaultCategories) {
         records.notes.asSequence()
-            .filter { it.inRange(range, preferences.showCompletedInAll) && filter.matches(it, today) }
+            .filter { it.inRange(range, preferences.showCompletedInAll) && filter.matches(it, today, defaultCategories) }
             .sortedWith(noteOrder(sort, today)).toList()
     }
     val authorNames = remember(records.noteAuthors) { records.noteAuthors.associate { it.id to it.name } }
@@ -68,7 +71,7 @@ internal fun NotesPage(
                 showSearch = !showSearch || filter.query.isNotEmpty()
                 focusSearch = showSearch
             }
-            SquareIcon(designIcon(R.drawable.ks_list_filter), "筛选记事") { showFilter = true }
+            SquareIcon(designIcon(R.drawable.ks_list_filter), "筛选记事", active = filterActive) { showFilter = true }
         })
         Column(Modifier.padding(horizontal = 16.dp)) {
             Tabs(NoteRange.entries.map { it.label }, range.ordinal) { changeRange(NoteRange.entries[it]) }
@@ -86,7 +89,7 @@ internal fun NotesPage(
                 }
             }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
-                if (filter.hasConditions || filter.query.isNotEmpty()) {
+                if (filterActive || filter.query.isNotEmpty()) {
                     TextAction("清除筛选", { changeFilter(NoteFilter()) }, leading = designIcon(R.drawable.ks_x))
                 }
                 TextAction(sort.label, { showSort = true }, leading = designIcon(R.drawable.ks_arrow_down_wide_narrow),
@@ -99,7 +102,7 @@ internal fun NotesPage(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = ListAddFabBottomPadding),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (visible.isEmpty()) item {
-                    EmptyState(if (filter.hasConditions || filter.query.isNotBlank()) "没有符合条件的记事"
+                    EmptyState(if (filterActive || filter.query.isNotBlank()) "没有符合条件的记事"
                         else if (range == NoteRange.ALL) "暂无记事" else "暂无${range.label}事项")
                 }
                 items(visible, key = { it.id }) { note ->
@@ -190,7 +193,17 @@ private fun NotesFilterSheet(
 ) {
     var draft by rememberSaveable { mutableStateOf(initial) }
     var error by rememberSaveable { mutableStateOf(false) }
-    val categoryOptions = remember(records.noteCategories) { records.noteCategories.map { it.id }.toSet() + UNCATEGORIZED_NOTE }
+    val categoryOptions = remember(records.noteCategories) { allNoteCategories(records.noteCategories) }
+    val defaultCategories = remember(records.noteCategories) { defaultNoteCategories(records.noteCategories) }
+    val selectedCategories = draft.categories.selection(defaultCategories, categoryOptions)
+    fun toggleCategory(id: String) {
+        val next = if (id in selectedCategories) selectedCategories - id else selectedCategories + id
+        draft = draft.copy(categories = when (next) {
+            defaultCategories -> NoteCategoryFilter.Default
+            categoryOptions -> NoteCategoryFilter.All
+            else -> NoteCategoryFilter.Selected(next)
+        })
+    }
     val authorOptions = remember(records.noteAuthors) { records.noteAuthors.map { it.id }.toSet() }
     val selectedStatuses = draft.withCompatibleStatuses(statusOptions).statuses?.intersect(statusOptions)
     LaunchedEffect(records.noteCategories, records.noteAuthors, range) {
@@ -229,15 +242,14 @@ private fun NotesFilterSheet(
             })
         }
         item {
-            NoteFilterGroup("分类", draft.categories?.size ?: categoryOptions.size, categoryOptions.size,
-                { draft = draft.copy(categories = null) }, { draft = draft.copy(categories = emptySet()) })
-            MultiSelectionRow("未分类", UNCATEGORIZED_NOTE in (draft.categories ?: categoryOptions), {
-                draft = draft.copy(categories = toggleNoteFilter(draft.categories, categoryOptions, UNCATEGORIZED_NOTE))
-            })
+            NoteFilterGroup("分类", selectedCategories.size, categoryOptions.size,
+                { draft = draft.copy(categories = NoteCategoryFilter.All) },
+                { draft = draft.copy(categories = NoteCategoryFilter.Selected(emptySet())) })
+            MultiSelectionRow("未分类", UNCATEGORIZED_NOTE in selectedCategories, { toggleCategory(UNCATEGORIZED_NOTE) })
         }
         items(records.noteCategories, key = { "category:${it.id}" }) { category ->
-            MultiSelectionRow(category.name, category.id in (draft.categories ?: categoryOptions), {
-                draft = draft.copy(categories = toggleNoteFilter(draft.categories, categoryOptions, category.id))
+            MultiSelectionRow(category.name, category.id in selectedCategories, {
+                toggleCategory(category.id)
             }, secondary = "已停用".takeIf { category.archived })
         }
         item {
