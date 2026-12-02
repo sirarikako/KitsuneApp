@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -148,6 +149,7 @@ fun RecordRow(
     badge: String? = null,
     sharedId: String? = null,
     badgeInSubtitle: Boolean = false,
+    singleLine: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val interactive = if (onClick == null) Modifier else Modifier.clip(CardShape).clickable(onClick = onClick)
@@ -171,17 +173,26 @@ fun RecordRow(
                     Icon(icon, null, Modifier.size(18.dp), tint = if (empty) scheme.primary else scheme.onSurfaceVariant)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        if (badge != null && !badgeInSubtitle) Tag(badge)
-                    }
-                    if (subtitle.isNotEmpty() || (badge != null && badgeInSubtitle)) {
+                    if (singleLine) {
+                        SingleLineRecordText(title, badge.takeUnless { badgeInSubtitle }, title = true,
+                            reserveBadge = !badgeInSubtitle)
+                        SingleLineRecordText(subtitle, badge.takeIf { badgeInSubtitle })
+                    } else {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            if (subtitle.isNotEmpty()) Secondary(subtitle, lines = 2)
-                            if (badge != null && badgeInSubtitle) Tag(badge)
+                            Text(title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            if (badge != null && !badgeInSubtitle) Tag(badge)
+                        }
+                        if (subtitle.isNotEmpty() || (badge != null && badgeInSubtitle)) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                if (subtitle.isNotEmpty()) Secondary(subtitle, lines = 2)
+                                if (badge != null && badgeInSubtitle) Tag(badge)
+                            }
                         }
                     }
-                    if (detail.isNotEmpty()) Secondary(detail, lines = 1)
+                    if (detail.isNotEmpty()) {
+                        if (singleLine) SingleLineRecordText(detail, badge = null)
+                        else Secondary(detail, lines = 1)
+                    }
                 }
                 if (amount != null) {
                     Column(Modifier.widthIn(max = amountWidth), horizontalAlignment = Alignment.End) {
@@ -200,14 +211,44 @@ fun RecordRow(
 }
 
 @Composable
-fun Tag(text: String) {
-    Surface(shape = RoundedTag, color = MaterialTheme.colorScheme.surface,
+private fun SingleLineRecordText(text: String, badge: String?, title: Boolean = false, reserveBadge: Boolean = false) {
+    BoxWithConstraints {
+        val badgeWidth = maxWidth * 0.4f
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            val modifier = Modifier.weight(1f, fill = false)
+            val style = if (title) LocalTextStyle.current else MaterialTheme.typography.bodySmall
+            Text(
+                text, modifier,
+                color = if (title) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant,
+                style = style.copy(lineHeightStyle = recordLineHeight),
+                fontWeight = if (title) FontWeight.SemiBold else null,
+                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+            )
+            if (badge != null) {
+                Tag(badge, Modifier.widthIn(max = badgeWidth), maxLines = 1)
+            } else if (reserveBadge) {
+                // Keep the unrecorded title line the same height at every font scale.
+                Text("", Modifier.padding(vertical = 2.dp),
+                    style = MaterialTheme.typography.labelSmall.copy(lineHeightStyle = recordLineHeight))
+            }
+        }
+    }
+}
+
+@Composable
+fun Tag(text: String, modifier: Modifier = Modifier, maxLines: Int = Int.MAX_VALUE) {
+    Surface(modifier, shape = RoundedTag, color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Text(text, Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall)
+        val style = MaterialTheme.typography.labelSmall
+        Text(text, Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            style = if (maxLines == 1) style.copy(lineHeightStyle = recordLineHeight) else style,
+            maxLines = maxLines, softWrap = maxLines != 1,
+            overflow = if (maxLines == 1) TextOverflow.Ellipsis else TextOverflow.Clip)
     }
 }
 
 private val RoundedTag = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+private val recordLineHeight = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
 
 @Composable
 fun Primary(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,

@@ -183,11 +183,14 @@ class MealFilterTest {
     }
 
     @Test
-    fun staleConditionsReducingFilterToEmptyNormalizesStoredFilterToNull() {
+    fun removingTheLastStaleConditionLeavesAnUnrestrictedRecordFilter() {
         val currentMonth = MealFilter.forMonth(java.time.YearMonth.of(2026, 11))
-        var storedRecordFilter: MealFilter? = MealFilter(methods = listOf("method-removed"), categories = listOf("prep-removed"))
-        storedRecordFilter = storedRecordFilter?.validIn(records)?.takeUnless { it.isEmpty }
-        assertEquals(null, storedRecordFilter)
+        val storedRecordFilter = MealFilter(methods = listOf("method-removed"), categories = listOf("prep-removed"))
+        val pruned = storedRecordFilter.validIn(records)
+        assertEquals(MealFilter(), pruned)
+        assertTrue(pruned.isEmpty)
+        assertEquals("所有时间", pruned.dateSummary(currentMonth))
+        assertTrue(pruned.matches(meal, records))
 
         // Statistics keeps its date range even when non-date conditions are pruned.
         var storedStatsFilter: MealFilter? = currentMonth.copy(methods = listOf("method-removed"))
@@ -235,16 +238,15 @@ class MealFilterTest {
         assertEquals(listOf(MealFilter.NO_METHOD), chips.first { it.label == "下厨" }.cleared.methods)
         val afterOneCategory = chips.first { it.label == "炒菜" }.cleared
         assertEquals(listOf(snack.id), afterOneCategory.categories)
-        assertEquals(false, afterOneCategory.isEmpty)
-
-        // Removing each condition one by one leads to isEmpty == true.
+        // Removing each condition one by one leaves a filter that matches every record.
         var current: MealFilter = full
         while (true) {
             val nextChip = current.chips(expanded).firstOrNull() ?: break
             current = nextChip.cleared
         }
-        assertEquals(true, current.isEmpty)
         assertEquals(MealFilter(), current)
+        assertTrue(current.isEmpty)
+        assertTrue(expanded.meals.all { current.matches(it, expanded) })
 
         // Statistics chips omit date range so removing the last non-date chip preserves dates.
         val stats = MealFilter(start = "2026-10-01", end = "2026-10-31", query = "番茄")

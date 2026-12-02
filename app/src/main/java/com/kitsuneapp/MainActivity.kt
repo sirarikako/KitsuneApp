@@ -135,8 +135,8 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
         storedNoteFilter.validIn(records).forRange(noteRange, showCompletedNotes, fromHome = clearHomeDeadline)
     }
     val defaultCategories = remember(records.noteCategories) { defaultNoteCategories(records.noteCategories) }
-    // Conditions pointing at deleted methods or categories are dropped whenever the data changes.
-    val filter = storedFilter?.validIn(records)?.takeUnless { it.isEmpty }
+    // Null represents daily browsing. An applied filter can have no conditions.
+    val filter = storedFilter?.validIn(records)
     val mealStatsFilter = storedStatsFilter?.validIn(records)
     val holder = rememberSaveableStateHolder()
     var recordNavigation by remember { mutableStateOf<RecordNavigation?>(null) }
@@ -292,7 +292,7 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
                                     statsFilter = mealStatsFilter ?: currentMealMonth,
                                     currentMonth = currentMealMonth,
                                     active = active,
-                                    updateFilter = { next -> storedFilter = next?.takeUnless { it.isEmpty } },
+                                    updateFilter = { storedFilter = it },
                                     updateStatsFilter = { next -> storedStatsFilter = next.takeUnless { it == currentMealMonth } },
                                     selectStatsMonth = { month ->
                                         storedStatsFilter = (mealStatsFilter ?: currentMealMonth).withMonth(month)

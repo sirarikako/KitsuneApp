@@ -32,6 +32,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilAtLeastOneExists
 import androidx.compose.ui.test.waitUntilExactlyOneExists
@@ -926,7 +929,7 @@ class NavigationTest {
         try {
             compose.onNodeWithText("用餐").performClick()
             val browsedDate = LocalDate.now().minusWeeks(1).toString()
-            compose.onNodeWithText("上一周").performClick()
+            compose.onNodeWithContentDescription("上一周").performClick()
             compose.onNodeWithText(browsedDate, useUnmergedTree = true).assertIsDisplayed()
 
             // 1. Tapping outside the filter sheet on daily browse closes the sheet and discards unapplied draft.
@@ -939,7 +942,21 @@ class NavigationTest {
             compose.onNodeWithText(browsedDate, useUnmergedTree = true).assertIsDisplayed()
             compose.onNodeWithText("筛选").assertIsDisplayed().assertIsNotSelected()
 
-            // 2. Re-open to verify draft was discarded, apply multi-select conditions, and remove chips one by one -> daily browse.
+            // Apply an unrestricted date range and show a record outside the selected day.
+            compose.onNodeWithText("筛选").performClick()
+            sheetList().performScrollToNode(hasText("本月"))
+            sheetNode("本月").performClick().assertIsSelected()
+            sheetNode("所有时间").performClick().assertIsSelected()
+            sheetNode("应用筛选").performClick()
+            compose.waitUntilDoesNotExist(isDialog(), 10_000)
+            compose.onNodeWithText("范围：所有时间").assertIsDisplayed()
+            compose.onNodeWithText("筛选 (0)").assertIsSelected()
+            compose.onNodeWithText(dishName).assertIsDisplayed()
+            compose.onNodeWithText("清除筛选").performClick()
+            compose.waitUntilAtLeastOneExists(hasText("三餐记录"), 10_000)
+            compose.onNodeWithText(browsedDate, useUnmergedTree = true).assertIsDisplayed()
+
+            // Remove the applied conditions one at a time, keeping the results after the last removal.
             compose.onNodeWithText("筛选").performClick()
             sheetList().performScrollToNode(hasText("午餐"))
             sheetNode("午餐").assertIsNotSelected()
@@ -967,6 +984,11 @@ class NavigationTest {
             compose.onNodeWithText("关键词：$dishName").assertIsDisplayed()
 
             compose.onNodeWithContentDescription("移除筛选条件：关键词：$dishName").performClick()
+            compose.onNodeWithText("范围：所有时间").assertIsDisplayed()
+            compose.onNodeWithText("筛选 (0)").assertIsSelected()
+            compose.onNodeWithText(dishName).assertIsDisplayed()
+            compose.onNodeWithText("三餐记录").assertDoesNotExist()
+            runShellCommand("input keyevent KEYCODE_BACK")
             compose.waitUntilAtLeastOneExists(hasText("三餐记录"), 10_000)
             compose.onNodeWithText(browsedDate, useUnmergedTree = true).assertIsDisplayed()
 
@@ -1015,7 +1037,7 @@ class NavigationTest {
             compose.onNodeWithText("查看当天").performClick()
             compose.waitUntilAtLeastOneExists(hasText("三餐记录"), 10_000)
             compose.onNodeWithText(pastDate, useUnmergedTree = true).assertIsDisplayed()
-            compose.onNodeWithText("$prepName · 备注：$noteText").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("$dishName · $prepName · 备注：$noteText").performScrollTo().assertIsDisplayed()
         } finally {
             runBlocking {
                 val saved = repository.read()
@@ -1109,11 +1131,15 @@ class NavigationTest {
         compose.onNodeWithContentDescription(dayLabel(today)).assertIsSelected()
         compose.onNodeWithContentDescription(dayLabel(other)).assertIsNotSelected().performClick().assertIsSelected()
         compose.onNodeWithContentDescription(dayLabel(today)).assertIsNotSelected()
-        val previous = compose.onNodeWithText("上一周")
+        val previous = compose.onNodeWithContentDescription("上一周")
         previous.performClick().performClick()
         compose.onNodeWithContentDescription(dayLabel(other.minusWeeks(2))).assertIsSelected()
-        compose.onNodeWithText("下一周").performClick()
+        compose.onNodeWithContentDescription("下一周").performClick()
         val selected = other.minusWeeks(1)
+        val week = compose.onNodeWithTag("meal-week")
+        week.performTouchInput { swipeLeft(startX = width * 0.8f, endX = width * 0.2f) }
+        compose.onNodeWithContentDescription(dayLabel(other)).assertIsSelected()
+        week.performTouchInput { swipeRight(startX = width * 0.2f, endX = width * 0.8f) }
         compose.onNodeWithContentDescription(dayLabel(selected)).assertIsSelected()
         compose.onNodeWithText(selected.toString(), useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("三餐记录").assertIsDisplayed()

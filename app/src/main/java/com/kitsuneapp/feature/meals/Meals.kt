@@ -4,6 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,6 +18,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -49,6 +53,7 @@ data class MealFilter(
     val categories: List<String> = emptyList(),
     val query: String = "",
 ) : Serializable {
+    /** True when there are no conditions, independent of whether the filter is applied. */
     val isEmpty: Boolean
         get() = start.isEmpty() && end.isEmpty() && slots.isEmpty() && atHome.isEmpty() &&
             methods.isEmpty() && categories.isEmpty() && query.isBlank()
@@ -154,11 +159,10 @@ fun MealsPage(
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var statsMonthPicker by rememberSaveable { mutableStateOf(false) }
     var filterTarget by rememberSaveable { mutableStateOf<MealFilterTarget?>(null) }
-    val activeFilter = filter?.takeUnless { it.isEmpty }
-    val chips = activeFilter?.chips(records).orEmpty()
+    val chips = filter?.chips(records).orEmpty()
     val statsChips = statsFilter.chips(records, includeDates = false)
 
-    BackHandler(active && tab == 0 && activeFilter != null && filterTarget == null && !statsMonthPicker) {
+    BackHandler(active && tab == 0 && filter != null && filterTarget == null && !statsMonthPicker) {
         updateFilter(null)
     }
 
@@ -173,7 +177,7 @@ fun MealsPage(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    if (activeFilter == null) {
+                    if (filter == null) {
                         DateControl("用餐日期", date, onDateChange, Modifier.weight(1f), showLabel = false)
                     } else {
                         OutlinedAction(
@@ -182,7 +186,7 @@ fun MealsPage(
                             spread = true,
                         ) {
                             Text(
-                                "范围：${activeFilter.dateSummary(currentMonth)}",
+                                "范围：${filter.dateSummary(currentMonth)}",
                                 Modifier.weight(1f),
                                 style = MaterialTheme.typography.bodyMedium,
                                 maxLines = 1,
@@ -197,13 +201,13 @@ fun MealsPage(
                         }
                     }
                     Choice(
-                        if (chips.isEmpty()) "筛选" else "筛选 (${chips.size})",
+                        if (filter == null) "筛选" else "筛选 (${chips.size})",
                         { filterTarget = MealFilterTarget.RECORDS },
-                        selected = chips.isNotEmpty(),
+                        selected = filter != null,
                         icon = designIcon(R.drawable.ks_list_filter),
                     )
                 }
-                if (activeFilter == null) WeekStrip(LocalDate.parse(date)) { onDateChange(it.toString()) }
+                if (filter == null) WeekStrip(LocalDate.parse(date)) { onDateChange(it.toString()) }
             } else {
                 Row(
                     Modifier.fillMaxWidth(),
@@ -240,7 +244,7 @@ fun MealsPage(
         }
         val content = when {
             tab == 1 -> MealsContent(statsFilter = statsFilter)
-            activeFilter != null -> MealsContent(filter = activeFilter)
+            filter != null -> MealsContent(filter = filter)
             else -> MealsContent(date = date)
         }
         ContentFade(content, Modifier.weight(1f)) { shown ->
@@ -248,12 +252,15 @@ fun MealsPage(
                 MealStats(records, shown.statsFilter) { next -> updateStatsFilter(next) }
             } else if (shown.date != null) {
                 val today = records.meals.filter { it.date == shown.date }.associateBy { it.mealSlot }
-                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyColumn(
+                    contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     item { Section("三餐记录") }
                     items(MealSlot.entries, key = { it.name }) { slot ->
                         val meal = today[slot]
                         if (meal == null) RecordRow(slot.label, "添加记录", icon = designIcon(slot.glyph()),
-                            empty = true, onClick = { openMeal(shown.date, slot, null) })
+                            empty = true, singleLine = true, onClick = { openMeal(shown.date, slot, null) })
                         else MealRow(records, meal, daily = true) { openExisting(meal) }
                     }
                 }
@@ -298,7 +305,7 @@ fun MealsPage(
     filterTarget?.let { target ->
         val statistics = target == MealFilterTarget.STATS
         val defaults = if (statistics) currentMonth else MealFilter()
-        val initial = if (statistics) statsFilter else activeFilter ?: MealFilter()
+        val initial = if (statistics) statsFilter else filter ?: MealFilter()
         MealFilterDialog(
             records = records,
             initial = initial,
@@ -343,57 +350,91 @@ private fun WeekStrip(day: LocalDate, select: (LocalDate) -> Unit) {
     val monday = day.minusDays((day.dayOfWeek.value - 1).toLong())
     val previous = day.minusWeeks(1)
     val next = day.plusWeeks(1)
+    val canGoBack = previous.year >= 1
+    val canGoForward = next.year <= 9999
+    val selectDate by rememberUpdatedState(select)
     Paper(padding = 4) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextAction("上一周", { select(previous) }, leading = designIcon(R.drawable.ks_chevron_left),
-                enabled = previous.year >= 1)
-            TextAction("下一周", { select(next) }, trailing = designIcon(R.drawable.ks_chevron_right),
-                enabled = next.year <= 9999)
-        }
-        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
-            listOf("一", "二", "三", "四", "五", "六", "日").forEachIndexed { index, label ->
-                val date = monday.plusDays(index.toLong())
-                val selected = date == day
-                val available = date.year in 1..9999
-                val style = if (selected) Modifier.background(colors.primaryContainer)
-                    .border(1.dp, colors.primary, ControlShape) else Modifier
-                Column(Modifier.weight(1f).heightIn(min = 48.dp).clip(ControlShape).then(style)
-                    .selectable(selected, enabled = available, role = Role.RadioButton, onClick = { select(date) })
-                    .semantics { contentDescription = "${date.monthValue} 月 ${date.dayOfMonth} 日，星期$label" }
-                    .padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center) {
-                    Text(label, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
-                        color = when {
-                            selected -> colors.onPrimaryContainer
-                            available -> colors.onSurfaceVariant
-                            else -> colors.onSurfaceVariant.copy(alpha = 0.6f)
-                        })
-                    Text(date.dayOfMonth.toString(), textAlign = TextAlign.Center,
-                        color = when {
-                            selected -> colors.onPrimaryContainer
-                            available -> colors.onSurface
-                            else -> colors.onSurfaceVariant.copy(alpha = 0.6f)
-                        })
+        Row(
+            Modifier.fillMaxWidth().testTag("meal-week").pointerInput(day) {
+                val threshold = 40.dp.toPx()
+                var distance = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = { distance = 0f },
+                    onDragEnd = {
+                        when {
+                            distance >= threshold && canGoBack -> selectDate(previous)
+                            distance <= -threshold && canGoForward -> selectDate(next)
+                        }
+                    },
+                    onHorizontalDrag = { _, amount -> distance += amount },
+                )
+            }.height(IntrinsicSize.Min),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            WeekArrow(R.drawable.ks_chevron_left, "上一周", canGoBack) { select(previous) }
+            Row(Modifier.weight(7f).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                listOf("一", "二", "三", "四", "五", "六", "日").forEachIndexed { index, label ->
+                    val date = monday.plusDays(index.toLong())
+                    val selected = date == day
+                    val available = date.year in 1..9999
+                    val style = if (selected) Modifier.background(colors.primaryContainer)
+                        .border(1.dp, colors.primary, ControlShape) else Modifier
+                    Column(Modifier.weight(1f).heightIn(min = 48.dp).clip(ControlShape).then(style)
+                        .selectable(selected, enabled = available, role = Role.RadioButton, onClick = { select(date) })
+                        .semantics { contentDescription = "${date.monthValue} 月 ${date.dayOfMonth} 日，星期$label" }
+                        .padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center) {
+                        Text(label, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
+                            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                            color = when {
+                                selected -> colors.onPrimaryContainer
+                                available -> colors.onSurfaceVariant
+                                else -> colors.onSurfaceVariant.copy(alpha = 0.6f)
+                            })
+                        Text(date.dayOfMonth.toString(), textAlign = TextAlign.Center,
+                            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                            color = when {
+                                selected -> colors.onPrimaryContainer
+                                available -> colors.onSurface
+                                else -> colors.onSurfaceVariant.copy(alpha = 0.6f)
+                            })
+                    }
                 }
             }
+            WeekArrow(R.drawable.ks_chevron_right, "下一周", canGoForward) { select(next) }
         }
     }
 }
 
 @Composable
-private fun MealRow(records: Records, meal: MealRecord, daily: Boolean = false, onClick: () -> Unit) {
-    val prep = records.preparationNames(meal.id)
-    val plan = "计划在家：${if (meal.plannedAtHome) "是" else "否"}"
-    val method = if (meal.mealMethodId == null) "方式未填写" else records.methodName(meal.mealMethodId)
-    val detailParts = (if (daily) emptyList() else listOf(plan)) + prep +
-        listOfNotNull(meal.note.takeIf(String::isNotBlank)?.let { "备注：${mealLineBreaks.replace(it, " ").trim()}" })
-    val detail = detailParts.filter(String::isNotBlank).joinToString(" · ")
-    val dishes = meal.dishes.ifBlank { "未填写菜品" }
-    val title = if (daily) meal.mealSlot.label else dishes
-    val subtitle = if (daily) dishes else "${meal.date} · ${meal.mealSlot.label}"
-    RecordRow(title, subtitle, detail, designIcon(meal.mealSlot.glyph()), onClick,
-        badge = method, sharedId = meal.id, badgeInSubtitle = !daily)
+private fun RowScope.WeekArrow(icon: Int, label: String, enabled: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        Modifier.weight(1f).heightIn(min = 48.dp).fillMaxHeight().clip(ControlShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(designIcon(icon), label, Modifier.size(18.dp),
+            tint = if (enabled) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.6f))
+    }
 }
+
+@Composable
+private fun MealRow(records: Records, meal: MealRecord, daily: Boolean = false, onClick: () -> Unit) {
+    val prep = records.preparationNames(meal.id).map(String::asMealSummary).filter(String::isNotEmpty)
+    val plan = "计划在家：${if (meal.plannedAtHome) "是" else "否"}"
+    val method = if (meal.mealMethodId == null) "方式未填写" else records.methodName(meal.mealMethodId).asMealSummary()
+    val dishes = meal.dishes.asMealSummary()
+    val summary = prep + listOfNotNull(meal.note.asMealSummary().takeIf(String::isNotEmpty)?.let { "备注：$it" })
+    val title = if (daily) meal.mealSlot.label else dishes.ifBlank { "未填写菜品" }
+    val subtitle = if (daily) (listOf(dishes).filter(String::isNotEmpty) + summary).joinToString(" · ")
+        else "${meal.date} · ${meal.mealSlot.label}"
+    val detail = if (daily) "" else (listOf(plan) + summary).joinToString(" · ")
+    RecordRow(title, subtitle, detail, designIcon(meal.mealSlot.glyph()), onClick,
+        badge = method, sharedId = meal.id, badgeInSubtitle = !daily, singleLine = true)
+}
+
+private fun String.asMealSummary() = mealLineBreaks.replace(this, " ").trim()
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
