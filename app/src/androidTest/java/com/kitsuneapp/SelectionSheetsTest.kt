@@ -1,6 +1,5 @@
 package com.kitsuneapp
 
-import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.view.inspector.WindowInspector
 import androidx.activity.ComponentActivity
@@ -593,11 +592,8 @@ class SelectionSheetsTest {
         note.assertIsDisplayed().performClick()
         val activityDecor = compose.activity.window.decorView
         fun sheetImeVisible(): Boolean = compose.runOnUiThread {
-            val decor = if (Build.VERSION.SDK_INT >= 29) {
-                WindowInspector.getGlobalWindowViews().singleOrNull { it !== activityDecor && it.hasWindowFocus() }
-            } else {
-                activityDecor
-            }
+            val decor = WindowInspector.getGlobalWindowViews()
+                .singleOrNull { it !== activityDecor && it.hasWindowFocus() }
             decor?.let { ViewCompat.getRootWindowInsets(it)?.isVisible(WindowInsetsCompat.Type.ime()) } == true
         }
         compose.waitUntil("filter field focused and title, field and footer visible with the sheet IME", 10_000) {
@@ -656,11 +652,7 @@ class SelectionSheetsTest {
         val activityDecor = compose.activity.window.decorView
         compose.waitUntil("sheet dialog window has focus", 5_000) {
             compose.runOnUiThread {
-                if (Build.VERSION.SDK_INT >= 29) {
-                    WindowInspector.getGlobalWindowViews().any { it !== activityDecor && it.hasWindowFocus() }
-                } else {
-                    true
-                }
+                WindowInspector.getGlobalWindowViews().any { it !== activityDecor && it.hasWindowFocus() }
             }
         }
     }
@@ -671,12 +663,8 @@ class SelectionSheetsTest {
         val titleBounds = sheetText(titleText).assertIsDisplayed().fetchSemanticsNode().boundsInWindow
         val activityDecor = compose.activity.window.decorView
         val (windowX, windowY, statusBarTop) = compose.runOnUiThread {
-            val dialogDecor = if (Build.VERSION.SDK_INT >= 29) {
-                WindowInspector.getGlobalWindowViews().firstOrNull { it !== activityDecor && it.hasWindowFocus() }
-                    ?: activityDecor
-            } else {
-                activityDecor
-            }
+            val dialogDecor = WindowInspector.getGlobalWindowViews()
+                .firstOrNull { it !== activityDecor && it.hasWindowFocus() } ?: activityDecor
             val location = IntArray(2)
             dialogDecor.getLocationOnScreen(location)
             val topInset = ViewCompat.getRootWindowInsets(dialogDecor)

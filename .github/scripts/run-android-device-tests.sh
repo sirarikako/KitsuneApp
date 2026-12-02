@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+expected_api=$1
 rounds=${DEVICE_TEST_ROUNDS:-1}
 case "$rounds" in 1|3) ;; *) exit 2 ;; esac
 
@@ -16,6 +17,12 @@ trap on_exit EXIT
 
 mkdir -p "$report_dir"
 bash .github/scripts/prepare-android-emulator.sh --gestural-ime
+actual_api=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
+if [[ "$actual_api" != "$expected_api" ]]; then
+  echo "Expected API $expected_api, emulator reports API $actual_api" >&2
+  exit 1
+fi
+printf '%s\n' "$actual_api" | tee "$report_dir/api-level.txt"
 adb shell getprop ro.build.fingerprint | tee "$report_dir/build-fingerprint.txt"
 
 run_connected_tests() {

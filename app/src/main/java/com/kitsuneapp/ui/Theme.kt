@@ -1,6 +1,5 @@
 package com.kitsuneapp.ui
 
-import android.os.Build
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -76,7 +75,7 @@ fun KitsuneTheme(preferences: ThemePreferences?, forceDark: Boolean? = null, ref
     }
     val context = LocalContext.current
     val colors: ColorScheme = remember(preferences, dark, context, refresh) {
-        if (preferences.colorSource == ColorSource.SYSTEM && Build.VERSION.SDK_INT >= 31) {
+        if (preferences.colorSource == ColorSource.SYSTEM) {
             val system = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             // Material's dynamic background and surface use the same tone by default.
             system.copy(

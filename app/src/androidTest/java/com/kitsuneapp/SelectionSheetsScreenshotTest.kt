@@ -2,7 +2,6 @@ package com.kitsuneapp
 
 import android.content.res.Configuration
 import android.graphics.Bitmap
-import android.os.Build
 import android.view.inspector.WindowInspector
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.fillMaxSize
@@ -123,21 +122,19 @@ class SelectionSheetsScreenshotTest {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         // A Compose node can be visible before Android presents the new dialog window.
         automation.waitForIdle(300L, 5_000L)
-        if (Build.VERSION.SDK_INT >= 29) {
-            val frameCommitted = CountDownLatch(1)
-            compose.runOnUiThread {
-                val view = WindowInspector.getGlobalWindowViews().lastOrNull {
-                    it.hasWindowFocus() && it.isHardwareAccelerated
-                }
-                if (view != null) {
-                    view.viewTreeObserver.registerFrameCommitCallback { frameCommitted.countDown() }
-                    view.invalidate()
-                } else {
-                    frameCommitted.countDown()
-                }
+        val frameCommitted = CountDownLatch(1)
+        compose.runOnUiThread {
+            val view = WindowInspector.getGlobalWindowViews().lastOrNull {
+                it.hasWindowFocus() && it.isHardwareAccelerated
             }
-            check(frameCommitted.await(5, TimeUnit.SECONDS)) { "The selection sheet did not render a new frame." }
+            if (view != null) {
+                view.viewTreeObserver.registerFrameCommitCallback { frameCommitted.countDown() }
+                view.invalidate()
+            } else {
+                frameCommitted.countDown()
+            }
         }
+        check(frameCommitted.await(5, TimeUnit.SECONDS)) { "The selection sheet did not render a new frame." }
         val bitmap = checkNotNull(automation.takeScreenshot())
         val file = "selection-$profile-$name"
         File(compose.activity.cacheDir, "$file.png").outputStream().use {

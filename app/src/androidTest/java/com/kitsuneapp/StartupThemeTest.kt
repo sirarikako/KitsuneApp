@@ -1,7 +1,6 @@
 package com.kitsuneapp
 
 import android.content.res.Configuration
-import android.os.Build
 import android.view.ContextThemeWrapper
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
@@ -46,9 +45,7 @@ class StartupThemeTest {
             try {
                 assertEquals(if (dark) 0xFF202020.toInt() else 0xFFF4F4F4.toInt(), attributes.getColor(0, 0))
                 assertEquals(!dark, attributes.getBoolean(1, dark))
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                    assertEquals(!dark, attributes.getBoolean(2, dark))
-                }
+                assertEquals(!dark, attributes.getBoolean(2, dark))
             } finally {
                 attributes.recycle()
             }

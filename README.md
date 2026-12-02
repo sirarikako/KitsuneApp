@@ -1,6 +1,6 @@
 # KitsuneApp
 
-KitsuneApp 是一个本地优先的 Android 个人记录工具，支持离线记账、记录三餐和管理备忘与待办。适用于 Android 8.0（API 26）及以上，默认使用简体中文。
+KitsuneApp 是一个本地优先的 Android 个人记录工具，支持离线记账、记录三餐和管理备忘与待办。适用于 Android 16（API 36）及以上，默认使用简体中文。
 
 ## 下载与升级
 
@@ -24,7 +24,7 @@ KitsuneApp 是一个本地优先的 Android 个人记录工具，支持离线记
 
 ## 本地构建
 
-使用 JDK 21、Android SDK Platform 37.1 和 Build Tools 36.0.0。项目使用 Gradle Wrapper 9.9.2，依赖版本见 [版本目录](gradle/libs.versions.toml)。应用标识、版本和 SDK 配置见 [app/build.gradle.kts](app/build.gradle.kts)。
+使用 JDK 21、正式版 Android SDK Platform 37.1（`platforms;android-37.1`）和 Build Tools 37.0.0。目标 SDK 为 API 37，最低为 API 36。项目使用 Gradle Wrapper 9.9.2，依赖版本见[版本目录](gradle/libs.versions.toml)，应用标识、版本和 SDK 配置见 [app/build.gradle.kts](app/build.gradle.kts)。模拟器要求见 [兼容性验收](docs/testing/ACCEPTANCE.md#android-16-与-17-兼容性验收)。
 
 在仓库根目录执行。使用 Windows PowerShell 时，将 `./gradlew` 换成 `.\gradlew.bat`。
 

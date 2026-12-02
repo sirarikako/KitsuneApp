@@ -2,7 +2,6 @@ package com.kitsuneapp
 
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
-import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.view.inspector.WindowInspector
 import androidx.compose.ui.MotionDurationScale
@@ -506,22 +505,14 @@ class NavigationTest {
         val activityDecor = compose.activity.window.decorView
         compose.waitUntil("sheet dialog window has focus", 5_000) {
             compose.runOnUiThread {
-                if (Build.VERSION.SDK_INT >= 29) {
-                    WindowInspector.getGlobalWindowViews().any { it !== activityDecor && it.hasWindowFocus() }
-                } else {
-                    true
-                }
+                WindowInspector.getGlobalWindowViews().any { it !== activityDecor && it.hasWindowFocus() }
             }
         }
         val titleBounds = compose.onNode(hasText(titleText) and inSheet)
             .assertIsDisplayed().fetchSemanticsNode().boundsInWindow
         val (windowX, windowY, statusBarTop) = compose.runOnUiThread {
-            val dialogDecor = if (Build.VERSION.SDK_INT >= 29) {
-                WindowInspector.getGlobalWindowViews().firstOrNull { it !== activityDecor && it.hasWindowFocus() }
-                    ?: activityDecor
-            } else {
-                activityDecor
-            }
+            val dialogDecor = WindowInspector.getGlobalWindowViews()
+                .firstOrNull { it !== activityDecor && it.hasWindowFocus() } ?: activityDecor
             val location = IntArray(2)
             dialogDecor.getLocationOnScreen(location)
             val topInset = ViewCompat.getRootWindowInsets(dialogDecor)

@@ -1,5 +1,0 @@
-<resources>
-    <style name="AppTheme" parent="BaseAppTheme">
-        <item name="android:windowLightNavigationBar">@bool/startup_light_system_bars</item>
-    </style>
-</resources>

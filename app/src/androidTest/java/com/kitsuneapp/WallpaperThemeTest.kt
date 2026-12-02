@@ -1,6 +1,5 @@
 package com.kitsuneapp
 
-import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,7 +34,6 @@ import com.kitsuneapp.ui.expenseColor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -45,10 +43,6 @@ class WallpaperThemeTest {
 
     @Test
     fun rendersDistinctSystemTonesForPageAndCardInBothModes() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-            assumeTrue("System wallpaper colors require Android 12", false)
-            return
-        }
         var mode by mutableStateOf(ThemeMode.LIGHT)
         lateinit var appliedColors: ColorScheme
         var appliedExpense = Color.Unspecified

@@ -12,11 +12,12 @@ android {
             minorApiLevel = 1
         }
     }
+    buildToolsVersion = "37.0.0"
 
     defaultConfig {
         applicationId = "com.kitsuneapp"
-        minSdk = 26
-        targetSdk = 36
+        minSdk = 36
+        targetSdk = 37
         versionCode = 2
         versionName = "1.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
