@@ -1,6 +1,5 @@
 package com.kitsuneapp.feature.settings
 
-import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -342,9 +341,7 @@ fun AppearancePage(applied: ThemePreferences, model: AppViewModel, back: () -> U
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Paper {
                 Select("明暗模式", mode, ThemeMode.entries, { it.label }, { mode = it })
-                Select("配色来源", source, ColorSource.entries.filter { it != ColorSource.SYSTEM || Build.VERSION.SDK_INT >= 31 },
-                    { it.label }, { source = it })
-                if (Build.VERSION.SDK_INT < 31) Secondary("跟随系统壁纸需要 Android 12 或更新版本")
+                Select("配色来源", source, ColorSource.entries, { it.label }, { source = it })
                 if (source == ColorSource.PRESET) Select("调色板", preset, presets.keys.toList(),
                     { id -> presets.getValue(id).first }, { preset = it })
                 if (source == ColorSource.CUSTOM) {

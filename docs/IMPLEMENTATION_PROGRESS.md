@@ -2,6 +2,12 @@
 
 本页记录 Android 实现与验证证据。功能规则和数据字段见[设计导航](README.md)。
 
+## Android API 37 迁移
+
+- 基于 `main` 的 `929bc1d`。现行 SDK 与设备矩阵分别见[本地构建](../README.md#本地构建)和[兼容性验收](testing/ACCEPTANCE.md#android-16-与-17-兼容性验收)。Compose 运行库及测试库跟随 37.0 兼容 BOM，Material 3 保持原版本以保留现有弹窗 API。
+- 对照 Android 16 和 17 行为变化审查实码。Activity 使用 edge-to-edge、系统栏与键盘边距以及 Compose 返回回调，页面支持调整窗口大小。公开 GitHub API 使用 HTTPS，仅 Wi-Fi 条件继续检查当前网络传输类型，权限范围不含局域网。目录、JSON 和 CSV 使用系统文档选择器返回的授权，后台备份仍由 WorkManager 调度。系统云备份和设备直传的数据排除规则继续生效。[Android 16 行为变化](https://developer.android.com/about/versions/16/behavior-changes-16) · [Android 17 行为变化](https://developer.android.com/about/versions/17/summary)
+- 清理旧版壁纸取色分支、启动导航栏样式及 Android 11 及更早的系统备份 XML。设备用例移除低版本条件，保留业务断言和 Room 及备份格式兼容验证。
+
 ## main 验收快照
 
 - 2026-12-02，`main` 的 `64f9e47` 通过 Debug／Release 构建、lint、JVM 测试、API 35／36 模拟器测试及固定签名的 Debug → Release → Debug 覆盖安装验证。构建上传了 `kitsune-release`、`kitsune-debug` 和验证报告。[Actions 46821740710](https://github.com/sirarikako/KitsuneApp/actions/runs/46821740710)
@@ -30,7 +36,7 @@
 | 后台任务配额调整 | 目录与 GitHub 备份使用 WorkManager 一次性任务与重试，系统待机状态仍可能推迟后台执行。现有备份间隔规则继续适用。 |
 | 局域网权限、媒体选择、广播顺序以及固定速率任务变化 | 网络请求发往 `api.github.com`，文件使用系统文档选择器。应用未使用受影响的局域网访问、媒体权限、跨进程有序广播或固定速率调度。 |
 
-对照 [Android 16 目标版本变化](https://developer.android.com/about/versions/16/behavior-changes-16)、[影响所有应用的变化](https://developer.android.com/about/versions/16/behavior-changes-all)及 [Compose 窗口边距指南](https://developer.android.com/develop/ui/compose/system/insets-ui)。验证范围见 [Android 16 验收](testing/ACCEPTANCE.md#android-16-兼容性验收)。
+对照 [Android 16 目标版本变化](https://developer.android.com/about/versions/16/behavior-changes-16)、[影响所有应用的变化](https://developer.android.com/about/versions/16/behavior-changes-all)及 [Compose 窗口边距指南](https://developer.android.com/develop/ui/compose/system/insets-ui)。现行验证范围见[兼容性验收](testing/ACCEPTANCE.md#android-16-与-17-兼容性验收)。
 
 | 阶段 | 状态 | Git 检查点 |
 | --- | --- | --- |

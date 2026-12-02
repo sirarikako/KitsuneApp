@@ -28,10 +28,10 @@ run_upgrade_test verify release-verify
 adb install -r apk-signed/app-debug.apk
 run_upgrade_test verify debug-verify
 
-if [[ -f apk-pr47/app-release.apk ]]; then
+if [[ "$GITHUB_REF" == 'refs/heads/chore/android-api37-migration' ]]; then
   adb uninstall com.kitsuneapp
-  adb install apk-pr47/app-release.apk
-  run_upgrade_test seed pr47-release-seed
+  adb install apk-baseline/app-release.apk
+  run_upgrade_test seed previous-main-release-seed
   adb install -r apk-signed/app-release.apk
-  run_upgrade_test verify pr48-release-verify
+  run_upgrade_test verify api37-release-verify
 fi

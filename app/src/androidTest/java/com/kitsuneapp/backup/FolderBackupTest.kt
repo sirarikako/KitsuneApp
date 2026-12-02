@@ -12,7 +12,6 @@ import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.gson.Gson
 import com.kitsuneapp.data.KitsuneDatabase
@@ -30,7 +29,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-@SdkSuppress(minSdkVersion = 29)
 class FolderBackupTest {
     @Test
     fun missingJsonOrMarkerIsRebuiltWithoutANewRevision() = runBlocking {

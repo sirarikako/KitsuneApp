@@ -1,7 +1,7 @@
 name: Android
 on:
   push:
-    branches: [main, 'feat/**', 'fix/selection-sheet-spacing', 'fix/android-instrumentation-stability', 'fix/bottom-sheet-drag-gesture', 'fix/ledger-fab-scroll-forwarding', 'codex/android-16']
+    branches: [main, 'feat/**', 'fix/selection-sheet-spacing', 'fix/android-instrumentation-stability', 'fix/bottom-sheet-drag-gesture', 'fix/ledger-fab-scroll-forwarding', 'codex/android-16', 'chore/android-api37-migration']
   pull_request:
     branches: [main, 'feat/android-full-implementation']
   workflow_dispatch:
@@ -12,6 +12,9 @@ on:
         default: false
 permissions:
   contents: read
+env:
+  ANDROID_BUILD_PLATFORM: 'platforms;android-37.0'
+  ANDROID_BUILD_TOOLS_VERSION: '37.0.0'
 jobs:
   verify:
     if: ${{ !inputs.capture_selection_sheets }}
@@ -25,7 +28,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-37.1 build-tools;36.0.0'
+          packages: 'platform-tools ${{ env.ANDROID_BUILD_PLATFORM }} build-tools;${{ env.ANDROID_BUILD_TOOLS_VERSION }}'
       - run: ./gradlew :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:lintDebug :app:lintRelease :app:assembleDebugAndroidTest
       - uses: actions/upload-artifact@v4
         with:
@@ -75,6 +78,7 @@ jobs:
       github.ref == 'refs/heads/feat/notes-module' ||
       github.ref == 'refs/heads/feat/note-category-default-hidden' ||
       github.ref == 'refs/heads/feat/notes-ui-optimization' ||
+      github.ref == 'refs/heads/chore/android-api37-migration' ||
       github.ref == 'refs/heads/codex/android-16')
     needs: [verify, device-tests]
     permissions:
@@ -97,21 +101,21 @@ jobs:
         with:
           name: kitsune-androidtest-ci
           path: apk-input
-      - name: Download PR #47 fixed-signed Release APK (f385d96) for cross-version upgrade check
-        if: github.ref == 'refs/heads/feat/notes-ui-optimization'
+      - name: Download the previous fixed-signed main Release APK (b408b0f)
+        if: github.ref == 'refs/heads/chore/android-api37-migration'
         uses: actions/download-artifact@v4
         with:
           name: kitsune-release
-          run-id: 46629796351
+          run-id: 46860369492
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: apk-pr47
+          path: apk-baseline
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'build-tools;36.0.0'
+          packages: 'build-tools;${{ env.ANDROID_BUILD_TOOLS_VERSION }}'
       - name: Sign and verify both APKs with the existing fixed certificate
         env:
           KITSUNE_TEST_KEYSTORE_BASE64: ${{ secrets.KITSUNE_TEST_KEYSTORE_BASE64 }}
@@ -124,23 +128,28 @@ jobs:
           trap 'rm -f -- "$keystore"' EXIT
           printf '%s' "$KITSUNE_TEST_KEYSTORE_BASE64" | base64 --decode > "$keystore"
           unset KITSUNE_TEST_KEYSTORE_BASE64
-          build_tools="$ANDROID_HOME/build-tools/36.0.0"
+          build_tools="$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS_VERSION"
           apksigner="$build_tools/apksigner"
+          expected_fingerprint='7ba1cc5366bd8c4718429457011ab20064c9bf6bdc600c1f5b9bba3651d02f17'
           mkdir -p apk-signed apk-aligned
+          verify_certificate() {
+            local apk="$1" certificates fingerprint
+            certificates="$("$apksigner" verify --print-certs "$apk")"
+            fingerprint="$(awk '/^Signer #[0-9]+ certificate SHA-256 digest:/{print $NF}' <<< "$certificates")"
+            if [[ "$fingerprint" != "$expected_fingerprint" ]]; then
+              echo "::error::$apk does not match the approved test certificate."
+              exit 1
+            fi
+            printf 'Signing certificate SHA-256: %s\n' "$fingerprint"
+          }
           sign_apk() {
-            local input="$1" output="$2" aligned certificates fingerprint
+            local input="$1" output="$2" aligned
             aligned="apk-aligned/$(basename "$input")"
             "$build_tools/zipalign" -f -P 16 4 "$input" "$aligned"
             "$apksigner" sign --ks "$keystore" --ks-key-alias androiddebugkey \
               --ks-pass pass:android --v4-signing-enabled false \
               --in "$aligned" --out "$output"
-            certificates="$("$apksigner" verify --print-certs "$output")"
-            fingerprint="$(awk '/^Signer #[0-9]+ certificate SHA-256 digest:/{print $NF}' <<< "$certificates")"
-            if [[ "$fingerprint" != '7ba1cc5366bd8c4718429457011ab20064c9bf6bdc600c1f5b9bba3651d02f17' ]]; then
-              echo "::error::The signed APK does not match the approved test certificate."
-              exit 1
-            fi
-            printf 'Signing certificate SHA-256: %s\n' "$fingerprint"
+            verify_certificate "$output"
             "$build_tools/zipalign" -c -P 16 4 "$output"
             sha256sum "$output"
           }
@@ -149,20 +158,18 @@ jobs:
           # The instrumentation APK must have the same certificate to test the
           # non-debuggable target. Keep it local to this ephemeral job.
           sign_apk apk-input/app-debug-androidTest.apk apk-signed/app-debug-androidTest.apk
-          if [[ -f apk-pr47/app-release.apk ]]; then
-            pr47_certs="$("$apksigner" verify --print-certs apk-pr47/app-release.apk)"
-            pr47_fp="$(awk '/^Signer #[0-9]+ certificate SHA-256 digest:/{print $NF}' <<< "$pr47_certs")"
-            if [[ "$pr47_fp" != '7ba1cc5366bd8c4718429457011ab20064c9bf6bdc600c1f5b9bba3651d02f17' ]]; then
-              echo "::error::PR #47 APK does not match the approved test certificate."
-              exit 1
-            fi
-            sha256sum apk-pr47/app-release.apk
+          if [[ "$GITHUB_REF" == 'refs/heads/chore/android-api37-migration' ]]; then
+            verify_certificate apk-baseline/app-release.apk
+            baseline_badging="$("$build_tools/aapt2" dump badging apk-baseline/app-release.apk)"
+            grep -Fq "package: name='com.kitsuneapp' " <<< "$baseline_badging"
+            grep -Fxq "targetSdkVersion:'36'" <<< "$baseline_badging"
+            sha256sum apk-baseline/app-release.apk
           fi
           for variant in debug release; do
             badging="$("$build_tools/aapt2" dump badging "apk-signed/app-$variant.apk")"
             grep -Fq "package: name='com.kitsuneapp' " <<< "$badging"
-            grep -Eq "^(minSdkVersion|sdkVersion):'26'$" <<< "$badging"
-            grep -Fxq "targetSdkVersion:'36'" <<< "$badging"
+            grep -Eq "^(minSdkVersion|sdkVersion):'36'$" <<< "$badging"
+            grep -Fxq "targetSdkVersion:'37'" <<< "$badging"
             if [[ "$variant" == debug ]]; then
               grep -Fxq 'application-debuggable' <<< "$badging"
             elif grep -Fxq 'application-debuggable' <<< "$badging"; then
@@ -208,7 +215,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api-level: [35, 36]
+        include:
+          - api-level: 36
+            sdk-api-level: '36'
+          - api-level: 37
+            sdk-api-level: '37.0'
+    name: device-tests (API ${{ matrix.api-level }})
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -218,7 +230,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-37.1 build-tools;36.0.0'
+          packages: 'platform-tools ${{ env.ANDROID_BUILD_PLATFORM }} build-tools;${{ env.ANDROID_BUILD_TOOLS_VERSION }}'
       - name: Enable KVM for the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -229,12 +241,12 @@ jobs:
           # Exercise three consecutive full suites on the stabilization branch.
           DEVICE_TEST_ROUNDS: ${{ github.ref == 'refs/heads/fix/android-instrumentation-stability' && '3' || '1' }}
         with:
-          api-level: ${{ matrix.api-level }}
+          api-level: ${{ matrix.sdk-api-level }}
           arch: x86_64
           target: google_apis
           profile: pixel_2
           disable-animations: true
-          script: bash .github/scripts/run-android-device-tests.sh
+          script: bash .github/scripts/run-android-device-tests.sh ${{ matrix.api-level }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -253,7 +265,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-37.1 build-tools;36.0.0'
+          packages: 'platform-tools ${{ env.ANDROID_BUILD_PLATFORM }} build-tools;${{ env.ANDROID_BUILD_TOOLS_VERSION }}'
       - run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Enable KVM for the emulator
         run: |
