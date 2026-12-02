@@ -1,6 +1,6 @@
 # 记事模块开发任务（P1–P3）
 
-状态：P1～P3 已实现，验证记录见[开发进度](../IMPLEMENTATION_PROGRESS.md#记事模块-p1p3)。本文件是本轮需求与开发交接；实施时将详细规则归入所属功能及数据契约，避免长期重复维护。遵循 [AGENTS.md](../../AGENTS.md)、[设计导航](../README.md)、[数据管理](../features/08-data-management.md) 和 [版本政策](../data/04-compatibility.md)。基于本分支现行 Android 实现，不回退历史 UI。
+> 历史交接记录。P1～P3 已实现，[验证记录](../IMPLEMENTATION_PROGRESS.md#记事模块-p1p3)保留原阶段的证据。当前开发以[记事功能规范](../features/10-notes.md)、[数据契约](../DATA_FORMAT.md)和[协作约定](../../AGENTS.md)为准。
 
 ## 目标与边界
 

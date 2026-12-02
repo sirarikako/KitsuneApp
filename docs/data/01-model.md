@@ -4,11 +4,11 @@
 
 | 概念 | 当前约定 |
 | --- | --- |
-| Room 数据库 schemaVersion | 当前为 5，支持从 1～4 非破坏性迁移 |
+| Room 数据库 schemaVersion | 当前为 6，支持从 1～5 非破坏性迁移 |
 | 完整 JSON formatVersion | 数字 `4` |
 | 完整 JSON format | 固定字符串 `kitsune-backup` |
 | CSV | 三套固定表头，称为 meals-v1、ledger-v1 和 notes-v1；不在文件开头插入非 CSV 注释 |
-| 应用版本 | 与上述格式版本独立，初始化工程时记录 |
+| 应用版本 | 与上述格式版本独立，见[应用配置](../../app/build.gradle.kts) |
 
 完整 JSON 是模块业务数据和可迁移设置的快照。CSV 是记录交换格式，不用于完整恢复钱包初始余额、方式配置或主题。Room 表可以使用规范化关系，JSON 使用便于迁移的聚合结构，二者不要求字段布局完全相同。
 
@@ -62,14 +62,14 @@
 
 必须同时满足：
 
-1. plannedAtHome 为 true 或 false，持久化时不能空；表单初始未选只是 UI 草稿。
+1. plannedAtHome 为 true 或 false，持久化时不能空。录入默认值见[用餐字段规则](../features/03-meals.md#41-记录字段)。
 2. 为 true 时 mealMethodId 必填且指向存在的方式；为 false 时可为空。
 3. mealMethodId 为空时 preparationCategoryIds 必须为空；方式存在时分类可以为空。
 4. 允许历史记录引用归档的方式或分类。新表单只提供可选的未归档项，编辑历史记录不强制换掉原选择。
 5. showPreparationCategories=false 不代表历史关联无效。恢复和 CSV 导入不能根据当前开关丢弃已有分类。
 6. 用户主动清空方式或换到不显示分类的方式，保存时清除该记录分类；仅修改方式设置或编辑备注不会清除历史分类。
 
-不建立 isCooked、是否下厨或将“外卖”映射成 plannedAtHome=false 的兼容字段。当前尚无已发布旧数据，不需要为聊天早期方案虚构迁移格式。
+不建立 isCooked、是否下厨或将“外卖”映射成 plannedAtHome=false 的兼容字段。已支持的格式及迁移规则见[版本政策](04-compatibility.md#62-版本政策)。
 
 ### 3.2 钱包与收支分类
 

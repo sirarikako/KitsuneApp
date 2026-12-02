@@ -1,6 +1,16 @@
 # Android 开发进度
 
-基线为 GitHub `main` 的 `9e0dc53`，开发分支为 `feat/android-full-implementation`。功能规则以 `docs/features/` 为准，数据契约以 `docs/data/` 为准。
+本页记录 Android 实现与验证证据。功能规则和数据字段见[设计导航](README.md)。
+
+## main 验收快照
+
+- 2026-12-02，`main` 的 `64f9e47` 通过 Debug／Release 构建、lint、JVM 测试、API 35／36 模拟器测试及固定签名的 Debug → Release → Debug 覆盖安装验证。构建上传了 `kitsune-release`、`kitsune-debug` 和验证报告。[Actions 46821740710](https://github.com/sirarikako/KitsuneApp/actions/runs/46821740710)
+- [PR #47](https://github.com/sirarikako/KitsuneApp/pull/47)加入记事分类默认隐藏、Room v6 和 JSON v4。[PR #48](https://github.com/sirarikako/KitsuneApp/pull/48)调整记事卡片与列表收缩，其分支的固定签名作业验证了由 #47 的 Release 覆盖安装至 #48 后的业务数据和记事偏好。[Actions 46806160820](https://github.com/sirarikako/KitsuneApp/actions/runs/46806160820)
+- 真机目录授权与撤销、启动器图标和真实 GitHub 私库备份的专项验收见[验收清单](testing/ACCEPTANCE.md)，应另行记录设备及结果。
+
+## 历史验证记录
+
+最初的 Android 实现基于 `main` 的 `9e0dc53`，在 `feat/android-full-implementation` 开发。以下保留各阶段当时的检查结果，包括早期 HTML 原型验证和当时的待办。
 
 ## Android 16 迁移
 
