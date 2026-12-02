@@ -83,7 +83,7 @@ class BottomSheetGestureTest {
         val listNode = compose.onNode(hasScrollToNodeAction() and inDialog)
         val listBounds = listNode.fetchSemanticsNode().boundsInRoot
         val titleBounds = sheetText("流水筛选").fetchSemanticsNode().boundsInRoot
-        val applyBounds = sheetText("应用").fetchSemanticsNode().boundsInRoot
+        val applyBounds = sheetText("应用筛选").fetchSemanticsNode().boundsInRoot
 
         // 1. Repeated slow and fast downward flings when list is already at top must never dismiss.
         compose.onNode(isDialog()).performTouchInput {

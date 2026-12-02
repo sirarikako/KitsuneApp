@@ -93,12 +93,6 @@ internal data class NoteFilter(
 private fun Set<String>?.pruned(options: List<String>): Set<String>? =
     if (this.isNullOrEmpty()) this else intersect(options.toSet()).takeIf { it.isNotEmpty() }
 
-internal fun <T> toggleNoteFilter(selected: Set<T>?, options: Set<T>, value: T): Set<T>? {
-    val current = selected ?: options
-    val next = if (value in current) current - value else current + value
-    return next.takeUnless { it == options }
-}
-
 private fun String.within(from: String, to: String): Boolean =
     (from.isEmpty() || this >= from) && (to.isEmpty() || this <= to)
 

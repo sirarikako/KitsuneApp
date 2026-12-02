@@ -8,6 +8,14 @@
 - [PR #47](https://github.com/sirarikako/KitsuneApp/pull/47)加入记事分类默认隐藏、Room v6 和 JSON v4。[PR #48](https://github.com/sirarikako/KitsuneApp/pull/48)调整记事卡片与列表收缩，其分支的固定签名作业验证了由 #47 的 Release 覆盖安装至 #48 后的业务数据和记事偏好。[Actions 46806160820](https://github.com/sirarikako/KitsuneApp/actions/runs/46806160820)
 - 真机目录授权与撤销、启动器图标和真实 GitHub 私库备份的专项验收见[验收清单](testing/ACCEPTANCE.md)，应另行记录设备及结果。
 
+## 组合筛选统一
+
+- 基线 `b408b0f`。本地构建通过 Debug、Release 和 Android 测试 APK，54 项 JVM 测试全通过。Debug 与 Release lint 均为 0 错误、24 条警告。
+- 用餐兼容性用例以该基线实际序列化的草稿为输入，覆盖旧版不限、旧版部分选择及新版显式空选择的往返恢复。原生用例覆盖草稿丢弃、重置、应用、设备重建、320dp 窄屏及 2 倍系统字号下的标签位置。
+- API 35／36 设备回归、固定签名及覆盖安装结果见[本分支 Android 构建](https://github.com/sirarikako/KitsuneApp/actions/workflows/android.yml?query=branch%3Afeat%2Funified-filter-sheets)。
+
+- 用餐制作分类追加「未填写分类」后，55 项本地 JVM 测试通过。新增用例覆盖未填写与具体分类的组合匹配、标签移除及保留显式条件。设备用例覆盖旧选择重新应用、无实际分类时选择未填写、全选及重置。
+
 ## 历史验证记录
 
 最初的 Android 实现基于 `main` 的 `9e0dc53`，在 `feat/android-full-implementation` 开发。以下保留各阶段当时的检查结果，包括早期 HTML 原型验证和当时的待办。

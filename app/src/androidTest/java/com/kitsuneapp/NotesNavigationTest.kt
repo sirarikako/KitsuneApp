@@ -196,7 +196,6 @@ class NotesNavigationTest {
             }
             compose.onNodeWithText("待办").performClick()
             showStatusGroup()
-            compose.onNodeWithText("3/3").assertIsDisplayed()
             val overdue = hasText("超期") and hasAnyAncestor(isDialog())
             sheet.performScrollToNode(overdue)
             compose.onNode(overdue).performClick().assertIsSelected()
@@ -206,11 +205,11 @@ class NotesNavigationTest {
 
             showStatusGroup()
             sheet.performScrollToNode(memoStatus)
-            compose.onNode(memoStatus).assertIsOn()
+            compose.onNode(memoStatus).assertIsSelected()
             sheet.performScrollToNode(statusNone)
             compose.onNode(statusNone).performClick()
             sheet.performScrollToNode(memoStatus)
-            compose.onNode(memoStatus).assertIsOff()
+            compose.onNode(memoStatus).assertIsNotSelected()
             compose.onNodeWithText("应用筛选").performClick()
             compose.onNodeWithText(title).assertDoesNotExist()
             compose.onNodeWithText("全部").performClick()
@@ -219,7 +218,7 @@ class NotesNavigationTest {
             showStatusGroup()
             compose.onNode(statusAll).performClick()
             sheet.performScrollToNode(memoStatus)
-            compose.onNode(memoStatus).assertIsOn()
+            compose.onNode(memoStatus).assertIsSelected()
             val anyDeadline = hasText("不限") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected) and
                 hasAnyAncestor(isDialog())
             sheet.performScrollToNode(anyDeadline)
