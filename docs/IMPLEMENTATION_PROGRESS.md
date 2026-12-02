@@ -7,8 +7,10 @@
 - 基于 `main` 的 `929bc1d`。现行 SDK 与设备矩阵分别见[本地构建](../README.md#本地构建)和[兼容性验收](testing/ACCEPTANCE.md#android-16-与-17-兼容性验收)。Compose 运行库及测试库跟随 37.0 兼容 BOM，Material 3 保持原版本以保留现有弹窗 API。
 - 对照 Android 16 和 17 行为变化审查实码。Activity 使用 edge-to-edge、系统栏与键盘边距以及 Compose 返回回调，页面支持调整窗口大小。公开 GitHub API 使用 HTTPS，仅 Wi-Fi 条件继续检查当前网络传输类型，权限范围不含局域网。目录、JSON 和 CSV 使用系统文档选择器返回的授权，后台备份仍由 WorkManager 调度。系统云备份和设备直传的数据排除规则继续生效。[Android 16 行为变化](https://developer.android.com/about/versions/16/behavior-changes-16) · [Android 17 行为变化](https://developer.android.com/about/versions/17/summary)
 - 清理旧版壁纸取色分支、启动导航栏样式及 Android 11 及更早的系统备份 XML。设备用例移除低版本条件，保留业务断言和 Room 及备份格式兼容验证。
+- 本地使用正式 Platform 37.0 通过 Debug、Release 和仪器测试 APK 构建，55 项 JVM 测试通过，Debug 与 Release lint 各为 0 错误、24 条警告。使用 `aapt2` 核对两个 APK 的包名、版本、SDK、调试属性及备份排除配置入口。GitHub 的构建作业也已通过。[首次分支运行](https://github.com/sirarikako/KitsuneApp/actions/runs/46898289862)
+- API 36 和 37 的分项设备报告及签名日志随 [迁移分支工作流](https://github.com/sirarikako/KitsuneApp/actions/workflows/android.yml?query=branch%3Achore%2Fandroid-api37-migration) 归档。跨版本覆盖安装使用迁移前 `main` 的固定签名 Release，覆盖账目、用餐、钱包、记事与偏好。[旧版 APK 的构建与验证](https://github.com/sirarikako/KitsuneApp/actions/runs/46895362625)
 
-## main 验收快照
+## API 37 迁移前的 main 验收快照
 
 - 2026-12-02，`main` 的 `64f9e47` 通过 Debug／Release 构建、lint、JVM 测试、API 35／36 模拟器测试及固定签名的 Debug → Release → Debug 覆盖安装验证。构建上传了 `kitsune-release`、`kitsune-debug` 和验证报告。[Actions 46821740710](https://github.com/sirarikako/KitsuneApp/actions/runs/46821740710)
 - [PR #47](https://github.com/sirarikako/KitsuneApp/pull/47)加入记事分类默认隐藏、Room v6 和 JSON v4。[PR #48](https://github.com/sirarikako/KitsuneApp/pull/48)调整记事卡片与列表收缩，其分支的固定签名作业验证了由 #47 的 Release 覆盖安装至 #48 后的业务数据和记事偏好。[Actions 46806160820](https://github.com/sirarikako/KitsuneApp/actions/runs/46806160820)

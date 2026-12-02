@@ -101,12 +101,12 @@ jobs:
         with:
           name: kitsune-androidtest-ci
           path: apk-input
-      - name: Download the previous fixed-signed main Release APK (b408b0f)
+      - name: Download the fixed-signed baseline Release APK (929bc1d)
         if: github.ref == 'refs/heads/chore/android-api37-migration'
         uses: actions/download-artifact@v4
         with:
           name: kitsune-release
-          run-id: 46860369492
+          run-id: 46895362625
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: apk-baseline
       - uses: actions/setup-java@v4
