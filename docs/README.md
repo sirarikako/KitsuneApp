@@ -1,6 +1,6 @@
 # KitsuneApp 设计文档导航
 
-设计文档采用「功能规则 + 数据契约 + UI 源稿 + 开发交接」四层结构。每一条详细规则只在所属模块维护一次；顶层 PLAN / DATA_FORMAT 是可向后兼容的导航入口。
+设计文档采用「功能规则（含 UI）+ 数据契约 + 开发交接」结构。每一条详细规则只在所属模块维护一次；顶层 PLAN / DATA_FORMAT 是可向后兼容的导航入口。
 
 ## 功能设计
 
@@ -28,7 +28,7 @@
 
 - [Android 架构及事务约束](architecture/ANDROID.md)
 - [跨模块验收计划](testing/ACCEPTANCE.md)
-- [网页 UI 设计与预览](ui/README.md)
+- [UI 规范与原生验证](ui/README.md)
 - [产品边界及开发阶段](PLAN.md)
 - [数据契约旧链接入口](DATA_FORMAT.md)
 
@@ -36,6 +36,6 @@
 
 1. 只改具体功能所属源文档；关联处添加相对链接，不复制大段规则。
 2. 修改实体或导入导出字段时，同步更新相应数据契约与对应验收场景。
-3. 修改 UI 时编辑 `ui/src/`，再运行 `python docs/ui/build_preview.py`；生成的 `ui/kitsune-ui.fragment.html`、`ui/index.html`、`ui/manifest.json` 不手工编辑。
+3. 修改 UI 时遵循 AGENTS.md 的设计同步要求，设计意图归所属功能规范，实际界面由 Android Compose 实现。
 4. 文档跨文件引用采用相对链接；历史章节索引只负责导航，业务规范以模块正文为准。修改模块标题或章节编号时，应同步更新 `PLAN.md`、`DATA_FORMAT.md` 的对应兼容入口及其他引用，并重新检查内部链接和锚点。
-5. 网页预览检查、Android 构建和设备测试分别记录实际结果。
+5. 文档检查、Android 构建和设备测试分别记录实际结果。
