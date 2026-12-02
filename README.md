@@ -8,7 +8,7 @@
 
 Android 工程、Room v6、首页、用餐、钱包、记账、分类管理和外观设置已接入。JSON、CSV、文件夹及 GitHub 私有库备份已接入。记事 P1～P3 已接入，包含查询、首页概览、设置、完整 JSON v4（可恢复 v1～v3）和记事 CSV。记事分类可设为默认隐藏，首页及列表按默认可见分类展示，筛选仍可查看隐藏分类。开发与验证证据见 [开发进度](docs/IMPLEMENTATION_PROGRESS.md)。
 
-首页两张摘要卡片采用统一的卡内标题、详情入口和全宽按钮，本月收支有 CNY 时优先显示 CNY。记账页支持滚动折叠标题和筛选，新建普通账目在默认钱包确定后自动打开一次金额计算器，也可在表单内点击金额再次打开。计算器实时显示运算结果，确认后回填金额。详见 [首页和记账交互](docs/ui/README.md#首页双卡片布局2026-11-23)。
+首页两张摘要卡片采用统一的卡内标题、详情入口和全宽按钮，本月收支有 CNY 时优先显示 CNY。记账页支持滚动折叠标题和筛选，新建普通账目在默认钱包确定后自动打开一次金额计算器，也可在表单内点击金额再次打开。计算器实时显示运算结果，确认后回填金额。详见 [首页设计](docs/features/02-home.md)和[记账设计](docs/features/05-ledger.md)。
 
 ## 保留的狐狸图标
 
@@ -17,7 +17,7 @@ Android 工程、Room v6、首页、用餐、钱包、记账、分类管理和�
 - [artwork/README.md](artwork/README.md)：资产来源、原始提示词、接入步骤及验证边界。
 - [artwork/SHA256SUMS](artwork/SHA256SUMS)：图标文件摘要。
 
-Android 首页和离线网页预览使用同源狐狸图标。资产验证覆盖文件一致性、透明度、XML 语法及资源引用。实际启动器显示尚待验收。
+Android 首页与启动器使用原创狐狸图标。资产验证覆盖文件一致性、透明度、XML 语法及资源引用。实际启动器显示尚待验收。
 
 ## 文档入口
 
@@ -27,23 +27,11 @@ Android 首页和离线网页预览使用同源狐狸图标。资产验证覆盖
 | [docs/README.md](docs/README.md) | 按功能与数据契约的设计入口、维护职责 |
 | [docs/PLAN.md](docs/PLAN.md) | 产品范围、实施阶段和历史章节导航 |
 | [docs/DATA_FORMAT.md](docs/DATA_FORMAT.md) | 数据契约总索引，详细规范位于 docs/data |
-| [docs/ui/README.md](docs/ui/README.md) | UI 设计交接、现行文件索引与已验证／未实现边界 |
+| [docs/ui/README.md](docs/ui/README.md) | UI 规范导航及原生验证入口 |
 
-## UI 设计预览
+## UI 设计与验证
 
-直接用 Edge／Chrome 打开 [docs/ui/index.html](docs/ui/index.html)，无需联网即可查看当前唯一的统一视觉方案（默认杏橙配色）。茶绿等预设、自选主色及系统壁纸取色均为同一套组件的配色选项，不是独立视觉方案。可编辑源稿及演示边界见 [UI 设计说明](docs/ui/README.md)。
-
-更新源稿后，在项目根目录重新生成独立预览：
-
-```powershell
-python docs/ui/build_preview.py
-```
-
-此命令仅依赖 Python 标准库，从 `docs/ui/src/` 拼接生成兼容源稿、离线网页预览与校验清单。已使用 Python 3.12.6 验证（2026-11-21），生成文件的 SHA-256 一致性检查通过；不生成 Android 应用或 APK。
-
-建议交接指令：
-
-> 请阅读 AGENTS.md、README.md、docs/README.md，并按任务读取相应功能模块、数据契约及 UI 说明；对照现有预览实施，记录真实构建和测试结果。
+设计规则按功能模块维护，Android Jetpack Compose 是唯一正式界面实现。共用组件及动效、外观和原生验证入口见 [UI 设计说明](docs/ui/README.md)。
 
 ## 第一版计划提供什么
 
@@ -137,7 +125,7 @@ base64 -w0 /path/to/debug.keystore | gh secret set KITSUNE_TEST_KEYSTORE_BASE64 
 ## 实施顺序
 
 - [x] 完整计划、协作约定、README 与数据格式设计。
-- [x] 当前 UI 设计落盘：可编辑源稿、统一视觉方案、离线预览。废弃截图已移除。
+- [x] UI 设计与统一视觉方案落盘；正式规则按功能模块维护。
 - [x] 阶段 1：Android 工程、统一主题、狐狸图标、用餐与分类管理。
 - [x] 阶段 2：钱包、计算器、收支、转账、退款与统计。
 - [x] 阶段 3：JSON／CSV、最新完整数据的本地自动备份与恢复。
@@ -149,6 +137,6 @@ base64 -w0 /path/to/debug.keystore | gh secret set KITSUNE_TEST_KEYSTORE_BASE64 
 
 文档验证覆盖文件编码与链接、需求一致性、JSON／CSV 示例的可解析性及样例数据关系。数据格式文档中的示例是虚构数据，不是从真实应用导出的结果。
 
-现行离线预览已在 Chromium 中验证浅色、深色、窄屏和标准宽度下的主要页面与交互。Android 和网页的视觉同步记录见 [UI 设计说明](docs/ui/README.md) 与 [开发进度](docs/IMPLEMENTATION_PROGRESS.md)。
+界面验收依据正式设计规范及 Android 实测。历史网页原型和验证记录可从 [UI 设计说明](docs/ui/README.md) 的历史链接查阅，不作为当前实现依据。
 
 本次 Android 构建、测试及设备验证范围见 [开发进度](docs/IMPLEMENTATION_PROGRESS.md)。
