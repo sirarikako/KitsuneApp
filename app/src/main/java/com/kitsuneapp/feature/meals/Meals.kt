@@ -53,6 +53,11 @@ data class MealFilter(
     val categories: List<String> = emptyList(),
     val query: String = "",
 ) : Serializable {
+    /** True when there are no conditions, independent of whether the filter is applied. */
+    val isEmpty: Boolean
+        get() = start.isEmpty() && end.isEmpty() && slots.isEmpty() && atHome.isEmpty() &&
+            methods.isEmpty() && categories.isEmpty() && query.isBlank()
+
     fun matches(meal: MealRecord, records: Records): Boolean =
         (start.isEmpty() || meal.date >= start) && (end.isEmpty() || meal.date <= end) &&
             (slots.isEmpty() || meal.mealSlot in slots) && (atHome.isEmpty() || meal.plannedAtHome in atHome) &&
@@ -416,12 +421,11 @@ private fun RowScope.WeekArrow(icon: Int, label: String, enabled: Boolean, onCli
 
 @Composable
 private fun MealRow(records: Records, meal: MealRecord, daily: Boolean = false, onClick: () -> Unit) {
-    val prep = records.preparationNames(meal.id)
+    val prep = records.preparationNames(meal.id).map(String::asMealSummary).filter(String::isNotEmpty)
     val plan = "计划在家：${if (meal.plannedAtHome) "是" else "否"}"
-    val method = if (meal.mealMethodId == null) "方式未填写" else records.methodName(meal.mealMethodId)
-    val dishes = mealLineBreaks.replace(meal.dishes, " ").trim()
-    val summary = prep.filter(String::isNotBlank) +
-        listOfNotNull(mealLineBreaks.replace(meal.note, " ").trim().takeIf(String::isNotEmpty)?.let { "备注：$it" })
+    val method = if (meal.mealMethodId == null) "方式未填写" else records.methodName(meal.mealMethodId).asMealSummary()
+    val dishes = meal.dishes.asMealSummary()
+    val summary = prep + listOfNotNull(meal.note.asMealSummary().takeIf(String::isNotEmpty)?.let { "备注：$it" })
     val title = if (daily) meal.mealSlot.label else dishes.ifBlank { "未填写菜品" }
     val subtitle = if (daily) (listOf(dishes).filter(String::isNotEmpty) + summary).joinToString(" · ")
         else "${meal.date} · ${meal.mealSlot.label}"
@@ -429,6 +433,8 @@ private fun MealRow(records: Records, meal: MealRecord, daily: Boolean = false, 
     RecordRow(title, subtitle, detail, designIcon(meal.mealSlot.glyph()), onClick,
         badge = method, sharedId = meal.id, badgeInSubtitle = !daily, singleLine = true)
 }
+
+private fun String.asMealSummary() = mealLineBreaks.replace(this, " ").trim()
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

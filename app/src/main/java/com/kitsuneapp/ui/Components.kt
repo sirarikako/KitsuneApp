@@ -242,7 +242,8 @@ fun Tag(text: String, modifier: Modifier = Modifier, maxLines: Int = Int.MAX_VAL
         val style = MaterialTheme.typography.labelSmall
         Text(text, Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
             style = if (maxLines == 1) style.copy(lineHeightStyle = recordLineHeight) else style,
-            maxLines = maxLines, softWrap = maxLines != 1, overflow = TextOverflow.Ellipsis)
+            maxLines = maxLines, softWrap = maxLines != 1,
+            overflow = if (maxLines == 1) TextOverflow.Ellipsis else TextOverflow.Clip)
     }
 }
 

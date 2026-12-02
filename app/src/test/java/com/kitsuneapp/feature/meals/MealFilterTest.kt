@@ -188,6 +188,7 @@ class MealFilterTest {
         val storedRecordFilter = MealFilter(methods = listOf("method-removed"), categories = listOf("prep-removed"))
         val pruned = storedRecordFilter.validIn(records)
         assertEquals(MealFilter(), pruned)
+        assertTrue(pruned.isEmpty)
         assertEquals("所有时间", pruned.dateSummary(currentMonth))
         assertTrue(pruned.matches(meal, records))
 
@@ -244,6 +245,7 @@ class MealFilterTest {
             current = nextChip.cleared
         }
         assertEquals(MealFilter(), current)
+        assertTrue(current.isEmpty)
         assertTrue(expanded.meals.all { current.matches(it, expanded) })
 
         // Statistics chips omit date range so removing the last non-date chip preserves dates.
