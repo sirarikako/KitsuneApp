@@ -77,17 +77,20 @@ class MealsLayoutTest {
             }
         }
         fun bounds(text: String) = compose.onNodeWithText(text).getUnclippedBoundsInRoot()
-        fun height(text: String) = bounds(text).let { it.bottom - it.top }
+        fun heightPx(text: String): Int {
+            val card = bounds(text)
+            return with(compose.density) { (card.bottom - card.top).roundToPx() }
+        }
         fun scrollTo(text: String) = compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
 
-        val breakfastHeight = height("早餐")
-        assertEquals(breakfastHeight, height("午餐"))
+        val breakfastHeight = heightPx("早餐")
+        assertEquals(breakfastHeight, heightPx("午餐"))
         if (fontScale == 1f) {
             val viewport = compose.onNodeWithTag("meals-viewport").getUnclippedBoundsInRoot()
             assertTrue(bounds("晚餐").bottom <= viewport.bottom)
         }
         scrollTo("晚餐")
-        assertEquals(breakfastHeight, height("晚餐"))
+        assertEquals(breakfastHeight, heightPx("晚餐"))
         scrollTo("早餐")
         assertSingleLine(methodName, truncated = true)
         val dailySummary = "$dish 多行菜品 · 备注：${note.replace('\n', ' ')}"
@@ -95,7 +98,7 @@ class MealsLayoutTest {
 
         compose.runOnIdle { filter.value = MealFilter() }
         val dishes = "$dish 多行菜品"
-        assertEquals(height(dishes), height("未填写菜品"))
+        assertEquals(heightPx(dishes), heightPx("未填写菜品"))
         assertSingleLine(dishes, truncated = true)
         assertSingleLine("${date} · 早餐")
         assertSingleLine(methodName, truncated = true)
