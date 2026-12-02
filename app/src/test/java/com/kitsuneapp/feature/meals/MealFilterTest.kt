@@ -121,6 +121,38 @@ class MealFilterTest {
     }
 
     @Test
+    fun unfilledPreparationMatchesMissingAssociationsAndCombinesWithActualCategories() {
+        val premade = category("prep-premade", Scope.PREPARATION, "预制菜")
+        val unfilled = meal.copy(id = "unfilled", mealSlot = MealSlot.BREAKFAST)
+        val emptyAssociations = meal.copy(id = "empty-associations", mealSlot = MealSlot.DINNER)
+        val otherCategory = meal.copy(id = "other-category", date = "2026-11-25")
+        val options = records.copy(
+            categories = records.categories + premade,
+            meals = listOf(meal, unfilled, emptyAssociations, otherCategory),
+            preparation = records.preparation + mapOf(emptyAssociations.id to emptyList(), otherCategory.id to listOf(premade.id)),
+        )
+
+        val unfilledOnly = MealFilter(categories = listOf(MealFilter.NO_PREPARATION_CATEGORY))
+        assertEquals(listOf(unfilled, emptyAssociations), options.meals.filter { unfilledOnly.matches(it, options) })
+        val actualOnly = MealFilter(categories = listOf(stirFry.id))
+        assertEquals(listOf(meal), options.meals.filter { actualOnly.matches(it, options) })
+        val both = actualOnly.copy(categories = listOf(stirFry.id, MealFilter.NO_PREPARATION_CATEGORY))
+        assertEquals(listOf(meal, unfilled, emptyAssociations), options.meals.filter { both.matches(it, options) })
+
+        val (actualChip, unfilledChip) = both.chips(options)
+        assertEquals("炒菜", actualChip.label)
+        assertEquals(unfilledOnly, actualChip.cleared)
+        assertEquals("未填写分类", unfilledChip.label)
+        assertEquals(actualOnly, unfilledChip.cleared)
+        assertEquals(MealFilter(), unfilledOnly.chips(options).single().cleared)
+        val noCategoryOptions = options.copy(categories = listOf(expense))
+        assertEquals(unfilledOnly, both.validIn(noCategoryOptions))
+        assertTrue(unfilledOnly.matches(unfilled, noCategoryOptions))
+        assertFalse(unfilledOnly.matches(meal, noCategoryOptions))
+        assertTrue(noCategoryOptions.meals.all { MealFilter().matches(it, noCategoryOptions) })
+    }
+
+    @Test
     fun legacyExplicitPreparationIdsContinueToMatchOnlyThoseIds() {
         val premade = category("prep-premade", Scope.PREPARATION, "预制菜")
         val unfilledPrepMeal = MealRecord("meal-no-prep", "2026-11-24", MealSlot.DINNER, false, null, "外卖盖饭", "", now, now)

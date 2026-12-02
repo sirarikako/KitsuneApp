@@ -72,7 +72,9 @@ data class MealFilter(
         (start.isEmpty() || meal.date >= start) && (end.isEmpty() || meal.date <= end) &&
             (slots == null || meal.mealSlot in slots) && (atHome.isEmpty() || meal.plannedAtHome in atHome) &&
             (methods == null || (meal.mealMethodId ?: NO_METHOD) in methods) &&
-            (categories == null || records.preparation[meal.id].orEmpty().any { it in categories }) &&
+            (categories == null || records.preparation[meal.id].orEmpty().let { ids ->
+                if (ids.isEmpty()) NO_PREPARATION_CATEGORY in categories else ids.any { it in categories }
+            }) &&
             (meal.dishes.contains(query.trim(), true) || meal.note.contains(query.trim(), true))
 
     fun chips(records: Records, includeDates: Boolean = true): List<MealFilterChip> = buildList {
@@ -99,8 +101,9 @@ data class MealFilter(
             add(MealFilterChip("categories:none", "制作分类：全不选", copy(categories = null)))
         }
         categories.orEmpty().forEach { id ->
-            records.categoryNames[id]?.let { name ->
-                add(MealFilterChip("category:$id", name, copy(categories = (categories.orEmpty() - id).takeIf { it.isNotEmpty() })))
+            val label = if (id == NO_PREPARATION_CATEGORY) UNFILLED_PREPARATION_LABEL else records.categoryNames[id]
+            label?.let {
+                add(MealFilterChip("category:$id", it, copy(categories = (categories.orEmpty() - id).takeIf { it.isNotEmpty() })))
             }
         }
         if (query.isNotBlank()) {
@@ -119,7 +122,7 @@ data class MealFilter(
      */
     fun validIn(records: Records): MealFilter {
         val validMethods = methods.prune { it == NO_METHOD || it in records.methodNames }
-        val validCategories = categories.prune { it in records.preparationCategoryIds }
+        val validCategories = categories.prune { it == NO_PREPARATION_CATEGORY || it in records.preparationCategoryIds }
         return if (validMethods == methods && validCategories == categories) this
         else copy(methods = validMethods, categories = validCategories)
     }
@@ -145,9 +148,14 @@ data class MealFilter(
         /** Method filter value for meals whose method was left empty. */
         const val NO_METHOD = "none"
 
+        /** Filter-only value for meals with no preparation category associations. */
+        internal const val NO_PREPARATION_CATEGORY = ""
+
         fun forMonth(month: YearMonth) = MealFilter().withMonth(month)
     }
 }
+
+private const val UNFILLED_PREPARATION_LABEL = "未填写分类"
 
 private enum class MealFilterTarget {
     RECORDS, STATS
@@ -524,10 +532,18 @@ internal fun MealFilterDialog(
     val preparationCategories = remember(records.categories) {
         records.categories.filter { it.scope == Scope.PREPARATION }
     }
-    val categoryOptions = records.preparationCategoryIds
+    val categoryOptions = remember(records.preparationCategoryIds) {
+        records.preparationCategoryIds + MealFilter.NO_PREPARATION_CATEGORY
+    }
     val selectedSlots = draft.slots?.toSet() ?: slotOptions
     val selectedMethods = draft.methods?.toSet()?.intersect(methodOptions) ?: methodOptions
     val selectedCategories = draft.categories?.toSet()?.intersect(categoryOptions) ?: categoryOptions
+
+    fun togglePreparationCategory(id: String) {
+        val selection = toggleMealSelection(draft.categories, categoryOptions, id)
+        // With only the unfilled row, choosing it explicitly can still exclude classified meals.
+        draft = draft.copy(categories = selection ?: listOf(id).takeIf { categoryOptions.size == 1 })
+    }
 
     LaunchedEffect(records) {
         draft = draft.validIn(records)
@@ -550,7 +566,9 @@ internal fun MealFilterDialog(
                     apply(draft.copy(
                         slots = draft.slots.inOptionOrder(slotOptions),
                         methods = draft.methods.inOptionOrder(methodOptions),
-                        categories = draft.categories.inOptionOrder(categoryOptions),
+                        categories = draft.validIn(records).categories.inOptionOrder(
+                            categoryOptions, collapseAll = categoryOptions.size > 1,
+                        ),
                         query = draft.query.trim(),
                     ))
                 }
@@ -652,15 +670,18 @@ internal fun MealFilterDialog(
             FilterSection {
                 FilterGroupHeader("制作分类", "${selectedCategories.size}/${categoryOptions.size}",
                     { draft = draft.copy(categories = null) }, { draft = draft.copy(categories = emptyList()) })
-                if (preparationCategories.isEmpty()) Secondary("暂无制作分类")
             }
         }
         items(preparationCategories, key = { "category:${it.id}" }) { category ->
             MultiSelectionRow(
                 category.name, category.id in selectedCategories,
-                { draft = draft.copy(categories = toggleMealSelection(draft.categories, categoryOptions, category.id)) },
+                { togglePreparationCategory(category.id) },
                 secondary = "已停用".takeIf { category.archived },
             )
+        }
+        item(key = "category:${MealFilter.NO_PREPARATION_CATEGORY}") {
+            val id = MealFilter.NO_PREPARATION_CATEGORY
+            MultiSelectionRow(UNFILLED_PREPARATION_LABEL, id in selectedCategories, { togglePreparationCategory(id) })
         }
     }
 }
@@ -668,8 +689,10 @@ internal fun MealFilterDialog(
 private fun <T> toggleMealSelection(selected: List<T>?, options: Set<T>, value: T): List<T>? =
     toggleFilterSelection(selected?.toSet(), options, value)?.toList()
 
-private fun <T> List<T>?.inOptionOrder(options: Set<T>): List<T>? =
-    this?.let { selected -> options.filter { it in selected }.takeUnless { it.isNotEmpty() && it.size == options.size } }
+private fun <T> List<T>?.inOptionOrder(options: Set<T>, collapseAll: Boolean = true): List<T>? =
+    this?.let { selected ->
+        options.filter { it in selected }.takeUnless { collapseAll && it.isNotEmpty() && it.size == options.size }
+    }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

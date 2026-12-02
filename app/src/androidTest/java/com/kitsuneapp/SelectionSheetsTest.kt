@@ -56,6 +56,7 @@ import com.kitsuneapp.feature.meals.MealForm
 import com.kitsuneapp.ui.KitsuneTheme
 import com.kitsuneapp.ui.Primary
 import java.time.LocalDate
+import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -377,7 +378,7 @@ class SelectionSheetsTest {
         compose.onNodeWithContentDescription("搜索分类").performTextReplacement("10")
         sheetText("制作10").assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
         sheetText("制作10").assertIsOn()
-        close()
+        compose.onNode(hasContentDescription("关闭") and inDialog).performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntilDoesNotExist(isDialog(), 5_000)
         compose.onNodeWithText("已选更多分类 · 制作10").assertDoesNotExist()
 
@@ -389,6 +390,74 @@ class SelectionSheetsTest {
         sheetText("应用").assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntilDoesNotExist(isDialog(), 5_000)
         compose.onNodeWithText("已选更多分类 · 制作10").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun mealPreparationFilterKeepsLegacySelectionAndOffersAnExplicitUnfilledRow() {
+        val time = "2026-11-17T12:00:00Z"
+        val base = selectionRecords().copy(methods = listOf(
+            MealMethod(DEFAULT_COOKING_METHOD_ID, "下厨", "下厨", 0, false, true, time, time),
+        ))
+        val prep = base.categories.first().copy(
+            id = "prep", scope = Scope.PREPARATION, name = "炒菜", normalizedName = "炒菜", isDefault = false,
+        )
+        var records by mutableStateOf(base.copy(categories = base.categories + prep))
+        val legacy = MealFilter(categories = listOf(prep.id))
+        val unfilled = MealFilter(categories = listOf(MealFilter.NO_PREPARATION_CATEGORY))
+        var applied by mutableStateOf(legacy)
+        var open by mutableStateOf(true)
+        compose.setContent {
+            KitsuneTheme(records.theme) {
+                if (open) MealFilterDialog(records, applied, MealFilter(), MealFilter.forMonth(YearMonth.of(2026, 11)),
+                    dismiss = { open = false }) {
+                    applied = it
+                    open = false
+                }
+            }
+        }
+
+        fun row(label: String) = sheetText(label).also { list().performScrollToNode(hasText(label)) }
+        fun bulk(description: String) {
+            val action = hasContentDescription(description)
+            list().performScrollToNode(action)
+            compose.onNode(action and inDialog).performSemanticsAction(SemanticsActions.OnClick)
+        }
+        fun applyFilter(expected: MealFilter, reopenWith: Records? = records) {
+            sheetText("应用筛选").performSemanticsAction(SemanticsActions.OnClick)
+            compose.waitUntilDoesNotExist(isDialog(), 5_000)
+            compose.runOnIdle {
+                assertEquals(expected, applied)
+                if (reopenWith != null) {
+                    records = reopenWith
+                    open = true
+                }
+            }
+        }
+
+        row("炒菜").assertIsOn()
+        row("未填写分类").assertIsOff()
+        applyFilter(legacy)
+
+        row("炒菜").performSemanticsAction(SemanticsActions.OnClick)
+        row("未填写分类").assertIsOff().performSemanticsAction(SemanticsActions.OnClick)
+        row("1/2").assertIsDisplayed()
+        applyFilter(unfilled, base)
+
+        row("未填写分类").assertIsOn()
+        row("1/1").assertIsDisplayed()
+        applyFilter(unfilled)
+        bulk("全不选制作分类")
+        row("未填写分类").assertIsOff()
+        row("未填写分类").performSemanticsAction(SemanticsActions.OnClick)
+        applyFilter(unfilled)
+
+        bulk("全选制作分类")
+        row("未填写分类").assertIsOn()
+        applyFilter(MealFilter())
+        bulk("全不选制作分类")
+        sheetText("重置条件").performSemanticsAction(SemanticsActions.OnClick)
+        row("未填写分类").assertIsOn()
+        applyFilter(MealFilter(), reopenWith = null)
     }
 
     @Test
