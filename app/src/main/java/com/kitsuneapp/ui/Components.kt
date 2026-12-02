@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -38,6 +39,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -55,6 +58,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.kitsuneapp.R
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 internal fun designIcon(@DrawableRes icon: Int) = ImageVector.vectorResource(icon)
@@ -456,3 +460,19 @@ internal fun StatBar(ratio: Float, segmented: Boolean = false, color: Color = Ma
 
 @Composable
 fun CalendarIcon() = Icon(designIcon(R.drawable.ks_calendar_days), null, Modifier.size(18.dp))
+
+internal fun Modifier.collapsibleHeaderPart(
+    hidden: Boolean,
+    collapsed: () -> Float,
+    onHeight: (Int) -> Unit,
+): Modifier = then(if (hidden) Modifier.clearAndSetSemantics { hideFromAccessibility() } else Modifier)
+    .clipToBounds()
+    .layout { measurable, constraints ->
+        val part = measurable.measure(constraints.copy(minHeight = 0))
+        val visible = (part.height * (1f - collapsed())).roundToInt()
+        layout(part.width, visible) {
+            if (visible > 0) part.placeRelative(0, visible - part.height)
+        }
+    }
+    .onSizeChanged { onHeight(it.height) }
+

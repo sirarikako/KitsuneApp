@@ -165,4 +165,12 @@ class NoteFilterTest {
         assertEquals("标题", done.displayTitle)
         assertEquals("第二行", done.summary)
     }
+
+    @Test
+    fun formatsSameYearDatesAsMonthDayAndKeepsCrossYear() {
+        assertEquals("11-29", formatNoteDate("2026-11-29", today))
+        assertEquals("01-05", formatNoteDate("2026-01-05", today))
+        assertEquals("2025-12-31", formatNoteDate("2025-12-31", today))
+        assertEquals("2027-01-01", formatNoteDate("2027-01-01", today))
+    }
 }

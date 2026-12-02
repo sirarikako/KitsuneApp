@@ -1,7 +1,6 @@
     let settingsScrollTop=0, noteScrollTop=0, noteScrollKey;
     function render(){
       const previous=rendered,kind=modalKind(),key=localKey(),changingPage=previous&&previous.page!==state.page;
-      if(previous?.page==='notes')noteScrollTop=phone.querySelector('[data-note-results]').scrollTop;
       if(previous?.page==='settings')settingsScrollTop=phone.querySelector('.ks-settings-screen .ks-main').scrollTop;
       const keepingForm=previous?.page===state.page&&['meal-form','entry','wallet-edit','note-form','note-option'].includes(state.page);
       const formScroller=state.page==='note-form'?'.ks-note-form-body':'.ks-main';
@@ -17,6 +16,18 @@
       if(changingPage&&entrance&&recordOrigin?.page==='ledger')recordOrigin.ledgerViewport=ledgerViewport;
       const restoredLedger=sameLedger?ledgerViewport:recordOrigin?.ledgerViewport;
       const {position:ledgerPosition=0,collapse:ledgerCollapse=0,compact:ledgerCompact=false}=restoredLedger?.key===key?restoredLedger:{};
+      const oldNotes=phone.querySelector('.ks-notes-screen');
+      const nextNoteKey=noteListQueryKey();
+      const notesViewport=oldNotes?{
+        key:noteScrollKey,position:oldNotes.querySelector('[data-note-results]').scrollTop,
+        collapse:[...oldNotes.querySelectorAll('.ks-notes-collapsible')].reduce(
+          (sum,part)=>sum+part.firstElementChild.offsetHeight-part.offsetHeight,0),
+        compact:!!oldNotes.querySelector('.ks-fab-compact')
+      }:null;
+      if(changingPage&&entrance&&recordOrigin?.page==='notes')recordOrigin.notesViewport=notesViewport;
+      const sameNotes=oldNotes&&state.page==='notes'&&noteScrollKey===nextNoteKey;
+      const restoredNotes=sameNotes?notesViewport:recordOrigin?.notesViewport;
+      const {position:notesPosition=0,collapse:notesCollapse=0,compact:notesCompact=false}=restoredNotes?.key===nextNoteKey?restoredNotes:{};
       const interrupted=changingPage&&fadingRecordControl?.getAnimations().length?{
         opacity:Number(getComputedStyle(fadingRecordControl).opacity),clipPath:getComputedStyle(pageNode()).clipPath
       }:null;
@@ -45,10 +56,12 @@
       const ledger=state.page==='ledger',notes=state.page==='notes',ledgerFab=ledger&&state.ledgerTab==='流水';
       const fab=ledgerFab?listAddFab('记一笔','data-action="add-entry"'):notes?listAddFab('新增记事','data-note-action="new"'):'';
       const settingsScreen=state.page==='settings'||state.page==='github'?`ks-${state.page}-screen`:'';
+      const filterActive=noteFilterActive();
       const noteFilterAction=state.page==='notes'
-        ?`<button type="button" class="ks-icon-btn" aria-label="${noteList.search&&!noteList.filter.query?'收起搜索':'搜索记事'}" data-note-action="search">${icon('search')}</button><button type="button" class="ks-icon-btn" aria-label="筛选记事" aria-pressed="${noteFilterActive()}" data-note-action="filter">${icon('list-filter')}</button>`:'';
+        ?`<button type="button" class="ks-icon-btn ks-note-header-btn" aria-label="${noteList.search&&!noteList.filter.query?'收起搜索':'搜索记事'}" data-note-action="search">${icon('search')}</button><button type="button" class="ks-icon-btn ks-note-header-btn ${filterActive?'ks-filter-active':''}" aria-label="筛选记事" aria-pressed="${filterActive}" data-note-action="filter">${icon('list-filter')}${filterActive?'<span class="ks-filter-dot" aria-hidden="true"></span>':''}</button>`:'';
       const top=`<header class="ks-top ${form?'ks-subpage':''}">${header}${noteFilterAction}</header>`;
-      phone.innerHTML=`<div class="ks-status"><span>9:41</span><span class="ks-signal">${icon('signal')}${icon('wifi')}${icon('battery-full')}</span></div><div class="ks-page-motion ${settingsScreen} ${state.page==='notes'?'ks-notes-screen':state.page==='note-form'?'ks-note-form-screen':''} ${ledger?'ks-ledger-screen':''}">${ledger?`<div class="ks-ledger-collapsible">${top}</div>${ledgerTabs()}${ledgerFilters()}`:top}<main class="ks-main ${ledgerFab?'ks-list-add-fab-space':''}">${pages[state.page]()}${state.notice?`<p class="ks-success" role="status">${escapeText(state.notice)}</p>`:''}</main>${fab}</div>${form?'':`<nav class="ks-nav" aria-label="主导航">${navs.map(([id,name,ic])=>`<button type="button" data-page="${id}" class="cursor-interaction" ${state.page===id?'aria-current="page"':''}><span>${icon(ic)}</span>${name}</button>`).join('')}</nav>`}<div class="ks-home-indicator" aria-hidden="true"></div>`;
+      const topBar=ledger?`<div class="ks-ledger-collapsible">${top}</div>${ledgerTabs()}${ledgerFilters()}`:notes?`<div class="ks-notes-collapsible">${top}</div>${notesTabs()}${notesSortBar()}`:top;
+      phone.innerHTML=`<div class="ks-status"><span>9:41</span><span class="ks-signal">${icon('signal')}${icon('wifi')}${icon('battery-full')}</span></div><div class="ks-page-motion ${settingsScreen} ${state.page==='notes'?'ks-notes-screen':state.page==='note-form'?'ks-note-form-screen':''} ${ledger?'ks-ledger-screen':''}">${topBar}<main class="ks-main ${ledgerFab?'ks-list-add-fab-space':''}">${pages[state.page]()}${state.notice?`<p class="ks-success" role="status">${escapeText(state.notice)}</p>`:''}</main>${fab}</div>${form?'':`<nav class="ks-nav" aria-label="主导航">${navs.map(([id,name,ic])=>`<button type="button" data-page="${id}" class="cursor-interaction" ${state.page===id?'aria-current="page"':''}><span>${icon(ic)}</span>${name}</button>`).join('')}</nav>`}<div class="ks-home-indicator" aria-hidden="true"></div>`;
       if(state.calcOpen){phone.insertAdjacentHTML('beforeend',calculatorSheet());phone.querySelector('.ks-top').inert=true;phone.querySelector('.ks-main').inert=true;updateCalculatorReadout();phone.querySelector('[data-calc-action=cancel]').focus({preventScroll:true});}
       if(state.deletePending){phone.insertAdjacentHTML('beforeend',deleteConfirmation());phone.querySelector('.ks-top').inert=true;phone.querySelector('.ks-main').inert=true;phone.querySelector('[data-delete-action=cancel]').focus({preventScroll:true});}
       if(noteList.confirmation){
@@ -109,14 +122,8 @@
       globalThis.lucide?.createIcons({root:phone,attrs:{width:18,height:18}});
       if(ledger)attachLedgerScroll(ledgerPosition,ledgerCollapse,ledgerCompact);
       if(notes){
-        const list=phone.querySelector('[data-note-results]'),button=phone.querySelector('.ks-list-add-fab');
-        const nextKey=noteListQueryKey();
-        const update=()=>button.classList.toggle('ks-fab-compact',list.scrollTop>0);
-        list.scrollTop=noteScrollKey===nextKey?noteScrollTop:0;
-        noteScrollKey=nextKey;
-        update();
-        list.addEventListener('scroll',update,{passive:true});
-        forwardListAddFabScroll(button,list);
+        noteScrollKey=nextNoteKey;
+        attachNotesScroll(notesPosition,notesCollapse,notesCompact);
       }
       rendering=false;
       const previousStack=previous?.stack??[],pageIndex=previousStack.indexOf(state.page);

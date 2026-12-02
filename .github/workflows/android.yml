@@ -72,8 +72,12 @@ jobs:
       github.ref == 'refs/heads/feat/meals-filter-ux' ||
       github.ref == 'refs/heads/feat/notes-module' ||
       github.ref == 'refs/heads/feat/note-category-default-hidden' ||
+      github.ref == 'refs/heads/feat/notes-ui-optimization' ||
       github.ref == 'refs/heads/codex/android-16')
     needs: [verify, device-tests]
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -91,6 +95,14 @@ jobs:
         with:
           name: kitsune-androidtest-ci
           path: apk-input
+      - name: Download PR #47 fixed-signed Release APK (f385d96) for cross-version upgrade check
+        if: github.ref == 'refs/heads/feat/notes-ui-optimization'
+        uses: actions/download-artifact@v4
+        with:
+          name: kitsune-release
+          run-id: 46629796351
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: apk-pr47
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -135,6 +147,15 @@ jobs:
           # The instrumentation APK must have the same certificate to test the
           # non-debuggable target. Keep it local to this ephemeral job.
           sign_apk apk-input/app-debug-androidTest.apk apk-signed/app-debug-androidTest.apk
+          if [[ -f apk-pr47/app-release.apk ]]; then
+            pr47_certs="$("$apksigner" verify --print-certs apk-pr47/app-release.apk)"
+            pr47_fp="$(awk '/^Signer #[0-9]+ certificate SHA-256 digest:/{print $NF}' <<< "$pr47_certs")"
+            if [[ "$pr47_fp" != '7ba1cc5366bd8c4718429457011ab20064c9bf6bdc600c1f5b9bba3651d02f17' ]]; then
+              echo "::error::PR #47 APK does not match the approved test certificate."
+              exit 1
+            fi
+            sha256sum apk-pr47/app-release.apk
+          fi
           for variant in debug release; do
             badging="$("$build_tools/aapt2" dump badging "apk-signed/app-$variant.apk")"
             grep -Fq "package: name='com.kitsuneapp' " <<< "$badging"

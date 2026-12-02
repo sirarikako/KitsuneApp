@@ -62,7 +62,7 @@ class RecordReturnMotionTest {
             runBlocking {
                 val preferences = repository.read().notePreferences
                 val time = LocalDateTime.of(2000, 1, 1, 12, 0)
-                repeat(18) { index ->
+                repeat(30) { index ->
                     repository.saveNote(NoteDraft.new(time.plusMinutes(index.toLong()), preferences)
                         .copy(title = "$prefix/$index", content = "动画验证", status = NoteStatus.NOTE))
                 }
@@ -70,6 +70,43 @@ class RecordReturnMotionTest {
             compose.onNodeWithText("记事").performClick()
             compose.onNodeWithText("备忘").performClick()
             verifyTransition("记事", hasText("$prefix/8") and hasClickAction(), "记事详情", "新增记事")
+
+            // Verify a fully collapsed header stays collapsed across detail open, return, and interrupted return.
+            val headerTitle = hasText("记事") and !hasAnyAncestor(hasTestTag("main-navigation"))
+            val list = compose.onNode(hasScrollToNodeAction())
+            repeat(2) {
+                list.performTouchInput {
+                    swipe(Offset(width * 0.25f, height * 0.85f), Offset(width * 0.25f, height * 0.15f), durationMillis = 600)
+                }
+            }
+            compose.onNode(headerTitle).assertIsNotDisplayed()
+            val firstVisible = compose.onAllNodes(hasText("$prefix/", substring = true) and hasClickAction())[1]
+            val cardTitle = firstVisible.fetchSemanticsNode().config[SemanticsProperties.Text].first().text
+            val collapsedCard = compose.onNode(hasText(cardTitle) and hasClickAction())
+            val collapsedBounds = collapsedCard.fetchSemanticsNode().boundsInRoot
+            val collapsedScroll = list.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+
+            collapsedCard.performClick()
+            compose.onNodeWithText("记事详情").assertIsDisplayed()
+            compose.onNodeWithContentDescription("返回").performClick()
+            compose.onNodeWithText("记事详情").assertDoesNotExist()
+            compose.onNode(headerTitle).assertIsNotDisplayed()
+            assertEquals(collapsedScroll, list.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value(), 0f)
+            assertEquals(collapsedBounds, collapsedCard.fetchSemanticsNode().boundsInRoot)
+
+            compose.mainClock.autoAdvance = false
+            try {
+                collapsedCard.performClick()
+                compose.mainClock.advanceTimeBy(80)
+                compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+                compose.mainClock.advanceTimeByFrame()
+            } finally {
+                compose.mainClock.autoAdvance = true
+            }
+            compose.onNodeWithText("记事详情").assertDoesNotExist()
+            compose.onNode(headerTitle).assertIsNotDisplayed()
+            assertEquals(collapsedScroll, list.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value(), 0f)
+            assertEquals(collapsedBounds, collapsedCard.fetchSemanticsNode().boundsInRoot)
         } finally {
             runBlocking {
                 repository.read().notes.filter { it.title.startsWith(prefix) }.forEach { repository.deleteNote(it.id) }
