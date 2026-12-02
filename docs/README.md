@@ -24,10 +24,11 @@
 - [CSV v1](data/03-csv.md)
 - [校验、版本迁移及格式验收](data/04-compatibility.md)
 
-## 其他设计
+## 开发与验收
 
 - [Android 架构及事务约束](architecture/ANDROID.md)
-- [跨模块验收计划](testing/ACCEPTANCE.md)
+- [跨模块验收计划与固定签名维护](testing/ACCEPTANCE.md)
+- [实际开发与验证记录](IMPLEMENTATION_PROGRESS.md)
 - [UI 规范与原生验证](ui/README.md)
 - [产品边界及开发阶段](PLAN.md)
 - [数据契约旧链接入口](DATA_FORMAT.md)
