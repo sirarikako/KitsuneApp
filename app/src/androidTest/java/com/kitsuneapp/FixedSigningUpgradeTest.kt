@@ -13,7 +13,6 @@ import com.kitsuneapp.data.NoteStatus
 import com.kitsuneapp.data.Scope
 import com.kitsuneapp.data.WalletDraft
 import com.kitsuneapp.data.saveEntry
-import com.kitsuneapp.data.saveMeal
 import com.kitsuneapp.data.saveNote
 import com.kitsuneapp.data.saveNoteCategory
 import com.kitsuneapp.data.saveWallet
@@ -125,7 +124,7 @@ class FixedSigningUpgradeTest {
             assertEquals(500L, entry.amountMinor)
             val meal = records.meals.single { it.dishes == mealDish }
             assertEquals(MealSlot.LUNCH, meal.mealSlot)
-            assertEquals(true, meal.atHome)
+            assertTrue(meal.plannedAtHome)
             val category = records.noteCategories.single { it.name == "升级验证分类" }
             assertTrue(category.defaultHidden)
             val memo = records.notes.single { it.title == memoTitle }
