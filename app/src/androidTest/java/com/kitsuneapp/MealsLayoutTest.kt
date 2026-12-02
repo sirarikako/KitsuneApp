@@ -77,16 +77,17 @@ class MealsLayoutTest {
             }
         }
         fun bounds(text: String) = compose.onNodeWithText(text).getUnclippedBoundsInRoot()
+        fun height(text: String) = bounds(text).let { it.bottom - it.top }
         fun scrollTo(text: String) = compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
 
-        val breakfastBounds = bounds("早餐")
-        assertEquals(breakfastBounds.height, bounds("午餐").height)
+        val breakfastHeight = height("早餐")
+        assertEquals(breakfastHeight, height("午餐"))
         if (fontScale == 1f) {
             val viewport = compose.onNodeWithTag("meals-viewport").getUnclippedBoundsInRoot()
             assertTrue(bounds("晚餐").bottom <= viewport.bottom)
         }
         scrollTo("晚餐")
-        assertEquals(breakfastBounds.height, bounds("晚餐").height)
+        assertEquals(breakfastHeight, height("晚餐"))
         scrollTo("早餐")
         assertSingleLine(methodName, truncated = true)
         val dailySummary = "$dish 多行菜品 · 备注：${note.replace('\n', ' ')}"
@@ -94,8 +95,7 @@ class MealsLayoutTest {
 
         compose.runOnIdle { filter.value = MealFilter() }
         val dishes = "$dish 多行菜品"
-        val resultHeight = bounds(dishes).height
-        assertEquals(resultHeight, bounds("未填写菜品").height)
+        assertEquals(height(dishes), height("未填写菜品"))
         assertSingleLine(dishes, truncated = true)
         assertSingleLine("${date} · 早餐")
         assertSingleLine(methodName, truncated = true)
