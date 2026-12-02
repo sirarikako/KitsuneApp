@@ -135,7 +135,8 @@ jobs:
           verify_certificate() {
             local apk="$1" certificates fingerprint
             certificates="$("$apksigner" verify --print-certs "$apk")"
-            fingerprint="$(awk '/^Signer #[0-9]+ certificate SHA-256 digest:/{print $NF}' <<< "$certificates")"
+            # Build Tools 37 labels certificates by signature scheme. All reported digests must agree.
+            fingerprint="$(awk '/ certificate SHA-256 digest: / {print $NF}' <<< "$certificates" | sort -u)"
             if [[ "$fingerprint" != "$expected_fingerprint" ]]; then
               echo "::error::$apk does not match the approved test certificate."
               exit 1

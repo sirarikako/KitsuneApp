@@ -7,7 +7,8 @@
 - 基于 `main` 的 `929bc1d`。现行 SDK 与设备矩阵分别见[本地构建](../README.md#本地构建)和[兼容性验收](testing/ACCEPTANCE.md#android-16-与-17-兼容性验收)。Compose 运行库及测试库跟随 37.0 兼容 BOM，Material 3 保持原版本以保留现有弹窗 API。
 - 对照 Android 16 和 17 行为变化审查实码。Activity 使用 edge-to-edge、系统栏与键盘边距以及 Compose 返回回调，页面支持调整窗口大小。公开 GitHub API 使用 HTTPS，仅 Wi-Fi 条件继续检查当前网络传输类型，权限范围不含局域网。目录、JSON 和 CSV 使用系统文档选择器返回的授权，后台备份仍由 WorkManager 调度。系统云备份和设备直传的数据排除规则继续生效。[Android 16 行为变化](https://developer.android.com/about/versions/16/behavior-changes-16) · [Android 17 行为变化](https://developer.android.com/about/versions/17/summary)
 - 清理旧版壁纸取色分支、启动导航栏样式及 Android 11 及更早的系统备份 XML。设备用例移除低版本条件，保留业务断言和 Room 及备份格式兼容验证。
-- 本地使用正式 Platform 37.0 通过 Debug、Release 和仪器测试 APK 构建，55 项 JVM 测试通过，Debug 与 Release lint 各为 0 错误、24 条警告。使用 `aapt2` 核对两个 APK 的包名、版本、SDK、调试属性及备份排除配置入口。GitHub 的构建作业也已通过。[首次分支运行](https://github.com/sirarikako/KitsuneApp/actions/runs/46898289862)
+- 本地使用正式 Platform 37.0 通过 Debug、Release 和仪器测试 APK 构建，55 项 JVM 测试通过，Debug 与 Release lint 各为 0 错误、24 条警告。使用 `aapt2` 核对两个 APK 的包名、版本、SDK、调试属性及备份排除配置入口。首次 Actions 的构建、API 36 和 37 完整仪器测试及窄屏专项均通过。[首次分支运行](https://github.com/sirarikako/KitsuneApp/actions/runs/46898289862)
+- 首轮签名校验失败源于 Build Tools 37 的 `apksigner` 改为按签名方案标注证书。用本地 APK 比对两版输出后，校验改为读取所有证书 SHA-256 摘要，并要求唯一值与原固定证书指纹完全一致。[首次签名日志](https://github.com/sirarikako/KitsuneApp/actions/runs/46898289862/job/143531201019)
 - API 36 和 37 的分项设备报告及签名日志随 [迁移分支工作流](https://github.com/sirarikako/KitsuneApp/actions/workflows/android.yml?query=branch%3Achore%2Fandroid-api37-migration) 归档。跨版本覆盖安装使用迁移前 `main` 的固定签名 Release，覆盖账目、用餐、钱包、记事与偏好。[旧版 APK 的构建与验证](https://github.com/sirarikako/KitsuneApp/actions/runs/46895362625)
 
 ## API 37 迁移前的 main 验收快照
