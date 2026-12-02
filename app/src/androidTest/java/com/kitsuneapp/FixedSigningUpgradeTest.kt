@@ -140,7 +140,10 @@ class FixedSigningUpgradeTest {
             assertTrue(records.notePreferences.showCompletedInAll)
         }
         compose.onNodeWithText("用餐").performClick()
-        compose.waitUntilAtLeastOneExists(hasText(mealDish), 20_000)
+        compose.waitUntilAtLeastOneExists(
+            hasText(MealSlot.LUNCH.label) and hasText(mealDish, substring = true),
+            20_000,
+        )
         compose.onNodeWithText("记账").performClick()
         compose.waitUntilAtLeastOneExists(hasText(entryNote, substring = true), 20_000)
         compose.onNodeWithText("钱包").performClick()
