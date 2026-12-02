@@ -13,7 +13,7 @@ on:
 permissions:
   contents: read
 env:
-  ANDROID_BUILD_PLATFORM: 'platforms;android-37.0'
+  ANDROID_BUILD_PLATFORM: 'platforms;android-37.1'
   ANDROID_BUILD_TOOLS_VERSION: '37.0.0'
 jobs:
   verify:
