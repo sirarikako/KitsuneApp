@@ -269,7 +269,7 @@ class SelectionSheetsTest {
             assertEquals("番茄", applied.value?.query)
         }
 
-        // Reopening restores the committed filter (without leaked draft), and reset + apply yields isEmpty == true.
+        // Reopening restores the committed filter. Reset and apply commits an unrestricted filter.
         open()
         list().performScrollToNode(hasText("早餐"))
         sheetText("早餐").assertIsSelected()
@@ -277,7 +277,7 @@ class SelectionSheetsTest {
         sheetText("重置条件").performClick()
         sheetText("应用筛选").performClick()
         compose.waitUntilDoesNotExist(isDialog(), 5_000)
-        compose.runOnIdle { assertEquals(true, applied.value?.isEmpty) }
+        compose.runOnIdle { assertEquals(MealFilter(), applied.value) }
     }
 
     @Test
