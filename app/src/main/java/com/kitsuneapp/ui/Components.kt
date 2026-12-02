@@ -255,13 +255,20 @@ internal fun OutlinedAction(
 }
 
 @Composable
-fun SquareIcon(icon: ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) {
+fun SquareIcon(icon: ImageVector, label: String, enabled: Boolean = true, active: Boolean? = null, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Box(Modifier.size(44.dp).clip(ControlShape).background(colors.surface)
-        .border(1.dp, colors.outlineVariant, ControlShape).clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+    val tint = when {
+        !enabled -> colors.onSurfaceVariant.copy(alpha = 0.38f)
+        active == true -> colors.onPrimaryContainer
+        else -> LocalContentColor.current
+    }
+    val selection = if (active == null) Modifier else Modifier.semantics { selected = active }
+    Box(Modifier.size(44.dp).clip(ControlShape)
+        .background(if (active == true) colors.primaryContainer else colors.surface)
+        .border(1.dp, colors.outlineVariant, ControlShape).then(selection)
+        .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center) {
-        Icon(icon, label, Modifier.size(18.dp),
-            tint = if (enabled) LocalContentColor.current else colors.onSurfaceVariant.copy(alpha = 0.38f))
+        Icon(icon, label, Modifier.size(18.dp), tint = tint)
     }
 }
 

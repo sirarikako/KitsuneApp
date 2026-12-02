@@ -257,11 +257,13 @@ internal fun NoteSettings(model: AppViewModel, open: (String) -> Unit, back: () 
 
 internal enum class NoteVocabulary(val label: String) { AUTHOR("记入者"), CATEGORY("记事分类") }
 
-private data class NoteOption(val id: String, val name: String, val order: Int, val archived: Boolean)
+private data class NoteOption(
+    val id: String, val name: String, val order: Int, val archived: Boolean, val defaultHidden: Boolean = false,
+)
 
 private fun NoteVocabulary.options(records: Records) = when (this) {
     NoteVocabulary.AUTHOR -> records.noteAuthors.map { NoteOption(it.id, it.name, it.sortOrder, it.archived) }
-    NoteVocabulary.CATEGORY -> records.noteCategories.map { NoteOption(it.id, it.name, it.sortOrder, it.archived) }
+    NoteVocabulary.CATEGORY -> records.noteCategories.map { NoteOption(it.id, it.name, it.sortOrder, it.archived, it.defaultHidden) }
 }
 
 @Composable
@@ -276,7 +278,12 @@ internal fun NoteVocabularyPage(records: Records, kind: NoteVocabulary, open: (S
                 Column(Modifier.padding(horizontal = 16.dp)) {
                     options.forEachIndexed { index, option ->
                         if (index > 0) HorizontalDivider()
-                        Setting(option.name, hint = "已停用".takeIf { option.archived }) { open("$path/${option.id}") }
+                        Setting(option.name, hint = "已停用".takeIf { option.archived }, statusIcon = {
+                            if (option.defaultHidden) {
+                                Icon(designIcon(R.drawable.ks_eye_off), "默认隐藏", Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }) { open("$path/${option.id}") }
                     }
                 }
             }
@@ -294,12 +301,16 @@ internal fun NoteVocabularyForm(
     val initialName = original?.name.orEmpty()
     val initialOrder = (original?.order ?: nextSortOrder(options.maxOfOrNull { it.order })).toString()
     val initialArchived = original?.archived ?: false
+    val initialDefaultHidden = original?.defaultHidden ?: false
     var name by rememberSaveable { mutableStateOf(initialName) }
     var order by rememberSaveable { mutableStateOf(initialOrder) }
     var archived by rememberSaveable { mutableStateOf(initialArchived) }
+    var defaultHidden by rememberSaveable { mutableStateOf(initialDefaultHidden) }
     val busy by model.busy.collectAsState()
     val error by model.error.collectAsState()
-    val close = rememberNoteFormExit(name != initialName || order != initialOrder || archived != initialArchived, active, busy, back)
+    val dirty = name != initialName || order != initialOrder || archived != initialArchived ||
+        defaultHidden != initialDefaultHidden
+    val close = rememberNoteFormExit(dirty, active, busy, back)
     Column {
         Header((if (id == null) "新增" else "编辑") + kind.label, back = close)
         if (id != null && original == null) EmptyState("此项目已不存在")
@@ -308,6 +319,12 @@ internal fun NoteVocabularyForm(
             Field("排序（数字越小越靠前）", order, { order = it }, keyboard = KeyboardOptions(keyboardType = KeyboardType.Number),
                 placeholder = "留空使用原有顺序或追加到末尾")
             Toggle("停用", archived, enabled = !busy) { archived = it }
+            if (kind == NoteVocabulary.CATEGORY) {
+                Column {
+                    Toggle("默认隐藏", defaultHidden, enabled = !busy) { defaultHidden = it }
+                    Secondary("该分类的记事默认不在列表中显示，可通过筛选手动查看。")
+                }
+            }
             if (id != null) Secondary("已有记事会保留此引用")
             SaveActions(busy, error, {
                 model.save(onSuccess = back) {
@@ -316,7 +333,7 @@ internal fun NoteVocabularyForm(
                     }
                     when (kind) {
                         NoteVocabulary.AUTHOR -> saveNoteAuthor(id, name, sort, archived)
-                        NoteVocabulary.CATEGORY -> saveNoteCategory(id, name, sort, archived)
+                        NoteVocabulary.CATEGORY -> saveNoteCategory(id, name, sort, archived, defaultHidden)
                     }
                 }
             })

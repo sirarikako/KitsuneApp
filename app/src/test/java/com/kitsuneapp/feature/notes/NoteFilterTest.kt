@@ -7,6 +7,7 @@ import java.time.LocalDate
 
 class NoteFilterTest {
     private val today = LocalDate.of(2026, 11, 29)
+    private val uncategorized = setOf(UNCATEGORIZED_NOTE)
     private val stamp = "2026-11-29T04:00:00.000Z"
     private fun note(id: String, due: String? = null, status: NoteStatus = NoteStatus.TODO, pinned: Boolean = false,
                      date: String = "2026-11-29", time: String = "12:00") =
@@ -19,18 +20,18 @@ class NoteFilterTest {
         val todayOnly = NoteFilter(due = NoteDue.TODAY)
         val soon = NoteFilter(due = NoteDue.SOON)
         val dueToday = note("a", today.toString())
-        assertTrue(todayOnly.matches(dueToday, today))
-        assertFalse(overdue.matches(dueToday, today))
-        assertTrue(overdue.matches(dueToday, today.plusDays(1)))
-        assertTrue(soon.matches(dueToday, today))
-        assertFalse(soon.matches(dueToday, today.plusDays(1)))
-        assertTrue(soon.matches(note("b", today.plusDays(6).toString()), today))
-        assertFalse(soon.matches(note("c", today.plusDays(7).toString()), today))
+        assertTrue(todayOnly.matches(dueToday, today, uncategorized))
+        assertFalse(overdue.matches(dueToday, today, uncategorized))
+        assertTrue(overdue.matches(dueToday, today.plusDays(1), uncategorized))
+        assertTrue(soon.matches(dueToday, today, uncategorized))
+        assertFalse(soon.matches(dueToday, today.plusDays(1), uncategorized))
+        assertTrue(soon.matches(note("b", today.plusDays(6).toString()), today, uncategorized))
+        assertFalse(soon.matches(note("c", today.plusDays(7).toString()), today, uncategorized))
         for (status in listOf(NoteStatus.NOTE, NoteStatus.DONE)) {
-            assertFalse(overdue.matches(note("d", today.minusDays(1).toString(), status), today))
+            assertFalse(overdue.matches(note("d", today.minusDays(1).toString(), status), today, uncategorized))
         }
-        assertTrue(NoteFilter(due = NoteDue.NONE).matches(note("e"), today))
-        assertTrue(NoteFilter(due = NoteDue.CUSTOM, dueFrom = today.toString(), dueTo = today.toString()).matches(dueToday, today))
+        assertTrue(NoteFilter(due = NoteDue.NONE).matches(note("e"), today, uncategorized))
+        assertTrue(NoteFilter(due = NoteDue.CUSTOM, dueFrom = today.toString(), dueTo = today.toString()).matches(dueToday, today, uncategorized))
     }
 
     @Test
@@ -40,7 +41,7 @@ class NoteFilterTest {
         assertEquals(setOf("author"), one)
         val none = toggleNoteFilter(one, options, "author")
         assertEquals(emptySet<String>(), none)
-        assertFalse(NoteFilter(authors = none).matches(note("a"), today))
+        assertFalse(NoteFilter(authors = none).matches(note("a"), today, uncategorized))
         assertNull(toggleNoteFilter(toggleNoteFilter(none, options, "archived"), options, "author"))
         val records = Records(DataState(installationId = "device", datasetId = "data", arrayElements = 0),
             ThemePreferences(), emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(),
@@ -48,7 +49,41 @@ class NoteFilterTest {
         assertEquals(setOf("author"), NoteFilter(authors = options).validIn(records).authors)
         assertNull(NoteFilter(authors = setOf("deleted")).validIn(records).authors)
         assertEquals(emptySet<String>(), NoteFilter(authors = emptySet()).validIn(records).authors)
-        assertTrue(NoteFilter(query = "第二", categories = setOf(UNCATEGORIZED_NOTE)).matches(note("a"), today))
+        assertTrue(NoteFilter(query = "第二", categories = NoteCategoryFilter.Selected(uncategorized)).matches(note("a"), today, uncategorized))
+    }
+
+    @Test
+    fun defaultAllAndNoneStayDistinctWhenEveryNamedCategoryIsHidden() {
+        val category = NoteCategory("hidden", "隐藏", "隐藏", 0, false, stamp, stamp, defaultHidden = true)
+        val definitions = listOf(category)
+        val hidden = note("pinned", pinned = true).copy(categoryId = category.id)
+        val unclassified = note("uncategorized")
+        val defaults = defaultNoteCategories(definitions)
+        val options = allNoteCategories(definitions)
+        val defaultFilter = NoteFilter()
+        val all = NoteFilter(categories = NoteCategoryFilter.All)
+        val none = NoteFilter(categories = NoteCategoryFilter.Selected(emptySet()))
+
+        assertEquals(uncategorized, defaults)
+        assertTrue(defaultFilter.matches(unclassified, today, defaults))
+        assertFalse(defaultFilter.matches(hidden, today, defaults))
+        assertTrue(all.matches(hidden, today, defaults))
+        assertFalse(none.matches(hidden, today, defaults))
+        assertFalse(none.matches(unclassified, today, defaults))
+        assertFalse(defaultFilter.hasConditions(defaults, options))
+        assertTrue(all.hasConditions(defaults, options))
+        assertTrue(none.hasConditions(defaults, options))
+
+        val searched = NoteFilter(query = "第二")
+        assertFalse(searched.matches(hidden, today, defaults))
+        assertTrue(searched.copy(categories = NoteCategoryFilter.Selected(setOf(category.id))).matches(hidden, today, defaults))
+        assertFalse(searched.copy(query = "找不到", categories = NoteCategoryFilter.All).matches(hidden, today, defaults))
+
+        val updatedDefaults = defaultNoteCategories(listOf(category.copy(defaultHidden = false)))
+        assertTrue(defaultFilter.matches(hidden, today, updatedDefaults))
+        assertFalse(all.hasConditions(updatedDefaults, options))
+        assertTrue(all.matches(hidden, today, defaults))
+        assertFalse(none.matches(hidden, today, updatedDefaults))
     }
 
     @Test
@@ -71,7 +106,7 @@ class NoteFilterTest {
         val none = toggleNoteFilter(null, options, NoteStatus.NOTE)
         assertEquals(emptySet<NoteStatus>(), none)
         val excluded = filter.copy(statuses = none)
-        assertFalse(excluded.matches(note("memo", status = NoteStatus.NOTE, pinned = true), today))
+        assertFalse(excluded.matches(note("memo", status = NoteStatus.NOTE, pinned = true), today, uncategorized))
         assertEquals(excluded, excluded.forRange(NoteRange.DONE, false, false))
         assertNull(toggleNoteFilter(none, options, NoteStatus.NOTE))
         assertEquals(filter, filter.copy(statuses = setOf(NoteStatus.DONE))

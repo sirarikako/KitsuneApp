@@ -1,5 +1,6 @@
 package com.kitsuneapp.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -40,6 +41,7 @@ data class NoteCategory(
     val archived: Boolean,
     val createdAt: String,
     val updatedAt: String,
+    @ColumnInfo(defaultValue = "0") val defaultHidden: Boolean = false,
 )
 
 @Entity(

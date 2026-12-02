@@ -12,6 +12,7 @@ import com.kitsuneapp.data.Repository
 import com.kitsuneapp.data.SnapshotStore
 import com.kitsuneapp.data.hex
 import com.kitsuneapp.data.newId
+import com.kitsuneapp.data.saveNoteCategory
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 import java.util.Base64
@@ -42,6 +43,8 @@ class GitHubBackupFlowTest {
         try {
             val repository = Repository(database, installation)
             repository.initialize(true)
+            repository.saveNoteCategory(null, "默认隐藏的云端分类", null, false, defaultHidden = true)
+            val hiddenCategory = repository.read().noteCategories.single()
             val local = repository.ownedState()
             val snapshots = SnapshotStore(context, repository)
             val remote = TestRemote()
@@ -72,6 +75,7 @@ class GitHubBackupFlowTest {
             assertNotNull(backup.state.value?.succeededAt)
             backup.preview(resolvePause = false).use { preview ->
                 assertEquals(local.datasetId, preview.stage?.info?.datasetId)
+                assertEquals(hiddenCategory, preview.stage?.db?.records()?.noteCategory(hiddenCategory.id))
                 assertEquals(7L, backup.checkRestore(preview).repositoryId)
                 remote.file = newSnapshot()
                 assertTrue(runCatching { backup.checkRestore(preview) }.exceptionOrNull() is GitHubPreviewChanged)
@@ -116,13 +120,17 @@ class GitHubBackupFlowTest {
             runBackup()
             assertNull(pause())
             assertEquals(3, remote.writes)
+            repository.saveNoteCategory(hiddenCategory.id, hiddenCategory.name, null, false)
             backup.preview(resolvePause = false).use { preview ->
                 val config = backup.checkRestore(preview)
+                val protection = ByteArrayOutputStream()
                 snapshots.restore(checkNotNull(preview.stage), { backup.checkRestore(preview) }) {
-                    error("The empty local database does not need a protection file")
+                    snapshots.export(BackupKind.PRE_RESTORE, protection)
                 }
+                assertTrue(protection.size() > 0)
                 backup.restoredCloud(config, preview)
             }
+            assertEquals(hiddenCategory, repository.read().noteCategories.single())
             val restored = repository.ownedState()
             assertEquals(GitHubPauseReason.RESTORED, backup.state.value?.pause(restored)?.reason)
             val before = checkNotNull(backup.state.value)

@@ -110,15 +110,17 @@ internal fun NotesPageContent(
     var collapsed by rememberSaveable { mutableFloatStateOf(0f) }
     var compactFab by rememberSaveable { mutableStateOf(false) }
     val searchOpen = showSearch || filter.query.isNotEmpty()
-    val filterActive = filter.hasConditions
+    val categoryOptions = remember(records.noteCategories) { allNoteCategories(records.noteCategories) }
+    val defaultCategories = remember(records.noteCategories) { defaultNoteCategories(records.noteCategories) }
+    val filterActive = filter.hasConditions(defaultCategories, categoryOptions)
     val searchLabel = if (showSearch && filter.query.isEmpty()) "收起搜索" else "搜索记事"
     val fullyCollapsed by remember { derivedStateOf { collapsed >= 1f } }
     val compactActionsActive by remember { derivedStateOf { collapsed >= 0.5f } }
     val collapseEnabled by rememberUpdatedState(!searchOpen)
 
-    val visible = remember(records.notes, range, preferences.showCompletedInAll, filter, sort, today) {
+    val visible = remember(records.notes, range, preferences.showCompletedInAll, filter, sort, today, defaultCategories) {
         records.notes.asSequence()
-            .filter { it.inRange(range, preferences.showCompletedInAll) && filter.matches(it, today) }
+            .filter { it.inRange(range, preferences.showCompletedInAll) && filter.matches(it, today, defaultCategories) }
             .sortedWith(noteOrder(sort, today)).toList()
     }
     val authorNames = remember(records.noteAuthors) { records.noteAuthors.associate { it.id to it.name } }
@@ -201,7 +203,7 @@ internal fun NotesPageContent(
                     NoteHeaderIconButton(
                         icon = designIcon(R.drawable.ks_search),
                         label = searchLabel,
-                        active = false,
+                        active = null,
                         modifier = actionModifier,
                         onClick = onSearchClick,
                     )
@@ -240,7 +242,7 @@ internal fun NotesPageContent(
             Box(Modifier.collapsibleHeaderPart(fullyCollapsed, { collapsed }) { sortHeight = it }) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
-                        if (filter.hasConditions || filter.query.isNotEmpty()) {
+                        if (filterActive || filter.query.isNotEmpty()) {
                             TextAction("清除筛选", { changeFilter(NoteFilter()) }, leading = designIcon(R.drawable.ks_x))
                         }
                         TextAction(sort.label, { showSort = true }, leading = designIcon(R.drawable.ks_arrow_down_wide_narrow),
@@ -263,7 +265,7 @@ internal fun NotesPageContent(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (visible.isEmpty()) item {
-                    EmptyState(if (filter.hasConditions || filter.query.isNotBlank()) "没有符合条件的记事"
+                    EmptyState(if (filterActive || filter.query.isNotBlank()) "没有符合条件的记事"
                         else if (range == NoteRange.ALL) "暂无记事" else "暂无${range.label}事项")
                 }
                 items(visible, key = { it.id }) { note ->
@@ -347,7 +349,7 @@ private fun NotesTabBar(
                     NoteCompactIconButton(
                         icon = designIcon(R.drawable.ks_search),
                         label = searchLabel,
-                        active = false,
+                        active = null,
                         onClick = onSearch,
                     )
                     NoteCompactIconButton(
@@ -403,12 +405,13 @@ private fun NotesTabBar(
 private fun NoteHeaderIconButton(
     icon: ImageVector,
     label: String,
-    active: Boolean,
+    active: Boolean? = null,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val semanticsModifier = if (active) Modifier.semantics { selected = true } else Modifier
+    val isActive = active == true
+    val semanticsModifier = if (active == null) Modifier else Modifier.semantics { selected = active }
     Box(
         modifier.size(48.dp)
             .then(semanticsModifier)
@@ -417,11 +420,11 @@ private fun NoteHeaderIconButton(
     ) {
         Box(
             Modifier.size(44.dp).clip(ControlShape)
-                .background(if (active) colors.primaryContainer else colors.surface)
-                .border(1.dp, if (active) colors.primary else colors.outlineVariant, ControlShape),
+                .background(if (isActive) colors.primaryContainer else colors.surface)
+                .border(1.dp, if (isActive) colors.primary else colors.outlineVariant, ControlShape),
             contentAlignment = Alignment.Center,
         ) {
-            NoteActionGlyph(icon, label, active, if (active) colors.primary else colors.onSurface)
+            NoteActionGlyph(icon, label, isActive, if (isActive) colors.primary else colors.onSurface)
         }
     }
 }
@@ -430,11 +433,12 @@ private fun NoteHeaderIconButton(
 private fun NoteCompactIconButton(
     icon: ImageVector,
     label: String,
-    active: Boolean,
+    active: Boolean? = null,
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val semanticsModifier = if (active) Modifier.semantics { selected = true } else Modifier
+    val isActive = active == true
+    val semanticsModifier = if (active == null) Modifier else Modifier.semantics { selected = active }
     Box(
         Modifier.size(48.dp)
             .clip(CircleShape)
@@ -442,7 +446,7 @@ private fun NoteCompactIconButton(
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        NoteActionGlyph(icon, label, active, if (active) colors.primary else colors.onSurfaceVariant)
+        NoteActionGlyph(icon, label, isActive, if (isActive) colors.primary else colors.onSurfaceVariant)
     }
 }
 
@@ -631,7 +635,17 @@ private fun NotesFilterSheet(
 ) {
     var draft by rememberSaveable { mutableStateOf(initial) }
     var error by rememberSaveable { mutableStateOf(false) }
-    val categoryOptions = remember(records.noteCategories) { records.noteCategories.map { it.id }.toSet() + UNCATEGORIZED_NOTE }
+    val categoryOptions = remember(records.noteCategories) { allNoteCategories(records.noteCategories) }
+    val defaultCategories = remember(records.noteCategories) { defaultNoteCategories(records.noteCategories) }
+    val selectedCategories = draft.categories.selection(defaultCategories, categoryOptions)
+    fun toggleCategory(id: String) {
+        val next = if (id in selectedCategories) selectedCategories - id else selectedCategories + id
+        draft = draft.copy(categories = when (next) {
+            defaultCategories -> NoteCategoryFilter.Default
+            categoryOptions -> NoteCategoryFilter.All
+            else -> NoteCategoryFilter.Selected(next)
+        })
+    }
     val authorOptions = remember(records.noteAuthors) { records.noteAuthors.map { it.id }.toSet() }
     val selectedStatuses = draft.withCompatibleStatuses(statusOptions).statuses?.intersect(statusOptions)
     LaunchedEffect(records.noteCategories, records.noteAuthors, range) {
@@ -670,15 +684,14 @@ private fun NotesFilterSheet(
             })
         }
         item {
-            NoteFilterGroup("分类", draft.categories?.size ?: categoryOptions.size, categoryOptions.size,
-                { draft = draft.copy(categories = null) }, { draft = draft.copy(categories = emptySet()) })
-            MultiSelectionRow("未分类", UNCATEGORIZED_NOTE in (draft.categories ?: categoryOptions), {
-                draft = draft.copy(categories = toggleNoteFilter(draft.categories, categoryOptions, UNCATEGORIZED_NOTE))
-            })
+            NoteFilterGroup("分类", selectedCategories.size, categoryOptions.size,
+                { draft = draft.copy(categories = NoteCategoryFilter.All) },
+                { draft = draft.copy(categories = NoteCategoryFilter.Selected(emptySet())) })
+            MultiSelectionRow("未分类", UNCATEGORIZED_NOTE in selectedCategories, { toggleCategory(UNCATEGORIZED_NOTE) })
         }
         items(records.noteCategories, key = { "category:${it.id}" }) { category ->
-            MultiSelectionRow(category.name, category.id in (draft.categories ?: categoryOptions), {
-                draft = draft.copy(categories = toggleNoteFilter(draft.categories, categoryOptions, category.id))
+            MultiSelectionRow(category.name, category.id in selectedCategories, {
+                toggleCategory(category.id)
             }, secondary = "已停用".takeIf { category.archived })
         }
         item {

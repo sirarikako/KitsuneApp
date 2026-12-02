@@ -65,7 +65,9 @@ suspend fun Repository.saveNoteAuthor(id: String?, name: String, order: Int?, ar
     true
 }
 
-suspend fun Repository.saveNoteCategory(id: String?, name: String, order: Int?, archived: Boolean) = change {
+suspend fun Repository.saveNoteCategory(
+    id: String?, name: String, order: Int?, archived: Boolean, defaultHidden: Boolean = false,
+) = change {
     val original = id?.let { requireNotNull(dao.noteCategory(it)) { "记事分类已不存在" } }
     val clean = cleanName(name)
     val normalized = normalizedName(clean)
@@ -74,7 +76,7 @@ suspend fun Repository.saveNoteCategory(id: String?, name: String, order: Int?, 
     val sort = order ?: original?.sortOrder ?: nextSortOrder(dao.maxNoteCategoryOrder())
     require(sort >= 0) { "排序必须为非负整数" }
     val now = utcNow()
-    val category = NoteCategory(id ?: newId(), clean, normalized, sort, archived, original?.createdAt ?: now, now)
+    val category = NoteCategory(id ?: newId(), clean, normalized, sort, archived, original?.createdAt ?: now, now, defaultHidden)
     if (original != null && category.copy(updatedAt = original.updatedAt) == original) return@change false
     dao.put(category)
     true

@@ -15,11 +15,12 @@ import androidx.sqlite.execSQL
     entities = [MealMethod::class, Category::class, MealRecord::class, MealPreparationCategory::class,
         Wallet::class, FinancialEntry::class, ThemePreferences::class, ImportReceipt::class, DataState::class,
         NoteAuthor::class, NoteCategory::class, NoteRecord::class, NotePreferences::class],
-    version = 5,
+    version = 6,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5, spec = SeedNotesOnMigration::class),
+        AutoMigration(from = 5, to = 6),
     ],
 )
 abstract class KitsuneDatabase : RoomDatabase() {

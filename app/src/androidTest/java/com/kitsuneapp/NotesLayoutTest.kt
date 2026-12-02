@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.kitsuneapp.data.*
+import com.kitsuneapp.feature.notes.NoteCategoryFilter
 import com.kitsuneapp.feature.notes.NoteFilter
 import com.kitsuneapp.feature.notes.NotesPageContent
 import com.kitsuneapp.ui.KitsuneTheme
@@ -203,7 +204,8 @@ class NotesLayoutTest {
         sort.assertIsDisplayed()
 
         // Enable a filter condition so active state can be verified before & after collapse.
-        compose.runOnIdle { filter = NoteFilter(categories = setOf(work.id)) }
+        compose.onNodeWithContentDescription("筛选记事").assertIsNotSelected()
+        compose.runOnIdle { filter = NoteFilter(categories = NoteCategoryFilter.Selected(setOf(work.id))) }
         compose.onNodeWithContentDescription("筛选记事").assertIsSelected()
 
         // Swipe up to collapse header into single-row toolbar.

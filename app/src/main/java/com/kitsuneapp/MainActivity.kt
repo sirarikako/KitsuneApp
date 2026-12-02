@@ -134,6 +134,7 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
     val noteFilter = remember(storedNoteFilter, records.noteAuthors, records.noteCategories, noteRange, showCompletedNotes, clearHomeDeadline) {
         storedNoteFilter.validIn(records).forRange(noteRange, showCompletedNotes, fromHome = clearHomeDeadline)
     }
+    val defaultCategories = remember(records.noteCategories) { defaultNoteCategories(records.noteCategories) }
     // Conditions pointing at deleted methods or categories are dropped whenever the data changes.
     val filter = storedFilter?.validIn(records)?.takeUnless { it.isEmpty }
     val mealStatsFilter = storedStatsFilter?.validIn(records)
@@ -147,6 +148,12 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
         val newEntry = path == NEW_ENTRY_ROUTE
         if (model.isBusy || current == path || (newEntry && current.startsWith("$NEW_ENTRY_ROUTE/"))) return
         model.clearError()
+        if (stack.first() == "notes" && path in roots && path != "notes") {
+            storedNoteFilter = NoteFilter()
+            noteRangeOverride = null
+            hasHomeNoteDeadline = false
+            holder.removeState("notes")
+        }
         if (destination.startsWith("notes/")) {
             noteRangeOverride = NoteRange.PENDING
             val due = NoteDue.valueOf(destination.substringAfter('/'))
@@ -180,7 +187,7 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
                 } else if (old.startsWith("noteDetail/")) {
                     records.notes.any {
                         it.id == navigation.id && it.inRange(noteRange, records.notePreferences.showCompletedInAll) &&
-                            noteFilter.matches(it, LocalDate.now())
+                            noteFilter.matches(it, LocalDate.now(), defaultCategories)
                     }
                 } else records.entries.any { it.id == navigation.id }
                 if (!stillVisible) recordNavigation = null
@@ -531,7 +538,10 @@ internal fun Home(records: Records, now: LocalDateTime, open: (String) -> Unit, 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HomeNoteOverview(records: Records, today: LocalDate, open: (String) -> Unit) {
-    val pending = remember(records.notes) { records.notes.filter { it.status.pending } }
+    val pending = remember(records.notes, records.noteCategories) {
+        val defaultCategories = defaultNoteCategories(records.noteCategories)
+        records.notes.filter { it.status.pending && it.categoryId.orEmpty() in defaultCategories }
+    }
     val attention = remember(pending, today) {
         pending.asSequence().filter { it.pinned || it.overdue(today) || it.dueSoon(today) }
             .sortedWith(noteOrder(NoteSort.PRIORITY, today)).take(3).toList()

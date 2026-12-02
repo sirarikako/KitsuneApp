@@ -26,6 +26,7 @@ internal val entryFields = listOf(text("id"), text("date"), text("time"), text("
     reference("categoryId"), reference("toWalletId"), reference("toAmountMinor"), reference("originalExpenseId"), text("note")) + audit
 internal val themeFields = listOf(text("themeMode"), text("colorSource"), text("presetId"), text("customSeedColor"))
 internal val noteOptionFields = listOf(text("id"), text("name"), number("sortOrder"), flag("archived")) + audit
+internal val noteCategoryFields = noteOptionFields + flag("defaultHidden", absent = true)
 internal val noteFields = listOf(text("id"), text("recordedDate"), text("recordedTime"), reference("dueDate"),
     text("authorId"), reference("categoryId"), text("title"), text("content"), text("status"), flag("pinned"),
     BackupField("completedAt", FieldType.OPTIONAL_TIMESTAMP)) + audit
@@ -160,7 +161,7 @@ internal fun RowReader.noteAuthor() = name().let {
 
 internal fun RowReader.noteCategory() = name().let {
     validateNoteCategoryName(it)
-    NoteCategory(id(), it, normalizedName(it), order(), flag("archived"), time("createdAt"), time("updatedAt"))
+    NoteCategory(id(), it, normalizedName(it), order(), flag("archived"), time("createdAt"), time("updatedAt"), flag("defaultHidden"))
 }
 
 internal fun RowReader.note(): NoteRecord {

@@ -29,6 +29,20 @@ run_connected_tests() {
       cp -a "$path" "$report_dir/"
     fi
   done
+  if (( status != 0 )); then
+    python3 - "$report_dir/androidTest-results" <<'PYTHON' || true
+from pathlib import Path
+from sys import argv
+from xml.etree import ElementTree
+
+for report in sorted(Path(argv[1]).rglob("TEST-*.xml")):
+    for case in ElementTree.parse(report).iter("testcase"):
+        for result in case:
+            if result.tag in {"failure", "error"}:
+                print(f"Failed device test: {case.get('classname')}#{case.get('name')}")
+                print("\n".join((result.text or result.get("message") or "").splitlines()[:16]))
+PYTHON
+  fi
   return "$status"
 }
 

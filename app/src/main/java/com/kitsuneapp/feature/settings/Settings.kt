@@ -110,6 +110,7 @@ fun Setting(
     hint: String? = null,
     enabled: Boolean = true,
     warning: String? = null,
+    statusIcon: @Composable (() -> Unit)? = null,
     action: () -> Unit,
 ) {
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -130,6 +131,7 @@ fun Setting(
             }
             if (hint != null) Secondary(hint)
         }
+        statusIcon?.invoke()
         Icon(designIcon(R.drawable.ks_chevron_right), null, Modifier.size(14.dp), tint = tint)
     }
 }

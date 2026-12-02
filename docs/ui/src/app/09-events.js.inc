@@ -285,7 +285,7 @@
       if(b.dataset.deleteAction){if(b.dataset.deleteAction==='confirm')confirmDelete();else cancelDelete();return;}
       if(b.dataset.action==='open-calculator'){openCalculator();return;}
       if(b.dataset.calcAction){closeCalculator(b.dataset.calcAction==='apply');return;}
-      if(b.dataset.page){if(state.page===b.dataset.page)return;state.page=b.dataset.page;if(state.page==='settings')resetAppearance();render();persist();return;}
+      if(b.dataset.page){if(state.page===b.dataset.page)return;if(state.page==='notes')resetNoteSession();state.page=b.dataset.page;if(state.page==='settings')resetAppearance();render();persist();return;}
       if(b.dataset.date){
         state.date=b.dataset.date;render();
         if(b.dataset.weekStep)(phone.querySelector(`[data-week-step="${b.dataset.weekStep}"]:not(:disabled)`)||
@@ -494,7 +494,7 @@
         results.innerHTML=noteResults();
         results.scrollTop=0;
         phone.querySelector('[data-note-action=search]').ariaLabel=e.value?'搜索记事':'收起搜索';
-        phone.querySelector('[data-note-clear]').hidden=JSON.stringify(noteList.filter)===JSON.stringify(blankNoteFilter());
+        phone.querySelector('[data-note-clear]').hidden=!noteFilterActive()&&!noteList.filter.query;
         globalThis.lucide?.createIcons({root:results,attrs:{width:18,height:18}});
         return;
       }

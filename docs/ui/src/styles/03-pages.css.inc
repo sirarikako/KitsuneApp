@@ -165,6 +165,8 @@
   #kitsune-preview .ks-filter-dot{position:absolute;top:12px;right:12px;width:6px;height:6px;border-radius:50%;background:var(--ks-accent)}
   #kitsune-preview .ks-notes-search-wrap{flex:none;padding:8px var(--ks-space-4) 0}
   #kitsune-preview .ks-note-toolbar{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:0 12px;padding:0 var(--ks-space-4)}
+  #kitsune-preview .ks-setting>.ks-note-hidden-icon{display:inline-flex;flex:none;color:var(--ks-dim)}
+  #kitsune-preview .ks-note-hidden-icon svg{width:16px;height:16px}
   #kitsune-preview .ks-note-toolbar button{min-height:44px}
   #kitsune-preview [data-note-results]{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
   #kitsune-preview .ks-list-add-fab-space{padding-bottom:84px}

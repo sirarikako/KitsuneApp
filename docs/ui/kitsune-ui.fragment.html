@@ -400,6 +400,8 @@
   #kitsune-preview .ks-filter-dot{position:absolute;top:12px;right:12px;width:6px;height:6px;border-radius:50%;background:var(--ks-accent)}
   #kitsune-preview .ks-notes-search-wrap{flex:none;padding:8px var(--ks-space-4) 0}
   #kitsune-preview .ks-note-toolbar{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:0 12px;padding:0 var(--ks-space-4)}
+  #kitsune-preview .ks-setting>.ks-note-hidden-icon{display:inline-flex;flex:none;color:var(--ks-dim)}
+  #kitsune-preview .ks-note-hidden-icon svg{width:16px;height:16px}
   #kitsune-preview .ks-note-toolbar button{min-height:44px}
   #kitsune-preview [data-note-results]{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
   #kitsune-preview .ks-list-add-fab-space{padding-bottom:84px}
@@ -1706,7 +1708,11 @@
     const noteDeadlines=[['ANY','不限'],['NONE','无期限'],['OVERDUE','超期'],['TODAY','今日'],['SOON','7 日内'],['CUSTOM','指定区间']];
     const noteName=(items,key)=>items.find(([value])=>value===key)?.[1]||'';
     const noteAuthors=[{id:'self',name:'本人',order:0,archived:false}];
-    const noteCategories=[{id:'daily',name:'生活',order:0,archived:false},{id:'work',name:'工作',order:1,archived:false}];
+    const noteCategories=[{id:'daily',name:'生活',order:0,archived:false,defaultHidden:false},{id:'work',name:'工作',order:1,archived:false,defaultHidden:true}];
+    const noteCategoryIds=()=>['',...noteCategories.map(category=>category.id)];
+    const defaultNoteCategories=()=>['',...noteCategories.filter(category=>!category.defaultHidden).map(category=>category.id)];
+    const selectedNoteCategories=scope=>scope===null?defaultNoteCategories():scope==='all'?noteCategoryIds():scope;
+    const sameNoteCategories=(a,b)=>a.length===b.length&&a.every(id=>b.includes(id));
     const noteOptions=domain=>domain==='author'?noteAuthors:noteCategories;
     const noteOption=(domain,id)=>noteOptions(domain).find(item=>item.id===id);
     const notePreferences={author:'self',range:'ALL',sort:'PRIORITY',completed:false,overview:true};
@@ -1720,6 +1726,9 @@
     ];
     const blankNoteFilter=()=>({due:'ANY',from:'',to:'',dueFrom:'',dueTo:'',status:null,author:null,category:null,pinned:false,query:''});
     const noteList={range:null,sort:null,search:false,homeDeadline:false,filter:blankNoteFilter(),draft:null,editing:null,id:null,returnPage:'notes',domain:'author',option:null,confirmation:null};
+    const noteFilterActive=(filter=noteList.filter)=>!sameNoteCategories(selectedNoteCategories(filter.category),defaultNoteCategories())
+      ||JSON.stringify({...filter,query:'',category:null})!==JSON.stringify(blankNoteFilter());
+    const resetNoteSession=()=>Object.assign(noteList,{range:null,sort:null,search:false,homeDeadline:false,filter:blankNoteFilter()});
     const noteListQueryKey=()=>JSON.stringify([noteList.range??notePreferences.range,noteList.sort??notePreferences.sort,noteList.filter]);
     const notePending=n=>n.status!=='NOTE'&&n.status!=='DONE';
     const noteInRange=(status,range)=>({ALL:notePreferences.completed||status!=='DONE',PENDING:notePending({status}),MEMOS:status==='NOTE',DONE:status==='DONE'})[range];
@@ -1753,22 +1762,20 @@
       const {range,sort,filter:f}=noteList, selected=range??notePreferences.range, q=f.query.trim().toLowerCase();
       const within=(value,min,max)=>(!min||value>=min)&&(!max||value<=max);
       const due=n=>({ANY:true,NONE:!n.due,OVERDUE:noteOverdue(n),TODAY:n.due===demoToday,SOON:noteSoon(n),CUSTOM:!!n.due&&within(n.due,f.dueFrom,f.dueTo)})[f.due];
+      const categories=selectedNoteCategories(f.category);
       return notesDemo.filter(n=>noteInRange(n.status,selected)
         &&[n.title,n.content].some(text=>text.toLowerCase().includes(q))&&within(n.recorded.slice(0,10),f.from,f.to)&&due(n)
         &&(!f.status||f.status.includes(n.status))&&(!f.author||f.author.includes(n.author))
-        &&(!f.category||f.category.includes(n.category))&&(!f.pinned||n.pinned))
+        &&categories.includes(n.category)&&(!f.pinned||n.pinned))
         .sort((a,b)=>noteCompare(sort??notePreferences.sort,a,b));
     };
     const noteDueText=n=>n.due?(noteOverdue(n)?'超期 · ':'期限 ')+n.due:'无期限';
     const noteShortDate=date=>date&&date.startsWith(demoToday.slice(0,5))?date.slice(5):date;
-    const noteHasFilterConditions=()=>{
-      const f=noteList.filter;
-      return f.due!=='ANY'||!!f.from||!!f.to||!!f.dueFrom||!!f.dueTo||f.status!==null||f.author!==null||f.category!==null||f.pinned;
-    };
     const noteAction=(action,label,glyph='',css='ks-choice')=>`<button type="button" class="${css} cursor-interaction" data-note-action="${action}">${glyph?icon(glyph):''}${label}</button>`;
     function noteOverview(){
       if(!notePreferences.overview)return '';
-      const pending=notesDemo.filter(notePending), attention=pending.filter(n=>n.pinned||noteOverdue(n)||noteSoon(n))
+      const categories=defaultNoteCategories();
+      const pending=notesDemo.filter(n=>notePending(n)&&categories.includes(n.category)), attention=pending.filter(n=>n.pinned||noteOverdue(n)||noteSoon(n))
         .sort((a,b)=>noteCompare('PRIORITY',a,b)).slice(0,3);
       return `<section class="ks-home-card" aria-label="记事概览">
         <div class="ks-row ks-home-card-heading"><h3>记事概览</h3>${noteAction('pending','查看记事','chevron-right','ks-text-btn')}</div>
@@ -1778,7 +1785,7 @@
     }
     function notesTabs(){
       const active=noteList.range??notePreferences.range;
-      const filterActive=noteHasFilterConditions();
+      const filterActive=noteFilterActive();
       const searchLabel=noteList.search&&!noteList.filter.query?'收起搜索':'搜索记事';
       return `<div class="ks-notes-tabbar" data-notes-tabbar>
         <div class="ks-notes-tabbar-row">
@@ -1792,7 +1799,7 @@
       </div>`;
     }
     function notesSortBar(){
-      const filterActive=JSON.stringify(noteList.filter)!==JSON.stringify(blankNoteFilter());
+      const filterActive=noteFilterActive()||!!noteList.filter.query;
       return `${noteList.search||noteList.filter.query?`<div class="ks-notes-search-wrap"><input type="search" class="ks-control" data-note-search aria-label="搜索标题或内容" placeholder="搜索标题或内容" value="${escapeText(noteList.filter.query)}"></div>`:''}
         <div class="ks-notes-collapsible"><div class="ks-note-toolbar"><div data-note-clear ${filterActive?'':'hidden'}>${noteAction('clear','清除筛选','x','ks-text-btn')}</div>
           <button type="button" class="ks-text-btn" aria-label="记事排序 · ${noteName(noteSorts,noteList.sort??notePreferences.sort)}" data-select-open="note-sort">${icon('arrow-down-wide-narrow')}${noteName(noteSorts,noteList.sort??notePreferences.sort)}</button></div></div>`;
@@ -1855,7 +1862,7 @@
     }
     function noteResults(){
       const visible=notesVisible();
-      const filtered=JSON.stringify(noteList.filter)!==JSON.stringify(blankNoteFilter());
+      const filtered=noteFilterActive()||!!noteList.filter.query;
       const empty=filtered?'没有符合条件的记事':(noteList.range??notePreferences.range)==='ALL'?'暂无记事':`暂无${noteName(noteRanges,noteList.range??notePreferences.range)}事项`;
       return visible.map(n=>{
         const done=n.status==='DONE';
@@ -1935,8 +1942,9 @@
       const f=noteList.draft;
       const dates=(a,b,label)=>`<div class="ks-note-dates"><label><span class="ks-label">${label}开始</span><input class="ks-control" type="date" name="${a}" value="${f[a]}"></label>
         <label><span class="ks-label">${label}结束</span><input class="ks-control" type="date" name="${b}" value="${f[b]}"></label></div>`;
+      const categories=selectedNoteCategories(f.category);
       const group=(key,label,items)=>`<div class="ks-selection-group-heading"><span>${label}</span><button type="button" data-note-group="${key}" data-note-all="true" class="ks-text-btn">全选</button><button type="button" data-note-group="${key}" class="ks-text-btn">全不选</button></div>
-        ${items.map(([id,name,detail])=>selectionCheck(name,`name="${key}" value="${id}"`,!f[key]||f[key].includes(id),detail)).join('')}`;
+        ${items.map(([id,name,detail])=>selectionCheck(name,`name="${key}" value="${id}"`,key==='category'?categories.includes(id):!f[key]||f[key].includes(id),detail)).join('')}`;
       const body=`<div class="ks-form"><strong>记入日期范围</strong>${dates('from','to','记入')}<strong>期限</strong><div class="ks-choices">
         ${noteDeadlines.filter(([key])=>key!=='OVERDUE'||noteAllowsOverdue(noteList.range??notePreferences.range)).map(([key,label])=>`<button type="button" class="ks-choice" data-note-deadline="${key}" aria-pressed="${f.due===key}">${label}</button>`).join('')}</div>
         ${f.due==='CUSTOM'?dates('dueFrom','dueTo','期限'):''}</div>
@@ -1956,14 +1964,15 @@
     const noteDomainLabel=()=>noteList.domain==='author'?'记入者':'记事分类';
     function pageNoteVocabulary(){
       const list=[...noteOptions(noteList.domain)].sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id));
-      return `<div class="ks-form">${list.length?`<div class="ks-settings">${list.map(o=>`<button type="button" data-note-option="${o.id}" class="ks-setting ks-setting-link"><span>${escapeText(o.name)}${o.archived?'<small class="ks-note">已停用</small>':''}</span>${icon('chevron-right')}</button>`).join('')}</div>`:`<p class="ks-home-empty">暂无${noteDomainLabel()}</p>`}
+      return `<div class="ks-form">${list.length?`<div class="ks-settings">${list.map(o=>`<button type="button" data-note-option="${o.id}" class="ks-setting ks-setting-link"><span>${escapeText(o.name)}${o.archived?'<small class="ks-note">已停用</small>':''}</span>${o.defaultHidden?`<span class="ks-note-hidden-icon" role="img" aria-label="默认隐藏">${icon('eye-off')}</span>`:''}${icon('chevron-right')}</button>`).join('')}</div>`:`<p class="ks-home-empty">暂无${noteDomainLabel()}</p>`}
         ${noteAction('new-option','新增'+noteDomainLabel(),'plus','ks-primary ks-full')}</div>`;
     }
     function pageNoteOption(){
       const o=noteList.option;
       return `<form class="ks-form" data-note-option-form><label><span class="ks-label">名称</span><input name="name" class="ks-control" required placeholder="输入名称" value="${escapeText(o.name)}"></label>
         <label><span class="ks-label">排序（数字越小越靠前）</span><input type="number" min="0" max="2147483647" name="order" class="ks-control" value="${o.order}" placeholder="留空使用原有顺序或追加到末尾"></label>
-        ${settingToggle('archived','停用',o.archived)}${o.id?'<small class="ks-note">已有记事会保留此引用</small>':''}${formFooter(saveButton('保存'))}</form>`;
+        ${settingToggle('archived','停用',o.archived)}
+        ${noteList.domain==='category'?`${settingToggle('defaultHidden','默认隐藏',o.defaultHidden)}<small class="ks-note">该分类的记事默认不在列表中显示，可通过筛选手动查看。</small>`:''}${o.id?'<small class="ks-note">已有记事会保留此引用</small>':''}${formFooter(saveButton('保存'))}</form>`;
     }
     function captureNote(){
       const form=phone.querySelector('[data-note-form]');
@@ -1975,15 +1984,20 @@
       if(filter&&noteList.draft){
         const {from,to,dueFrom,dueTo,pinned}=filter.elements;
         Object.assign(noteList.draft,{from:from.value,to:to.value,dueFrom:dueFrom?.value||'',dueTo:dueTo?.value||'',pinned:pinned.checked});
-        for(const key of ['status','author','category']){
+        for(const key of ['status','author']){
           const inputs=[...filter.querySelectorAll(`[name="${key}"]`)];
           noteList.draft[key]=inputs.every(option=>option.checked)?null:inputs.filter(option=>option.checked).map(option=>option.value);
+        }
+        const chosen=[...filter.querySelectorAll('[name=category]:checked')].map(option=>option.value);
+        if(!sameNoteCategories(chosen,selectedNoteCategories(noteList.draft.category))){
+          noteList.draft.category=sameNoteCategories(chosen,defaultNoteCategories())?null:
+            sameNoteCategories(chosen,noteCategoryIds())?'all':chosen;
         }
       }
       const options=phone.querySelector('[data-note-option-form]');
       if(options){
-        const {name,order,archived}=options.elements;
-        Object.assign(noteList.option,{name:name.value,order:order.value,archived:archived?.checked??false});
+        const {name,order,archived,defaultHidden}=options.elements;
+        Object.assign(noteList.option,{name:name.value,order:order.value,archived:archived?.checked??false,defaultHidden:defaultHidden?.checked});
       }
     }
     function openNoteForm(original){
@@ -2039,10 +2053,10 @@
         noteList.id=id;noteList.returnPage=state.page;state.page='note-detail';
       }
       else if(due){if(due!==noteList.draft.due)Object.assign(noteList.draft,{due,dueFrom:'',dueTo:''});}
-      else if(group)noteList.draft[group]=all?null:[];
+      else if(group)noteList.draft[group]=all?(group==='category'?'all':null):[];
       else if(option!==undefined||action==='new-option'){
         const original=noteOption(noteList.domain,option);
-        noteList.option=original?{...original,order:String(original.order)}:{id:'',name:'',order:String(nextNoteOrder(noteOptions(noteList.domain))),archived:false};
+        noteList.option=original?{...original,order:String(original.order)}:{id:'',name:'',order:String(nextNoteOrder(noteOptions(noteList.domain))),archived:false,defaultHidden:noteList.domain==='category'?false:undefined};
         noteList.baseline=JSON.stringify(noteList.option);
         state.page='note-option';
       }else if(action){
@@ -2100,7 +2114,7 @@
         if(options.some(item=>item.id!==o.id&&item.name.normalize('NFC').toLowerCase()===name.normalize('NFC').toLowerCase()))return error('已有同名项目');
         if(o.archived&&noteList.domain==='author'&&!options.some(item=>item.id!==o.id&&!item.archived))return error('至少保留一个可用记入者');
         const original=noteOption(noteList.domain,o.id);
-        const item={id:o.id||demoNoteId(),name,order:o.order!==''?Number(o.order):original?.order??nextNoteOrder(options),archived:o.archived};
+        const item={id:o.id||demoNoteId(),name,order:o.order!==''?Number(o.order):original?.order??nextNoteOrder(options),archived:o.archived,defaultHidden:o.defaultHidden};
         if(original)Object.assign(original,item);else options.push(item);
         if(o.archived&&noteList.domain==='author'&&o.id===notePreferences.author)notePreferences.author=[...options].sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id)).find(a=>!a.archived).id;
         leaveNotePage();
@@ -2391,9 +2405,9 @@
       const ledger=state.page==='ledger',notes=state.page==='notes',ledgerFab=ledger&&state.ledgerTab==='流水';
       const fab=ledgerFab?listAddFab('记一笔','data-action="add-entry"'):notes?listAddFab('新增记事','data-note-action="new"'):'';
       const settingsScreen=state.page==='settings'||state.page==='github'?`ks-${state.page}-screen`:'';
-      const noteFilterActive=noteHasFilterConditions();
+      const filterActive=noteFilterActive();
       const noteFilterAction=state.page==='notes'
-        ?`<button type="button" class="ks-icon-btn ks-note-header-btn" aria-label="${noteList.search&&!noteList.filter.query?'收起搜索':'搜索记事'}" data-note-action="search">${icon('search')}</button><button type="button" class="ks-icon-btn ks-note-header-btn ${noteFilterActive?'ks-filter-active':''}" aria-label="筛选记事" aria-pressed="${noteFilterActive}" data-note-action="filter">${icon('list-filter')}${noteFilterActive?'<span class="ks-filter-dot" aria-hidden="true"></span>':''}</button>`:'';
+        ?`<button type="button" class="ks-icon-btn ks-note-header-btn" aria-label="${noteList.search&&!noteList.filter.query?'收起搜索':'搜索记事'}" data-note-action="search">${icon('search')}</button><button type="button" class="ks-icon-btn ks-note-header-btn ${filterActive?'ks-filter-active':''}" aria-label="筛选记事" aria-pressed="${filterActive}" data-note-action="filter">${icon('list-filter')}${filterActive?'<span class="ks-filter-dot" aria-hidden="true"></span>':''}</button>`:'';
       const top=`<header class="ks-top ${form?'ks-subpage':''}">${header}${noteFilterAction}</header>`;
       const topBar=ledger?`<div class="ks-ledger-collapsible">${top}</div>${ledgerTabs()}${ledgerFilters()}`:notes?`<div class="ks-notes-collapsible">${top}</div>${notesTabs()}${notesSortBar()}`:top;
       phone.innerHTML=`<div class="ks-status"><span>9:41</span><span class="ks-signal">${icon('signal')}${icon('wifi')}${icon('battery-full')}</span></div><div class="ks-page-motion ${settingsScreen} ${state.page==='notes'?'ks-notes-screen':state.page==='note-form'?'ks-note-form-screen':''} ${ledger?'ks-ledger-screen':''}">${topBar}<main class="ks-main ${ledgerFab?'ks-list-add-fab-space':''}">${pages[state.page]()}${state.notice?`<p class="ks-success" role="status">${escapeText(state.notice)}</p>`:''}</main>${fab}</div>${form?'':`<nav class="ks-nav" aria-label="主导航">${navs.map(([id,name,ic])=>`<button type="button" data-page="${id}" class="cursor-interaction" ${state.page===id?'aria-current="page"':''}><span>${icon(ic)}</span>${name}</button>`).join('')}</nav>`}<div class="ks-home-indicator" aria-hidden="true"></div>`;
@@ -3063,7 +3077,7 @@
       if(b.dataset.deleteAction){if(b.dataset.deleteAction==='confirm')confirmDelete();else cancelDelete();return;}
       if(b.dataset.action==='open-calculator'){openCalculator();return;}
       if(b.dataset.calcAction){closeCalculator(b.dataset.calcAction==='apply');return;}
-      if(b.dataset.page){if(state.page===b.dataset.page)return;state.page=b.dataset.page;if(state.page==='settings')resetAppearance();render();persist();return;}
+      if(b.dataset.page){if(state.page===b.dataset.page)return;if(state.page==='notes')resetNoteSession();state.page=b.dataset.page;if(state.page==='settings')resetAppearance();render();persist();return;}
       if(b.dataset.date){
         state.date=b.dataset.date;render();
         if(b.dataset.weekStep)(phone.querySelector(`[data-week-step="${b.dataset.weekStep}"]:not(:disabled)`)||
@@ -3272,7 +3286,7 @@
         results.innerHTML=noteResults();
         results.scrollTop=0;
         phone.querySelector('[data-note-action=search]').ariaLabel=e.value?'搜索记事':'收起搜索';
-        phone.querySelector('[data-note-clear]').hidden=JSON.stringify(noteList.filter)===JSON.stringify(blankNoteFilter());
+        phone.querySelector('[data-note-clear]').hidden=!noteFilterActive()&&!noteList.filter.query;
         globalThis.lucide?.createIcons({root:results,attrs:{width:18,height:18}});
         return;
       }
