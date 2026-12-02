@@ -120,7 +120,7 @@ class LedgerLayoutTest {
         val filterTitle = hasText("流水筛选") and inDialog
         val bodyMatcher = hasScrollToNodeAction() and inDialog
         val body = compose.onNode(bodyMatcher)
-        val applyButton = compose.onNode(hasText("应用") and inDialog)
+        val applyButton = compose.onNode(hasText("应用筛选") and inDialog)
         fun openFilters() {
             compose.onNode(hasText("筛选") and !inDialog).assertIsDisplayed().performClick()
             compose.waitUntil("ledger filter sheet and footer visible", 10_000) {

@@ -32,6 +32,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
@@ -351,8 +353,9 @@ class SelectionSheetsTest {
 
         bulk("全选餐次")
         sheetText("早餐").assertIsSelected()
-        list().performScrollToNode(hasText("不限"))
-        sheetText("不限").performClick().assertIsSelected()
+        val anyHomePlan = hasText("不限") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)
+        list().performScrollToNode(anyHomePlan)
+        compose.onNode(anyHomePlan and inDialog).performClick().assertIsSelected()
         bulk("全选用餐方式")
         list().performScrollToNode(hasText("未填写方式"))
         sheetText("未填写方式").assertIsOn()
