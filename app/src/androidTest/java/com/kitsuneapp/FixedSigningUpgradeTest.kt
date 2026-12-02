@@ -76,7 +76,7 @@ class FixedSigningUpgradeTest {
                         date = today.toString(),
                         slot = MealSlot.LUNCH,
                         atHome = true,
-                        methodId = null,
+                        methodId = afterWallet.methods.first().id,
                         preparationIds = emptyList(),
                         newPreparations = emptyList(),
                         dishes = mealDish,
