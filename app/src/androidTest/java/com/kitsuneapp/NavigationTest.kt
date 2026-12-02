@@ -13,6 +13,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
@@ -821,10 +822,16 @@ class NavigationTest {
             compose.onNodeWithText("用餐").performClick()
             // Records tab: apply deleted method + deleted prep + valid keyword.
             compose.onNodeWithText("筛选").performClick()
+            val clearMethods = hasContentDescription("全不选用餐方式")
+            sheetList().performScrollToNode(clearMethods)
+            compose.onNode(clearMethods and inSheet).performClick()
             sheetList().performScrollToNode(hasText(methodName))
-            sheetNode(methodName).performClick().assertIsSelected()
+            sheetNode(methodName).performClick().assertIsOn()
+            val clearPreparation = hasContentDescription("全不选制作分类")
+            sheetList().performScrollToNode(clearPreparation)
+            compose.onNode(clearPreparation and inSheet).performClick()
             sheetList().performScrollToNode(hasText(prepName))
-            sheetNode(prepName).performClick().assertIsSelected()
+            sheetNode(prepName).performClick().assertIsOn()
             sheetList().performScrollToNode(hasContentDescription("菜品／备注关键词"))
             compose.onNode(hasContentDescription("菜品／备注关键词") and inSheet).performTextReplacement(keyword)
             sheetNode("应用筛选").performSemanticsAction(SemanticsActions.OnClick)
@@ -835,10 +842,14 @@ class NavigationTest {
             compose.onNodeWithText("统计").performClick()
             compose.onNodeWithText("本月").assertIsDisplayed()
             compose.onNodeWithText("筛选").performClick()
+            sheetList().performScrollToNode(clearMethods)
+            compose.onNode(clearMethods and inSheet).performClick()
             sheetList().performScrollToNode(hasText(methodName))
-            sheetNode(methodName).performClick().assertIsSelected()
+            sheetNode(methodName).performClick().assertIsOn()
+            sheetList().performScrollToNode(clearPreparation)
+            compose.onNode(clearPreparation and inSheet).performClick()
             sheetList().performScrollToNode(hasText(prepName))
-            sheetNode(prepName).performClick().assertIsSelected()
+            sheetNode(prepName).performClick().assertIsOn()
             sheetNode("应用筛选").performClick()
             compose.waitUntilDoesNotExist(isDialog(), 10_000)
             compose.waitUntilExactlyOneExists(hasText(methodName), 10_000)
@@ -864,9 +875,9 @@ class NavigationTest {
             sheetList().performScrollToNode(hasText(markerName))
             compose.waitUntilExactlyOneExists(hasText(markerName) and inSheet, 10_000)
             sheetList().performScrollToNode(hasText(methodName))
-            sheetNode(methodName).assertIsNotSelected()
+            sheetNode(methodName).assertIsOn()
             sheetList().performScrollToNode(hasText(prepName))
-            sheetNode(prepName).assertIsNotSelected()
+            sheetNode(prepName).assertIsOn()
             compose.onNodeWithContentDescription("关闭").performClick()
             compose.waitUntilDoesNotExist(isDialog(), 5_000)
             compose.onNodeWithText("本月").assertIsDisplayed()
@@ -881,9 +892,9 @@ class NavigationTest {
             compose.onNodeWithText(prepName).assertDoesNotExist()
             compose.onNodeWithText("筛选 (1)").performClick()
             sheetList().performScrollToNode(hasText(methodName))
-            sheetNode(methodName).assertIsNotSelected()
+            sheetNode(methodName).assertIsOn()
             sheetList().performScrollToNode(hasText(prepName))
-            sheetNode(prepName).assertIsNotSelected()
+            sheetNode(prepName).assertIsOn()
             compose.onNodeWithContentDescription("关闭").performClick()
         } finally {
             runBlocking {
@@ -935,7 +946,7 @@ class NavigationTest {
             // 1. Tapping outside the filter sheet on daily browse closes the sheet and discards unapplied draft.
             compose.onNodeWithText("筛选").performClick()
             sheetList().performScrollToNode(hasText("午餐"))
-            sheetNode("午餐").assertIsNotSelected().performClick().assertIsSelected()
+            sheetNode("午餐").assertIsSelected().performClick().assertIsNotSelected()
             tapSheetScrim("筛选用餐")
             compose.waitUntilDoesNotExist(isDialog(), 10_000)
             compose.onNodeWithText("三餐记录").assertIsDisplayed()
@@ -959,11 +970,14 @@ class NavigationTest {
             // Remove the applied conditions one at a time, keeping the results after the last removal.
             compose.onNodeWithText("筛选").performClick()
             sheetList().performScrollToNode(hasText("午餐"))
-            sheetNode("午餐").assertIsNotSelected()
-            sheetNode("早餐").performClick().assertIsSelected()
-            sheetNode("晚餐").performClick().assertIsSelected()
+            sheetNode("午餐").performClick().assertIsNotSelected()
+            sheetNode("早餐").assertIsSelected()
+            sheetNode("晚餐").assertIsSelected()
+            val clearPreparation = hasContentDescription("全不选制作分类")
+            sheetList().performScrollToNode(clearPreparation)
+            compose.onNode(clearPreparation and inSheet).performClick()
             sheetList().performScrollToNode(hasText(prepName))
-            sheetNode(prepName).performClick().assertIsSelected()
+            sheetNode(prepName).performClick().assertIsOn()
             sheetList().performScrollToNode(hasContentDescription("菜品／备注关键词"))
             compose.onNode(hasContentDescription("菜品／备注关键词") and inSheet).performTextReplacement(dishName)
             sheetNode("应用筛选").performSemanticsAction(SemanticsActions.OnClick)
@@ -1001,7 +1015,7 @@ class NavigationTest {
 
             compose.onNodeWithText("筛选 (1)").performClick()
             sheetList().performScrollToNode(hasText("午餐"))
-            sheetNode("午餐").assertIsNotSelected().performClick().assertIsSelected()
+            sheetNode("午餐").assertIsSelected().performClick().assertIsNotSelected()
             tapSheetScrim("筛选用餐")
             compose.waitUntilDoesNotExist(isDialog(), 10_000)
             compose.onNodeWithText("筛选 (1)").assertIsDisplayed()
@@ -1017,6 +1031,9 @@ class NavigationTest {
             // 4. Re-apply filter and verify gestural system Back also clears filter and returns to daily browse.
             compose.onNodeWithText("筛选").performClick()
             sheetList().performScrollToNode(hasText("早餐"))
+            val clearSlots = hasContentDescription("全不选餐次")
+            sheetList().performScrollToNode(clearSlots)
+            compose.onNode(clearSlots and inSheet).performClick()
             sheetNode("早餐").assertIsNotSelected().performClick().assertIsSelected()
             sheetNode("应用筛选").performSemanticsAction(SemanticsActions.OnClick)
             compose.waitUntilDoesNotExist(isDialog(), 10_000)

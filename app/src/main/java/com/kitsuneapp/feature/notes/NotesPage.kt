@@ -641,8 +641,8 @@ private fun NotesFilterSheet(
     fun toggleCategory(id: String) {
         val next = if (id in selectedCategories) selectedCategories - id else selectedCategories + id
         draft = draft.copy(categories = when (next) {
-            defaultCategories -> NoteCategoryFilter.Default
             categoryOptions -> NoteCategoryFilter.All
+            defaultCategories -> NoteCategoryFilter.Default
             else -> NoteCategoryFilter.Selected(next)
         })
     }
@@ -653,20 +653,17 @@ private fun NotesFilterSheet(
     }
     SelectionSheet("筛选记事", dismiss, footer = {
         if (error) Text("开始日期不能晚于结束日期", color = MaterialTheme.colorScheme.error)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Choice("重置条件", { draft = NoteFilter(); error = false }, Modifier.weight(1f))
-            Primary("应用筛选", {
-                error = reversed(draft.recordedFrom, draft.recordedTo) ||
-                    (draft.due == NoteDue.CUSTOM && reversed(draft.dueFrom, draft.dueTo))
-                if (!error) apply(
-                    draft.copy(statuses = selectedStatuses?.takeUnless { it == statusOptions })
-                        .validIn(records).withCompatibleDeadline(range),
-                )
-            }, Modifier.weight(1f))
+        FilterSheetActions(reset = { draft = NoteFilter(); error = false }) {
+            error = reversed(draft.recordedFrom, draft.recordedTo) ||
+                (draft.due == NoteDue.CUSTOM && reversed(draft.dueFrom, draft.dueTo))
+            if (!error) apply(
+                draft.copy(statuses = selectedStatuses?.takeUnless { it == statusOptions })
+                    .validIn(records).withCompatibleDeadline(range),
+            )
         }
     }) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterSection(first = true) {
                 SelectionGroupTitle("记入日期范围")
                 NoteDateRange(draft.recordedFrom, draft.recordedTo, "记入",
                     { draft = draft.copy(recordedFrom = it); error = false },
@@ -675,18 +672,22 @@ private fun NotesFilterSheet(
         }
         item { NoteDueFilters(draft.withCompatibleDeadline(range), range.allowsOverdue) { draft = it; error = false } }
         item {
-            NoteFilterGroup("状态", selectedStatuses?.size ?: statusOptions.size, statusOptions.size,
-                { draft = draft.copy(statuses = null) }, { draft = draft.copy(statuses = emptySet()) })
-        }
-        items(statusOptions.toList(), key = { "status:${it.name}" }) { status ->
-            MultiSelectionRow(status.label, status in (selectedStatuses ?: statusOptions), {
-                draft = draft.copy(statuses = toggleNoteFilter(selectedStatuses, statusOptions, status))
-            })
+            FilterSection {
+                FilterGroupHeader("状态", null,
+                    { draft = draft.copy(statuses = null) }, { draft = draft.copy(statuses = emptySet()) })
+                FilterChips(statusOptions, NoteStatus::label, { it in (selectedStatuses ?: statusOptions) }) { status ->
+                    draft = draft.copy(statuses = toggleFilterSelection(selectedStatuses, statusOptions, status))
+                }
+            }
         }
         item {
-            NoteFilterGroup("分类", selectedCategories.size, categoryOptions.size,
-                { draft = draft.copy(categories = NoteCategoryFilter.All) },
-                { draft = draft.copy(categories = NoteCategoryFilter.Selected(emptySet())) })
+            FilterSection {
+                FilterGroupHeader("分类", "${selectedCategories.size}/${categoryOptions.size}",
+                    { draft = draft.copy(categories = NoteCategoryFilter.All) },
+                    { draft = draft.copy(categories = NoteCategoryFilter.Selected(emptySet())) })
+            }
+        }
+        item("category:uncategorized") {
             MultiSelectionRow("未分类", UNCATEGORIZED_NOTE in selectedCategories, { toggleCategory(UNCATEGORIZED_NOTE) })
         }
         items(records.noteCategories, key = { "category:${it.id}" }) { category ->
@@ -695,39 +696,36 @@ private fun NotesFilterSheet(
             }, secondary = "已停用".takeIf { category.archived })
         }
         item {
-            NoteFilterGroup("记入者", draft.authors?.size ?: authorOptions.size, authorOptions.size,
-                { draft = draft.copy(authors = null) }, { draft = draft.copy(authors = emptySet()) })
+            FilterSection {
+                val count = draft.authors?.count { it in authorOptions } ?: authorOptions.size
+                FilterGroupHeader("记入者", "$count/${authorOptions.size}",
+                    { draft = draft.copy(authors = null) }, { draft = draft.copy(authors = emptySet()) })
+            }
         }
         items(records.noteAuthors, key = { "author:${it.id}" }) { author ->
             MultiSelectionRow(author.name, author.id in (draft.authors ?: authorOptions), {
-                draft = draft.copy(authors = toggleNoteFilter(draft.authors, authorOptions, author.id))
+                draft = draft.copy(authors = toggleFilterSelection(draft.authors, authorOptions, author.id))
             }, secondary = "已停用".takeIf { author.archived })
         }
         item {
-            HorizontalDivider()
-            MultiSelectionRow("仅置顶", draft.pinned, { draft = draft.copy(pinned = !draft.pinned) })
+            FilterSection {
+                MultiSelectionRow("仅置顶", draft.pinned, { draft = draft.copy(pinned = !draft.pinned) })
+            }
         }
     }
 }
 
 @Composable
-private fun NoteFilterGroup(title: String, selected: Int, total: Int, all: () -> Unit, none: () -> Unit) {
-    HorizontalDivider(Modifier.padding(top = 8.dp))
-    FilterGroupHeader(title, "$selected/$total", all, none)
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
 private fun NoteDueFilters(draft: NoteFilter, allowsOverdue: Boolean, update: (NoteFilter) -> Unit) {
-    Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        HorizontalDivider()
+    FilterSection {
         SelectionGroupTitle("期限")
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            NoteDue.entries.filter { it != NoteDue.OVERDUE || allowsOverdue }.forEach { due ->
-                Choice(due.label, {
-                    if (due != draft.due) update(draft.copy(due = due, dueFrom = "", dueTo = ""))
-                }, selected = draft.due == due)
-            }
+        FilterChips(
+            NoteDue.entries.filter { it != NoteDue.OVERDUE || allowsOverdue },
+            NoteDue::label,
+            { it == draft.due },
+            singleChoice = true,
+        ) { due ->
+            if (due != draft.due) update(draft.copy(due = due, dueFrom = "", dueTo = ""))
         }
         if (draft.due == NoteDue.CUSTOM) {
             NoteDateRange(draft.dueFrom, draft.dueTo, "期限",

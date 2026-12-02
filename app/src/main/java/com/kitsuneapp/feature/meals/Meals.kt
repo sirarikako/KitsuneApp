@@ -47,41 +47,60 @@ data class MealFilterChip(
 data class MealFilter(
     val start: String = "",
     val end: String = "",
-    val slots: List<MealSlot> = emptyList(),
+    val slots: List<MealSlot>? = null,
     val atHome: List<Boolean> = emptyList(),
-    val methods: List<String> = emptyList(),
-    val categories: List<String> = emptyList(),
+    val methods: List<String>? = null,
+    val categories: List<String>? = null,
     val query: String = "",
 ) : Serializable {
+    // Saved states from before explicit empty selections have this field unset.
+    private val supportsEmptySelections = true
+
+    private fun readResolve(): Any = if (supportsEmptySelections) this else copy(
+        slots = slots?.takeIf { it.isNotEmpty() },
+        atHome = listOfNotNull(atHome.singleOrNull()),
+        methods = methods?.takeIf { it.isNotEmpty() },
+        categories = categories?.takeIf { it.isNotEmpty() },
+    )
+
     /** True when there are no conditions, independent of whether the filter is applied. */
     val isEmpty: Boolean
-        get() = start.isEmpty() && end.isEmpty() && slots.isEmpty() && atHome.isEmpty() &&
-            methods.isEmpty() && categories.isEmpty() && query.isBlank()
+        get() = start.isEmpty() && end.isEmpty() && slots == null && atHome.isEmpty() &&
+            methods == null && categories == null && query.isBlank()
 
     fun matches(meal: MealRecord, records: Records): Boolean =
         (start.isEmpty() || meal.date >= start) && (end.isEmpty() || meal.date <= end) &&
-            (slots.isEmpty() || meal.mealSlot in slots) && (atHome.isEmpty() || meal.plannedAtHome in atHome) &&
-            (methods.isEmpty() || (meal.mealMethodId ?: NO_METHOD) in methods) &&
-            (categories.isEmpty() || records.preparation[meal.id].orEmpty().any { it in categories }) &&
+            (slots == null || meal.mealSlot in slots) && (atHome.isEmpty() || meal.plannedAtHome in atHome) &&
+            (methods == null || (meal.mealMethodId ?: NO_METHOD) in methods) &&
+            (categories == null || records.preparation[meal.id].orEmpty().any { it in categories }) &&
             (meal.dishes.contains(query.trim(), true) || meal.note.contains(query.trim(), true))
 
     fun chips(records: Records, includeDates: Boolean = true): List<MealFilterChip> = buildList {
         if (includeDates && (start.isNotEmpty() || end.isNotEmpty())) {
             add(MealFilterChip("dates", "${start.ifEmpty { "最早" }} ～ ${end.ifEmpty { "至今" }}", copy(start = "", end = "")))
         }
-        MealSlot.entries.filter { it in slots }.forEach { slot ->
-            add(MealFilterChip("slot:${slot.name}", slot.label, copy(slots = slots - slot)))
+        if (slots?.isEmpty() == true) {
+            add(MealFilterChip("slots:none", "餐次：全不选", copy(slots = null)))
+        }
+        slots.orEmpty().forEach { slot ->
+            add(MealFilterChip("slot:${slot.name}", slot.label, copy(slots = (slots.orEmpty() - slot).takeIf { it.isNotEmpty() })))
         }
         listOf(true, false).filter { it in atHome }.forEach { value ->
             add(MealFilterChip("atHome:$value", "计划在家：${if (value) "是" else "否"}", copy(atHome = atHome - value)))
         }
-        methods.forEach { method ->
-            val label = if (method == NO_METHOD) "方式未填写" else records.methodName(method)
-            add(MealFilterChip("method:$method", label, copy(methods = methods - method)))
+        if (methods?.isEmpty() == true) {
+            add(MealFilterChip("methods:none", "用餐方式：全不选", copy(methods = null)))
         }
-        categories.forEach { id ->
+        methods.orEmpty().forEach { method ->
+            val label = if (method == NO_METHOD) "方式未填写" else records.methodName(method)
+            add(MealFilterChip("method:$method", label, copy(methods = (methods.orEmpty() - method).takeIf { it.isNotEmpty() })))
+        }
+        if (categories?.isEmpty() == true) {
+            add(MealFilterChip("categories:none", "制作分类：全不选", copy(categories = null)))
+        }
+        categories.orEmpty().forEach { id ->
             records.categoryNames[id]?.let { name ->
-                add(MealFilterChip("category:$id", name, copy(categories = categories - id)))
+                add(MealFilterChip("category:$id", name, copy(categories = (categories.orEmpty() - id).takeIf { it.isNotEmpty() })))
             }
         }
         if (query.isNotBlank()) {
@@ -99,11 +118,14 @@ data class MealFilter(
      * Such stale IDs cannot match any record, cannot be shown as a label, and cannot be unchecked in the filter sheet.
      */
     fun validIn(records: Records): MealFilter {
-        val validMethods = methods.filter { it == NO_METHOD || it in records.methodNames }
-        val validCategories = categories.filter { it in records.preparationCategoryIds }
-        return if (validMethods.size == methods.size && validCategories.size == categories.size) this
+        val validMethods = methods.prune { it == NO_METHOD || it in records.methodNames }
+        val validCategories = categories.prune { it in records.preparationCategoryIds }
+        return if (validMethods == methods && validCategories == categories) this
         else copy(methods = validMethods, categories = validCategories)
     }
+
+    private fun List<String>?.prune(valid: (String) -> Boolean): List<String>? =
+        if (isNullOrEmpty()) this else filter(valid).takeIf { it.isNotEmpty() }
 
     fun dateSummary(currentMonth: MealFilter): String {
         if (start.isEmpty() && end.isEmpty()) return "所有时间"
@@ -117,6 +139,9 @@ data class MealFilter(
     fun withMonth(month: YearMonth) = copy(start = month.atDay(1).toString(), end = month.atEndOfMonth().toString())
 
     companion object {
+        // Match the Java serialization ID of MealFilter before it could store explicit empty selections.
+        private const val serialVersionUID = 5680048573965784035L
+
         /** Method filter value for meals whose method was left empty. */
         const val NO_METHOD = "none"
 
@@ -481,7 +506,6 @@ private fun MealStats(records: Records, filter: MealFilter, updateFilter: (MealF
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MealFilterDialog(
     records: Records,
@@ -493,14 +517,20 @@ internal fun MealFilterDialog(
 ) {
     var draft by rememberSaveable { mutableStateOf(initial) }
     var error by rememberSaveable { mutableStateOf(false) }
-    val methodOptions = remember(records.methods) { records.methods.map { it.id } + MealFilter.NO_METHOD }
+    val slotOptions = remember { MealSlot.entries.toSet() }
+    val methodOptions = remember(records.methods) {
+        records.methods.mapTo(linkedSetOf()) { it.id }.apply { add(MealFilter.NO_METHOD) }
+    }
     val preparationCategories = remember(records.categories) {
         records.categories.filter { it.scope == Scope.PREPARATION }
     }
+    val categoryOptions = records.preparationCategoryIds
+    val selectedSlots = draft.slots?.toSet() ?: slotOptions
+    val selectedMethods = draft.methods?.toSet()?.intersect(methodOptions) ?: methodOptions
+    val selectedCategories = draft.categories?.toSet()?.intersect(categoryOptions) ?: categoryOptions
 
     LaunchedEffect(records) {
-        val pruned = draft.validIn(records)
-        if (pruned != draft) draft = pruned
+        draft = draft.validIn(records)
     }
 
     SelectionSheet(
@@ -514,38 +544,27 @@ internal fun MealFilterDialog(
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Choice("重置条件", { draft = defaults; error = false }, Modifier.weight(1f))
-                Primary(
-                    "应用筛选",
-                    {
-                        val reversed = draft.start.isNotEmpty() && draft.end.isNotEmpty() && draft.start > draft.end
-                        error = reversed
-                        if (!reversed) {
-                            apply(
-                                draft.copy(
-                                    slots = MealSlot.entries.filter { it in draft.slots },
-                                    atHome = listOf(true, false).filter { it in draft.atHome },
-                                    methods = methodOptions.filter { it in draft.methods },
-                                    categories = preparationCategories.map { it.id }.filter { it in draft.categories },
-                                    query = draft.query.trim(),
-                                ),
-                            )
-                        }
-                    },
-                    Modifier.weight(1f),
-                )
+            FilterSheetActions(reset = { draft = defaults; error = false }) {
+                error = draft.start.isNotEmpty() && draft.end.isNotEmpty() && draft.start > draft.end
+                if (!error) {
+                    apply(draft.copy(
+                        slots = draft.slots.inOptionOrder(slotOptions),
+                        methods = draft.methods.inOptionOrder(methodOptions),
+                        categories = draft.categories.inOptionOrder(categoryOptions),
+                        query = draft.query.trim(),
+                    ))
+                }
             }
         },
     ) {
         item(key = "query") {
-            Column(Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FilterSection(first = true) {
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 36.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    FieldLabel("菜品／备注关键词")
+                    SelectionGroupTitle("菜品／备注关键词", Modifier.weight(1f))
                     if (draft.query.isNotEmpty()) {
                         TextAction(
                             "清空",
@@ -564,139 +583,93 @@ internal fun MealFilterDialog(
             }
         }
         item(key = "dates") {
-            Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Spacer(Modifier.height(2.dp))
-                FieldLabel("日期范围")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterSheetChip("本月", draft.hasSameDates(currentMonth)) {
-                        draft = draft.copy(start = currentMonth.start, end = currentMonth.end)
-                        error = false
-                    }
-                    FilterSheetChip("所有时间", draft.start.isEmpty() && draft.end.isEmpty()) {
-                        draft = draft.copy(start = "", end = "")
-                        error = false
-                    }
+            FilterSection {
+                SelectionGroupTitle("日期范围")
+                FilterChips(
+                    listOf(true, false),
+                    label = { if (it) "本月" else "所有时间" },
+                    isSelected = { if (it) draft.hasSameDates(currentMonth) else draft.start.isEmpty() && draft.end.isEmpty() },
+                    singleChoice = true,
+                ) { thisMonth ->
+                    draft = if (thisMonth) draft.copy(start = currentMonth.start, end = currentMonth.end)
+                    else draft.copy(start = "", end = "")
+                    error = false
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DateControl(
-                        "开始日期",
-                        draft.start,
+                        "开始日期", draft.start,
                         { draft = draft.copy(start = it); error = false },
-                        Modifier.weight(1f),
-                        allowEmpty = true,
+                        Modifier.weight(1f), allowEmpty = true,
                     )
                     DateControl(
-                        "结束日期",
-                        draft.end,
+                        "结束日期", draft.end,
                         { draft = draft.copy(end = it); error = false },
-                        Modifier.weight(1f),
-                        allowEmpty = true,
+                        Modifier.weight(1f), allowEmpty = true,
                     )
                 }
             }
         }
         item(key = "slot") {
-            Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Spacer(Modifier.height(2.dp))
-                FieldLabel("餐次", "多选 · 不选不限")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MealSlot.entries.forEach { slot ->
-                        val checked = slot in draft.slots
-                        FilterSheetChip(slot.label, checked) {
-                            draft = draft.copy(slots = if (checked) draft.slots - slot else draft.slots + slot)
-                        }
-                    }
+            FilterSection {
+                FilterGroupHeader("餐次", null,
+                    { draft = draft.copy(slots = null) }, { draft = draft.copy(slots = emptyList()) })
+                FilterChips(slotOptions, MealSlot::label, selectedSlots::contains) { slot ->
+                    draft = draft.copy(slots = toggleMealSelection(draft.slots, slotOptions, slot))
                 }
             }
         }
         item(key = "atHome") {
-            Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Spacer(Modifier.height(2.dp))
-                FieldLabel("是否计划在家吃", "多选 · 不选不限")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(true to "是", false to "否").forEach { (value, label) ->
-                        val checked = value in draft.atHome
-                        FilterSheetChip(label, checked) {
-                            draft = draft.copy(atHome = if (checked) draft.atHome - value else draft.atHome + value)
-                        }
-                    }
-                }
+            FilterSection {
+                SelectionGroupTitle("是否计划在家吃")
+                FilterChips(
+                    listOf(null, true, false),
+                    label = { when (it) { null -> "不限"; true -> "是"; false -> "否" } },
+                    isSelected = { it == draft.atHome.singleOrNull() },
+                    singleChoice = true,
+                ) { draft = draft.copy(atHome = listOfNotNull(it)) }
             }
         }
         item(key = "method") {
-            Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Spacer(Modifier.height(2.dp))
-                FieldLabel("用餐方式", "多选 · 不选不限")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    records.methods.forEach { method ->
-                        val checked = method.id in draft.methods
-                        val label = method.name + if (method.archived) "（已停用）" else ""
-                        FilterSheetChip(label, checked) {
-                            draft = draft.copy(methods = if (checked) draft.methods - method.id else draft.methods + method.id)
-                        }
-                    }
-                    val noMethodSelected = MealFilter.NO_METHOD in draft.methods
-                    FilterSheetChip("未填写方式", noMethodSelected) {
-                        draft = draft.copy(
-                            methods = if (noMethodSelected) draft.methods - MealFilter.NO_METHOD else draft.methods + MealFilter.NO_METHOD
-                        )
-                    }
-                }
+            FilterSection {
+                FilterGroupHeader("用餐方式", "${selectedMethods.size}/${methodOptions.size}",
+                    { draft = draft.copy(methods = null) }, { draft = draft.copy(methods = emptyList()) })
             }
+        }
+        items(records.methods, key = { "method:${it.id}" }) { method ->
+            MultiSelectionRow(
+                method.name, method.id in selectedMethods,
+                { draft = draft.copy(methods = toggleMealSelection(draft.methods, methodOptions, method.id)) },
+                secondary = "已停用".takeIf { method.archived },
+            )
+        }
+        item(key = "method:unfilled") {
+            val id = MealFilter.NO_METHOD
+            MultiSelectionRow("未填写方式", id in selectedMethods, {
+                draft = draft.copy(methods = toggleMealSelection(draft.methods, methodOptions, id))
+            })
         }
         item(key = "categories") {
-            Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Spacer(Modifier.height(2.dp))
-                FieldLabel("制作分类", "多选 · 不选不限")
-                if (preparationCategories.isEmpty()) {
-                    Secondary("暂无制作分类")
-                } else {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        preparationCategories.forEach { category ->
-                            val checked = category.id in draft.categories
-                            val label = category.name + if (category.archived) "（已停用）" else ""
-                            FilterSheetChip(label, checked) {
-                                draft = draft.copy(
-                                    categories = if (checked) draft.categories - category.id else draft.categories + category.id
-                                )
-                            }
-                        }
-                    }
-                }
+            FilterSection {
+                FilterGroupHeader("制作分类", "${selectedCategories.size}/${categoryOptions.size}",
+                    { draft = draft.copy(categories = null) }, { draft = draft.copy(categories = emptyList()) })
+                if (preparationCategories.isEmpty()) Secondary("暂无制作分类")
             }
         }
-        item(key = "note") {
-            Secondary("不同条件同时满足。未选择的条件不限制。", Modifier.padding(top = 4.dp))
+        items(preparationCategories, key = { "category:${it.id}" }) { category ->
+            MultiSelectionRow(
+                category.name, category.id in selectedCategories,
+                { draft = draft.copy(categories = toggleMealSelection(draft.categories, categoryOptions, category.id)) },
+                secondary = "已停用".takeIf { category.archived },
+            )
         }
     }
 }
 
-@Composable
-private fun FilterSheetChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        selected = selected,
-        onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
-        color = if (selected) colors.primaryContainer else colors.surface,
-        contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
-        border = BorderStroke(1.dp, if (selected) colors.primary else colors.outlineVariant),
-    ) {
-        Row(
-            Modifier.defaultMinSize(minHeight = 36.dp).padding(horizontal = 10.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (selected) Icon(designIcon(R.drawable.ks_check), contentDescription = null, modifier = Modifier.size(16.dp))
-            Text(label, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
+private fun <T> toggleMealSelection(selected: List<T>?, options: Set<T>, value: T): List<T>? =
+    toggleFilterSelection(selected?.toSet(), options, value)?.toList()
+
+private fun <T> List<T>?.inOptionOrder(options: Set<T>): List<T>? =
+    this?.let { selected -> options.filter { it in selected }.takeUnless { it.isNotEmpty() && it.size == options.size } }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

@@ -17,6 +17,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
@@ -167,7 +168,10 @@ class SelectionSheetsTest {
 
     @Test
     fun mealFilterSheetIsolatesDraftDiscardsOnDismissRestoresStateAndResets() {
-        val records = selectionRecords()
+        val time = "2026-11-17T12:00:00Z"
+        val records = selectionRecords().copy(methods = listOf(
+            MealMethod(DEFAULT_COOKING_METHOD_ID, "下厨", "下厨", 0, false, true, time, time),
+        ))
         val applied = mutableStateOf<MealFilter?>(null)
         val defaults = MealFilter()
         val currentMonth = MealFilter(start = "2026-11-01", end = "2026-11-30")
@@ -200,30 +204,30 @@ class SelectionSheetsTest {
             compose.runOnIdle { assertNull(applied.value) }
         }
 
-        // Flat multi-select changes stay in draft and are discarded on close / system Back / scrim tap / header swipe.
+        // Selection changes stay in draft and are discarded on close / system Back / scrim tap / header swipe.
         open()
         list().performScrollToNode(hasText("未填写方式"))
-        sheetText("未填写方式").performClick().assertIsSelected()
+        sheetText("未填写方式").assertIsOn().performClick().assertIsOff()
         compose.runOnIdle { assertNull(applied.value) }
         close()
         assertCanceled()
 
         open()
         list().performScrollToNode(hasText("早餐"))
-        sheetText("早餐").assertIsNotSelected().performClick().assertIsSelected()
+        sheetText("早餐").assertIsSelected().performClick().assertIsNotSelected()
         waitForSheetWindowFocus()
         runShellCommand("input keyevent KEYCODE_BACK")
         assertCanceled()
 
         open()
         list().performScrollToNode(hasText("未填写方式"))
-        sheetText("未填写方式").assertIsNotSelected().performClick().assertIsSelected()
+        sheetText("未填写方式").assertIsOn().performClick().assertIsOff()
         tapScrimAboveSheet("筛选用餐")
         assertCanceled()
 
         open()
         list().performScrollToNode(hasText("午餐"))
-        sheetText("午餐").performClick().assertIsSelected()
+        sheetText("午餐").performClick().assertIsNotSelected()
         waitForSheetWindowFocus()
         val heading = sheetText("筛选用餐").fetchSemanticsNode().boundsInWindow
         val displayHeight = compose.activity.resources.displayMetrics.heightPixels
@@ -235,10 +239,11 @@ class SelectionSheetsTest {
         // Activity restoration preserves open sheet and multi-select draft, then apply commits.
         open()
         list().performScrollToNode(hasText("早餐"))
-        sheetText("早餐").performClick().assertIsSelected()
-        sheetText("晚餐").performClick().assertIsSelected()
+        sheetText("午餐").performClick().assertIsNotSelected()
+        list().performScrollToNode(hasText("下厨"))
+        sheetText("下厨").performClick().assertIsOff()
         list().performScrollToNode(hasText("未填写方式"))
-        sheetText("未填写方式").performClick().assertIsSelected()
+        sheetText("未填写方式").assertIsOn()
         list().performScrollToNode(hasContentDescription("菜品／备注关键词"))
         compose.onNodeWithContentDescription("菜品／备注关键词").performTextReplacement("番茄")
         restoration.emulateSavedInstanceStateRestore()
@@ -247,7 +252,7 @@ class SelectionSheetsTest {
         list().performScrollToNode(hasText("早餐"))
         sheetText("早餐").assertIsSelected()
         list().performScrollToNode(hasText("未填写方式"))
-        sheetText("未填写方式").assertIsSelected()
+        sheetText("未填写方式").assertIsOn()
         sheetText("应用筛选").assertIsDisplayed().performClick()
         compose.waitUntilDoesNotExist(isDialog(), 5_000)
         compose.runOnIdle {
@@ -275,13 +280,16 @@ class SelectionSheetsTest {
         sheetText("早餐").assertIsSelected()
         sheetText("午餐").assertIsNotSelected()
         sheetText("重置条件").performClick()
+        list().performScrollToNode(hasText("午餐"))
+        sheetText("午餐").assertIsSelected()
+        compose.runOnIdle { assertEquals(listOf(MealSlot.BREAKFAST, MealSlot.DINNER), applied.value?.slots) }
         sheetText("应用筛选").performClick()
         compose.waitUntilDoesNotExist(isDialog(), 5_000)
         compose.runOnIdle { assertEquals(MealFilter(), applied.value) }
     }
 
     @Test
-    fun mealFilterDialogRetainsFullMultiSelectionsAndMealFormUsesBottomSheetForExtraCategories() {
+    fun mealFilterDialogDistinguishesAllFromNoneAndMealFormKeepsItsCategoryPicker() {
         val time = "2026-11-17T12:00:00Z"
         val methods = listOf(
             MealMethod(DEFAULT_COOKING_METHOD_ID, "下厨", "下厨", 0, false, true, time, time),
@@ -313,29 +321,47 @@ class SelectionSheetsTest {
             }
         }
 
-        // Selecting all slots, atHome, methods, and categories in MealFilterDialog retains every item without collapsing to empty.
-        list().performScrollToNode(hasText("早餐"))
-        sheetText("早餐").performClick().assertIsSelected()
-        sheetText("午餐").performClick().assertIsSelected()
-        sheetText("晚餐").performClick().assertIsSelected()
+        fun bulk(description: String) {
+            val action = hasContentDescription(description)
+            list().performScrollToNode(action)
+            compose.onNode(action and inDialog).performClick()
+        }
+
+        bulk("全不选餐次")
+        sheetText("早餐").assertIsNotSelected()
         list().performScrollToNode(hasText("是"))
         sheetText("是").performClick().assertIsSelected()
         sheetText("否").performClick().assertIsSelected()
-        list().performScrollToNode(hasText("未填写方式"))
-        sheetText("下厨").performClick().assertIsSelected()
-        sheetText("外卖").performClick().assertIsSelected()
-        sheetText("未填写方式").performClick().assertIsSelected()
+        sheetText("是").assertIsNotSelected()
+        bulk("全不选用餐方式")
+        list().performScrollToNode(hasText("下厨"))
+        sheetText("下厨").assertIsOff()
+        bulk("全不选制作分类")
+        list().performScrollToNode(hasText("制作1"))
+        sheetText("制作1").assertIsOff()
         list().performScrollToNode(hasText("制作10"))
-        sheetText("制作1").performClick().assertIsSelected()
-        sheetText("制作10").performClick().assertIsSelected()
+        sheetText("制作10").assertIsOff()
         sheetText("应用筛选").performClick()
         compose.waitUntilDoesNotExist(isDialog(), 5_000)
         compose.runOnIdle {
-            assertEquals(MealSlot.entries, applied.value.slots)
-            assertEquals(listOf(true, false), applied.value.atHome)
-            assertEquals(listOf(DEFAULT_COOKING_METHOD_ID, "m-takeout", MealFilter.NO_METHOD), applied.value.methods)
-            assertEquals(listOf("prep-1", "prep-10"), applied.value.categories)
+            assertEquals(MealFilter(slots = emptyList(), atHome = listOf(false),
+                methods = emptyList(), categories = emptyList()), applied.value)
+            openFilter.value = true
         }
+
+        bulk("全选餐次")
+        sheetText("早餐").assertIsSelected()
+        list().performScrollToNode(hasText("不限"))
+        sheetText("不限").performClick().assertIsSelected()
+        bulk("全选用餐方式")
+        list().performScrollToNode(hasText("未填写方式"))
+        sheetText("未填写方式").assertIsOn()
+        bulk("全选制作分类")
+        list().performScrollToNode(hasText("制作10"))
+        sheetText("制作10").assertIsOn()
+        sheetText("应用筛选").performClick()
+        compose.waitUntilDoesNotExist(isDialog(), 5_000)
+        compose.runOnIdle { assertEquals(MealFilter(), applied.value) }
 
         // MealForm still uses MultiSelectSheet for extra (>8) preparation categories and SingleSelectSheet for slot.
         compose.onNodeWithContentDescription("餐次").performScrollTo().performClick()
@@ -417,11 +443,40 @@ class SelectionSheetsTest {
         compose.onNode(hasContentDescription("备注关键词") and hasText("草稿")).assertIsDisplayed()
         list().performScrollToNode(hasText("支出"))
         sheetText("支出").assertIsNotSelected()
-        sheetText("应用").assertIsDisplayed().performClick()
+        sheetText("应用筛选").assertIsDisplayed().performClick()
         compose.runOnIdle {
             assertEquals(EntryType.entries.toSet() - EntryType.EXPENSE, applied.value.types)
             assertEquals("草稿", applied.value.note)
         }
+
+        fun bulk(description: String) {
+            val action = hasContentDescription(description)
+            list().performScrollToNode(action)
+            compose.onNode(action and inDialog).performClick()
+        }
+
+        compose.onNodeWithText("打开筛选").performClick()
+        bulk("全不选类型")
+        bulk("全不选分类")
+        sheetText("应用筛选").performClick()
+        compose.waitUntilDoesNotExist(isDialog(), 5_000)
+        compose.runOnIdle {
+            assertEquals(LedgerEntryFilters(emptySet(), emptySet(), "草稿"), applied.value)
+        }
+
+        compose.onNodeWithText("打开筛选").performClick()
+        bulk("全选类型")
+        bulk("全选分类")
+        sheetText("应用筛选").performClick()
+        compose.waitUntilDoesNotExist(isDialog(), 5_000)
+        compose.runOnIdle { assertEquals(LedgerEntryFilters(note = "草稿"), applied.value) }
+
+        compose.onNodeWithText("打开筛选").performClick()
+        sheetText("重置条件").performClick()
+        compose.runOnIdle { assertEquals("草稿", applied.value.note) }
+        sheetText("应用筛选").performClick()
+        compose.waitUntilDoesNotExist(isDialog(), 5_000)
+        compose.runOnIdle { assertEquals(LedgerEntryFilters(), applied.value) }
     }
 
     @Test
@@ -429,7 +484,7 @@ class SelectionSheetsTest {
         val records = selectionRecords().withMoreFilterCategories()
         var applied = LedgerEntryFilters()
         val title = sheetText("流水筛选")
-        val apply = sheetText("应用")
+        val apply = sheetText("应用筛选")
         val noteMatcher = hasContentDescription("备注关键词") and inDialog
         val note = compose.onNode(noteMatcher)
         val focusedNote = compose.onNode(noteMatcher and isFocused())

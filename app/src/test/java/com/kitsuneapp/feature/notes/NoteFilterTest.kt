@@ -37,12 +37,12 @@ class NoteFilterTest {
     @Test
     fun handlesAllNoneAndPrunedSelectionDistinctly() {
         val options = setOf("author", "archived")
-        val one = toggleNoteFilter(null, options, "archived")
+        val one = toggleFilterSelection(null, options, "archived")
         assertEquals(setOf("author"), one)
-        val none = toggleNoteFilter(one, options, "author")
+        val none = toggleFilterSelection(one, options, "author")
         assertEquals(emptySet<String>(), none)
         assertFalse(NoteFilter(authors = none).matches(note("a"), today, uncategorized))
-        assertNull(toggleNoteFilter(toggleNoteFilter(none, options, "archived"), options, "author"))
+        assertNull(toggleFilterSelection(toggleFilterSelection(none, options, "archived"), options, "author"))
         val records = Records(DataState(installationId = "device", datasetId = "data", arrayElements = 0),
             ThemePreferences(), emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(),
             noteAuthors = listOf(NoteAuthor("author", "本人", "本人", 0, false, stamp, stamp)))
@@ -103,12 +103,12 @@ class NoteFilterTest {
     fun scopedStatusSelectionPreservesAllAndNone() {
         val filter = NoteFilter(query = "正文", authors = setOf("author"), pinned = true)
         val options = noteStatusesInRange(NoteRange.MEMOS, false)
-        val none = toggleNoteFilter(null, options, NoteStatus.NOTE)
+        val none = toggleFilterSelection(null, options, NoteStatus.NOTE)
         assertEquals(emptySet<NoteStatus>(), none)
         val excluded = filter.copy(statuses = none)
         assertFalse(excluded.matches(note("memo", status = NoteStatus.NOTE, pinned = true), today, uncategorized))
         assertEquals(excluded, excluded.forRange(NoteRange.DONE, false, false))
-        assertNull(toggleNoteFilter(none, options, NoteStatus.NOTE))
+        assertNull(toggleFilterSelection(none, options, NoteStatus.NOTE))
         assertEquals(filter, filter.copy(statuses = setOf(NoteStatus.DONE))
             .withCompatibleStatuses(noteStatusesInRange(NoteRange.ALL, false)))
     }

@@ -18,6 +18,8 @@ KitsuneApp 是一个本地优先的 Android 个人记录工具，支持离线记
 | [数据管理](docs/features/08-data-management.md)与[备份](docs/features/09-backup.md) | 完整 JSON 备份与恢复，三类记录的 CSV 导入导出，可选本地文件夹和 GitHub 私有仓库备份 |
 | [外观](docs/features/07-appearance.md) | 预设或自选主色、系统明暗、支持设备上的壁纸取色 |
 
+记账、用餐和记事共用组合筛选面板，可重置草稿后应用。记事重置仍保留默认隐藏分类设置。
+
 完整 JSON 可用于换机与恢复，会整体替换当前业务数据。CSV 适合批量录入和表格查看。JSON 备份包含可直接阅读的个人记录，请妥善保管。
 
 ## 本地构建
