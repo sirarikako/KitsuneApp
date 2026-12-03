@@ -106,9 +106,12 @@ class LedgerLayoutTest {
                 entry("two", second, EntryType.EXPENSE, 200, expense),
                 entry("three", second, EntryType.EXPENSE, 100, other),
                 entry("four", separate, EntryType.EXPENSE, 500, outsideRange)))
+        var fontScale by mutableStateOf(1f)
         compose.setContent {
             KitsuneTheme(records.theme, forceDark = true) {
-                Surface(Modifier.width(320.dp).fillMaxHeight()) { LedgerPage(records, open = {}, openDetails = {}) }
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                    Surface(Modifier.width(320.dp).fillMaxHeight()) { LedgerPage(records, open = {}, openDetails = {}) }
+                }
             }
         }
         val month = today.monthValue
@@ -117,12 +120,18 @@ class LedgerLayoutTest {
         compose.onNodeWithText("净支出 3.00").assertIsDisplayed()
 
         val inDialog = hasAnyAncestor(isDialog())
-        val filterTitle = hasText("流水筛选") and inDialog
+        val filterTitle = hasText("筛选流水") and inDialog
         val bodyMatcher = hasScrollToNodeAction() and inDialog
         val body = compose.onNode(bodyMatcher)
         val applyButton = compose.onNode(hasText("应用筛选") and inDialog)
+        val filterButton = compose.onNode(hasContentDescription("筛选流水") and !inDialog)
+        val clearFilter = compose.onNodeWithText("清除筛选")
+        val title = compose.onNodeWithText("本月流水")
+        filterButton.assertIsDisplayed().assertIsNotSelected()
+        clearFilter.assertDoesNotExist()
+        val initialFilterBounds = filterButton.fetchSemanticsNode().boundsInRoot
         fun openFilters() {
-            compose.onNode(hasText("筛选") and !inDialog).assertIsDisplayed().performClick()
+            filterButton.assertIsDisplayed().performClick()
             compose.waitUntil("ledger filter sheet and footer visible", 10_000) {
                 body.isDisplayed() && applyButton.isDisplayed()
             }
@@ -177,6 +186,18 @@ class LedgerLayoutTest {
         bulk("全不选类型")
         compose.onNode(hasContentDescription("关闭") and inDialog).performSemanticsAction(SemanticsActions.OnClick)
         assertEntryCount(1)
+        filterButton.assertIsSelected()
+        assertEquals(initialFilterBounds, filterButton.fetchSemanticsNode().boundsInRoot)
+        compose.runOnIdle { fontScale = 2f }
+        val rowActions = listOf(title, compose.onNodeWithText("1 笔"), clearFilter, filterButton)
+        val bounds = rowActions.map { it.assertIsDisplayed().fetchSemanticsNode().boundsInRoot }
+        assertTrue(bounds.zipWithNext().all { (left, right) -> left.right <= right.left })
+        clearFilter.performClick()
+        assertEntryCount(3)
+        filterButton.assertIsNotSelected()
+        assertEquals(bounds.last(), filterButton.fetchSemanticsNode().boundsInRoot)
+        clearFilter.assertDoesNotExist()
+        compose.onNodeWithText("净支出 3.00").assertIsDisplayed()
     }
 
     @Test

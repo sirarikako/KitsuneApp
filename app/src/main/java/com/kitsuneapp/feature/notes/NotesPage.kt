@@ -2,7 +2,6 @@ package com.kitsuneapp.feature.notes
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -10,7 +9,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,14 +21,12 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -200,14 +196,14 @@ internal fun NotesPageContent(
             Box(Modifier.collapsibleHeaderPart(fullyCollapsed, { collapsed }) { titleHeight = it }) {
                 Header("记事", action = {
                     val actionModifier = if (compactActionsActive) Modifier.inert("expanded-header-actions") else Modifier
-                    NoteHeaderIconButton(
+                    StatefulIconButton(
                         icon = designIcon(R.drawable.ks_search),
                         label = searchLabel,
-                        active = null,
+                        active = searchOpen,
                         modifier = actionModifier,
                         onClick = onSearchClick,
                     )
-                    NoteHeaderIconButton(
+                    StatefulIconButton(
                         icon = designIcon(R.drawable.ks_list_filter),
                         label = "筛选记事",
                         active = filterActive,
@@ -222,6 +218,7 @@ internal fun NotesPageContent(
                 collapsed = { collapsed },
                 actionsActive = compactActionsActive,
                 searchLabel = searchLabel,
+                searchActive = searchOpen,
                 filterActive = filterActive,
                 onSearch = onSearchClick,
                 onFilter = onFilterClick,
@@ -230,7 +227,18 @@ internal fun NotesPageContent(
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                     Field("搜索标题或内容", filter.query, { changeFilter(filter.copy(query = it)) },
                         Modifier.padding(top = 8.dp).focusRequester(searchFocus),
-                        placeholder = "搜索标题或内容", showLabel = false)
+                        placeholder = "搜索标题或内容", showLabel = false,
+                        trailing = if (filter.query.isEmpty()) null else {
+                            {
+                                IconButton(onClick = {
+                                    showSearch = true
+                                    changeFilter(filter.copy(query = ""))
+                                }) {
+                                    Icon(designIcon(R.drawable.ks_x), "清空搜索关键词")
+                                }
+                            }
+                        },
+                    )
                     LaunchedEffect(focusSearch) {
                         if (focusSearch) {
                             searchFocus.requestFocus()
@@ -242,8 +250,8 @@ internal fun NotesPageContent(
             Box(Modifier.collapsibleHeaderPart(fullyCollapsed, { collapsed }) { sortHeight = it }) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
-                        if (filterActive || filter.query.isNotEmpty()) {
-                            TextAction("清除筛选", { changeFilter(NoteFilter()) }, leading = designIcon(R.drawable.ks_x))
+                        if (filterActive) {
+                            ClearFilterAction { changeFilter(NoteFilter(query = filter.query)) }
                         }
                         TextAction(sort.label, { showSort = true }, leading = designIcon(R.drawable.ks_arrow_down_wide_narrow),
                             modifier = Modifier.semantics { contentDescription = "记事排序" })
@@ -302,6 +310,7 @@ private fun NotesTabBar(
     collapsed: () -> Float,
     actionsActive: Boolean,
     searchLabel: String,
+    searchActive: Boolean,
     filterActive: Boolean,
     onSearch: () -> Unit,
     onFilter: () -> Unit,
@@ -346,16 +355,18 @@ private fun NotesTabBar(
                         .background(MaterialTheme.colorScheme.outlineVariant),
                 )
                 Row(actionModifier, verticalAlignment = Alignment.CenterVertically) {
-                    NoteCompactIconButton(
+                    StatefulIconButton(
                         icon = designIcon(R.drawable.ks_search),
                         label = searchLabel,
-                        active = null,
+                        active = searchActive,
+                        compact = true,
                         onClick = onSearch,
                     )
-                    NoteCompactIconButton(
+                    StatefulIconButton(
                         icon = designIcon(R.drawable.ks_list_filter),
                         label = "筛选记事",
                         active = filterActive,
+                        compact = true,
                         onClick = onFilter,
                     )
                 }
@@ -398,72 +409,6 @@ private fun NotesTabBar(
             }
         }
         HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
-    }
-}
-
-@Composable
-private fun NoteHeaderIconButton(
-    icon: ImageVector,
-    label: String,
-    active: Boolean? = null,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    val isActive = active == true
-    val semanticsModifier = if (active == null) Modifier else Modifier.semantics { selected = active }
-    Box(
-        modifier.size(48.dp)
-            .then(semanticsModifier)
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier.size(44.dp).clip(ControlShape)
-                .background(if (isActive) colors.primaryContainer else colors.surface)
-                .border(1.dp, if (isActive) colors.primary else colors.outlineVariant, ControlShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            NoteActionGlyph(icon, label, isActive, if (isActive) colors.primary else colors.onSurface)
-        }
-    }
-}
-
-@Composable
-private fun NoteCompactIconButton(
-    icon: ImageVector,
-    label: String,
-    active: Boolean? = null,
-    onClick: () -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    val isActive = active == true
-    val semanticsModifier = if (active == null) Modifier else Modifier.semantics { selected = active }
-    Box(
-        Modifier.size(48.dp)
-            .clip(CircleShape)
-            .then(semanticsModifier)
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        NoteActionGlyph(icon, label, isActive, if (isActive) colors.primary else colors.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun NoteActionGlyph(icon: ImageVector, label: String, active: Boolean, tint: Color) {
-    Box(contentAlignment = Alignment.Center) {
-        Icon(icon, label, Modifier.size(18.dp), tint = tint)
-        if (active) {
-            Box(
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = 3.dp, y = (-3).dp)
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
-            )
-        }
     }
 }
 
@@ -657,7 +602,7 @@ private fun NotesFilterSheet(
             error = reversed(draft.recordedFrom, draft.recordedTo) ||
                 (draft.due == NoteDue.CUSTOM && reversed(draft.dueFrom, draft.dueTo))
             if (!error) apply(
-                draft.copy(statuses = selectedStatuses?.takeUnless { it == statusOptions })
+                draft.copy(query = initial.query, statuses = selectedStatuses?.takeUnless { it == statusOptions })
                     .validIn(records).withCompatibleDeadline(range),
             )
         }

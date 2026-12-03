@@ -220,7 +220,7 @@ class NotesLayoutTest {
         compose.onNodeWithText("保存记事失败").assertDoesNotExist()
 
         val lastTabBounds = compose.onNodeWithText("完成").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val searchNode = compose.onNodeWithContentDescription("搜索记事").assertIsDisplayed()
+        val searchNode = compose.onNodeWithContentDescription("搜索记事").assertIsDisplayed().assertIsNotSelected()
         val filterNode = compose.onNodeWithContentDescription("筛选记事").assertIsDisplayed().assertIsSelected()
         val searchBounds = searchNode.fetchSemanticsNode().boundsInRoot
         val filterBounds = filterNode.fetchSemanticsNode().boundsInRoot
@@ -246,7 +246,8 @@ class NotesLayoutTest {
         title.assertIsDisplayed()
 
         // Closing search resumes collapse, and reverse swipe expands without returning to top.
-        compose.onNodeWithContentDescription("收起搜索").performClick()
+        compose.onNodeWithContentDescription("收起搜索").assertIsSelected().performClick()
+        compose.onNodeWithContentDescription("搜索记事").assertIsNotSelected()
         repeat(3) { drag(0.85f, 0.15f) }
         title.assertIsNotDisplayed()
         val posBeforeExpand = list.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
@@ -261,6 +262,83 @@ class NotesLayoutTest {
         title.assertIsNotDisplayed()
         compose.onNodeWithText("待办").performClick()
         compose.runOnIdle { assertEquals(NoteRange.PENDING, range) }
+    }
+
+    @Test
+    fun clearingSearchAndResettingDetailedFiltersAreIndependent() {
+        val records = recordsWith(listOf(
+            note("visible", "搜索样本 · 可见", pinned = true),
+            note("hidden", "搜索样本 · 隐藏", pinned = true, categoryId = life.id),
+            note("other", "另一条记事"),
+        )).copy(noteCategories = listOf(work, life.copy(defaultHidden = true)))
+        var filter by mutableStateOf(NoteFilter())
+        var range by mutableStateOf(NoteRange.PENDING)
+        compose.setContent {
+            KitsuneTheme(records.theme, forceDark = false) {
+                NotesPageContent(records, today, range, { range = it }, filter, { filter = it },
+                    busy = false, error = null, toggleCompleted = { _, _ -> }, open = {}, viewNote = {})
+            }
+        }
+        val inSheet = hasAnyAncestor(isDialog())
+        val filterButton = compose.onNodeWithContentDescription("筛选记事")
+        val clearFilter = compose.onNodeWithText("清除筛选")
+        val search = compose.onNodeWithContentDescription("搜索标题或内容")
+        val keyword = "搜索样本"
+
+        compose.onNodeWithContentDescription("记事排序").performClick()
+        compose.onNode(hasText("最后更新时间") and inSheet).performClick()
+        compose.waitUntilDoesNotExist(isDialog(), 10_000)
+        filterButton.assertIsNotSelected()
+        compose.onNodeWithText("搜索样本 · 隐藏").assertDoesNotExist()
+
+        compose.onNodeWithContentDescription("搜索记事").assertIsNotSelected().performClick()
+        compose.onNodeWithContentDescription("收起搜索").assertIsSelected()
+        search.performTextReplacement(keyword)
+        compose.onNodeWithContentDescription("搜索记事").assertIsSelected()
+        filterButton.assertIsNotSelected()
+        clearFilter.assertDoesNotExist()
+
+        fun applyDetailedFilter(reset: Boolean = false) {
+            filterButton.performClick()
+            if (reset) {
+                compose.onNode(hasText("重置条件") and inSheet).performClick()
+            } else {
+                val allCategories = hasContentDescription("全选分类")
+                compose.onNode(hasScrollToNodeAction() and inSheet).performScrollToNode(allCategories)
+                compose.onNode(allCategories and inSheet).performSemanticsAction(SemanticsActions.OnClick)
+            }
+            compose.onNode(hasText("应用筛选") and inSheet).performSemanticsAction(SemanticsActions.OnClick)
+            compose.waitUntilDoesNotExist(isDialog(), 10_000)
+        }
+
+        applyDetailedFilter()
+        filterButton.assertIsSelected()
+        compose.onNodeWithContentDescription("清空搜索关键词").performClick()
+        compose.runOnIdle { assertEquals(NoteFilter(categories = NoteCategoryFilter.All), filter) }
+        compose.onNodeWithContentDescription("收起搜索").assertIsSelected()
+        filterButton.assertIsSelected()
+
+        search.performTextReplacement(keyword)
+        clearFilter.performClick()
+        compose.runOnIdle {
+            assertEquals(NoteFilter(query = keyword), filter)
+            assertEquals(NoteRange.PENDING, range)
+        }
+        filterButton.assertIsNotSelected()
+        clearFilter.assertDoesNotExist()
+        compose.onNodeWithText("搜索样本 · 隐藏").assertDoesNotExist()
+        compose.onNodeWithText("另一条记事").assertDoesNotExist()
+        compose.onNodeWithText("最后更新时间").assertIsDisplayed()
+
+        applyDetailedFilter()
+        applyDetailedFilter(reset = true)
+        compose.runOnIdle { assertEquals(NoteFilter(query = keyword), filter) }
+        filterButton.assertIsNotSelected()
+        clearFilter.assertDoesNotExist()
+        compose.onNodeWithContentDescription("清空搜索关键词").performClick()
+        compose.onNodeWithContentDescription("收起搜索").assertIsSelected().performClick()
+        compose.onNodeWithContentDescription("搜索记事").assertIsNotSelected()
+        search.assertDoesNotExist()
     }
 
     @Test

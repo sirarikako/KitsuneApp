@@ -480,7 +480,7 @@ class SelectionSheetsTest {
             sheetText("支出").assertIsSelected().performClick()
         }
         fun assertCanceled() {
-            compose.waitUntil(5_000) { compose.onAllNodes(hasText("流水筛选") and inDialog).fetchSemanticsNodes().isEmpty() }
+            compose.waitUntil(5_000) { compose.onAllNodes(hasText("筛选流水") and inDialog).fetchSemanticsNodes().isEmpty() }
             compose.runOnIdle { assertEquals(LedgerEntryFilters(), applied.value) }
         }
 
@@ -494,12 +494,12 @@ class SelectionSheetsTest {
 
         open()
         // Tap the scrim above the sheet.
-        tapScrimAboveSheet("流水筛选")
+        tapScrimAboveSheet("筛选流水")
         assertCanceled()
 
         open()
         waitForSheetWindowFocus()
-        val heading = sheetText("流水筛选").fetchSemanticsNode().boundsInWindow
+        val heading = sheetText("筛选流水").fetchSemanticsNode().boundsInWindow
         val displayHeight = compose.activity.resources.displayMetrics.heightPixels
         val x = heading.center.x.toInt()
         val y = heading.center.y.toInt()
@@ -554,7 +554,7 @@ class SelectionSheetsTest {
     fun filterStartsAtTopAndKeepsApplyAccessibleWithSoftwareKeyboard() {
         val records = selectionRecords().withMoreFilterCategories()
         var applied = LedgerEntryFilters()
-        val title = sheetText("流水筛选")
+        val title = sheetText("筛选流水")
         val apply = sheetText("应用筛选")
         val noteMatcher = hasContentDescription("备注关键词") and inDialog
         val note = compose.onNode(noteMatcher)

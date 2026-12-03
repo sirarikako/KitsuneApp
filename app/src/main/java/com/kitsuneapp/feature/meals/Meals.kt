@@ -38,8 +38,7 @@ import java.io.Serializable
 import java.time.LocalDate
 import java.time.YearMonth
 
-data class MealFilterChip(
-    val key: String,
+internal data class MealFilterChip(
     val label: String,
     val cleared: MealFilter,
 )
@@ -77,42 +76,33 @@ data class MealFilter(
             }) &&
             (meal.dishes.contains(query.trim(), true) || meal.note.contains(query.trim(), true))
 
-    fun chips(records: Records, includeDates: Boolean = true): List<MealFilterChip> = buildList {
-        if (includeDates && (start.isNotEmpty() || end.isNotEmpty())) {
-            add(MealFilterChip("dates", "${start.ifEmpty { "最早" }} ～ ${end.ifEmpty { "至今" }}", copy(start = "", end = "")))
+    internal fun chips(records: Records): List<MealFilterChip> = buildList {
+        slots?.takeUnless { it.containsAll(MealSlot.entries) }?.let {
+            add(MealFilterChip(groupLabel("餐次", it, MealSlot::label), copy(slots = null)))
         }
-        if (slots?.isEmpty() == true) {
-            add(MealFilterChip("slots:none", "餐次：全不选", copy(slots = null)))
+        atHome.distinct().singleOrNull()?.let { value ->
+            add(MealFilterChip("计划在家：${if (value) "是" else "否"}", copy(atHome = emptyList())))
         }
-        slots.orEmpty().forEach { slot ->
-            add(MealFilterChip("slot:${slot.name}", slot.label, copy(slots = (slots.orEmpty() - slot).takeIf { it.isNotEmpty() })))
-        }
-        listOf(true, false).filter { it in atHome }.forEach { value ->
-            add(MealFilterChip("atHome:$value", "计划在家：${if (value) "是" else "否"}", copy(atHome = atHome - value)))
-        }
-        if (methods?.isEmpty() == true) {
-            add(MealFilterChip("methods:none", "用餐方式：全不选", copy(methods = null)))
-        }
-        methods.orEmpty().forEach { method ->
-            val label = if (method == NO_METHOD) "方式未填写" else records.methodName(method)
-            add(MealFilterChip("method:$method", label, copy(methods = (methods.orEmpty() - method).takeIf { it.isNotEmpty() })))
-        }
-        if (categories?.isEmpty() == true) {
-            add(MealFilterChip("categories:none", "制作分类：全不选", copy(categories = null)))
-        }
-        categories.orEmpty().forEach { id ->
-            val label = if (id == NO_PREPARATION_CATEGORY) UNFILLED_PREPARATION_LABEL else records.categoryNames[id]
-            label?.let {
-                add(MealFilterChip("category:$id", it, copy(categories = (categories.orEmpty() - id).takeIf { it.isNotEmpty() })))
+        // Explicit IDs from older filters can still exclude missing or newly added options.
+        methods?.let {
+            val label = groupLabel("方式", it) { id ->
+                if (id == NO_METHOD) "方式未填写" else records.methodName(id)
             }
+            add(MealFilterChip(label, copy(methods = null)))
+        }
+        categories?.let {
+            val label = groupLabel("分类", it) { id ->
+                if (id == NO_PREPARATION_CATEGORY) UNFILLED_PREPARATION_LABEL
+                else records.categoryNames[id] ?: "已删除的分类"
+            }
+            add(MealFilterChip(label, copy(categories = null)))
         }
         if (query.isNotBlank()) {
-            add(MealFilterChip("query", "关键词：${query.trim()}", copy(query = "")))
+            add(MealFilterChip("关键词：${query.trim()}", copy(query = "")))
         }
     }
 
-    fun labels(records: Records, includeDates: Boolean = true): List<String> =
-        chips(records, includeDates).map { it.label }
+    internal fun datesOnly() = MealFilter(start = start, end = end)
 
     fun hasSameDates(other: MealFilter) = start == other.start && end == other.end
 
@@ -155,6 +145,15 @@ data class MealFilter(
     }
 }
 
+private fun <T> groupLabel(group: String, selection: List<T>, name: (T) -> String): String {
+    val options = selection.distinct()
+    return when (options.size) {
+        0 -> "${group}：全不选"
+        1 -> name(options.single())
+        else -> "${group}：${options.size}项"
+    }
+}
+
 private const val UNFILLED_PREPARATION_LABEL = "未填写分类"
 
 private enum class MealFilterTarget {
@@ -192,8 +191,7 @@ fun MealsPage(
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var statsMonthPicker by rememberSaveable { mutableStateOf(false) }
     var filterTarget by rememberSaveable { mutableStateOf<MealFilterTarget?>(null) }
-    val chips = filter?.chips(records).orEmpty()
-    val statsChips = statsFilter.chips(records, includeDates = false)
+    val statsFiltered = remember(records, statsFilter) { statsFilter.chips(records).isNotEmpty() }
 
     BackHandler(active && tab == 0 && filter != null && filterTarget == null && !statsMonthPicker) {
         updateFilter(null)
@@ -233,12 +231,9 @@ fun MealsPage(
                             )
                         }
                     }
-                    Choice(
-                        if (filter == null) "筛选" else "筛选 (${chips.size})",
-                        { filterTarget = MealFilterTarget.RECORDS },
-                        selected = filter != null,
-                        icon = designIcon(R.drawable.ks_list_filter),
-                    )
+                    StatefulIconButton(designIcon(R.drawable.ks_list_filter), "筛选用餐", filter != null) {
+                        filterTarget = MealFilterTarget.RECORDS
+                    }
                 }
                 if (filter == null) WeekStrip(LocalDate.parse(date)) { onDateChange(it.toString()) }
             } else {
@@ -266,12 +261,9 @@ fun MealsPage(
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }
-                    Choice(
-                        if (statsChips.isEmpty()) "筛选" else "筛选 (${statsChips.size})",
-                        { filterTarget = MealFilterTarget.STATS },
-                        selected = statsChips.isNotEmpty(),
-                        icon = designIcon(R.drawable.ks_list_filter),
-                    )
+                    StatefulIconButton(designIcon(R.drawable.ks_list_filter), "筛选用餐", statsFiltered) {
+                        filterTarget = MealFilterTarget.STATS
+                    }
                 }
             }
         }
@@ -307,17 +299,12 @@ fun MealsPage(
                 LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     item {
                         if (resultChips.isNotEmpty()) {
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                resultChips.forEach { chip ->
-                                    FilterChipTag(chip.label) { updateFilter(chip.cleared) }
-                                }
-                            }
+                            MealFilterTags(resultChips) { updateFilter(it) }
                         }
-                        Section("筛选结果") {
-                            Secondary("${matches.size} 条")
+                        Section("筛选结果", titleLines = 1) {
+                            Secondary("${matches.size} 条", lines = 1)
                             Spacer(Modifier.width(8.dp))
-                            TextAction("清除筛选", { updateFilter(null) })
+                            ClearFilterAction { updateFilter(null) }
                         }
                     }
                     if (matches.isEmpty()) item { EmptyState("没有符合条件的记录\n试试调整日期范围或筛选条件") }
@@ -353,6 +340,14 @@ fun MealsPage(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MealFilterTags(chips: List<MealFilterChip>, updateFilter: (MealFilter) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        chips.forEach { chip -> FilterChipTag(chip.label) { updateFilter(chip.cleared) } }
+    }
+}
+
 @Composable
 private fun FilterChipTag(label: String, onRemove: () -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -371,7 +366,7 @@ private fun FilterChipTag(label: String, onRemove: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(label, style = MaterialTheme.typography.labelMedium)
+            Text(label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelMedium)
             Icon(designIcon(R.drawable.ks_x), contentDescription = null, modifier = Modifier.size(14.dp))
         }
     }
@@ -469,7 +464,6 @@ private fun MealRow(records: Records, meal: MealRecord, daily: Boolean = false, 
 
 private fun String.asMealSummary() = mealLineBreaks.replace(this, " ").trim()
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MealStats(records: Records, filter: MealFilter, updateFilter: (MealFilter) -> Unit) {
     val matches = remember(records, filter) { records.meals.filter { filter.matches(it, records) } }
@@ -477,15 +471,13 @@ private fun MealStats(records: Records, filter: MealFilter, updateFilter: (MealF
     val home = matches.count { it.plannedAtHome }
     val methodGroups = matches.groupingBy { it.mealMethodId }.eachCount()
     val prep = matches.flatMap { records.preparation[it.id].orEmpty() }.groupingBy { it }.eachCount()
-    val chips = filter.chips(records, includeDates = false)
+    val chips = filter.chips(records)
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (chips.isNotEmpty()) item {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                chips.forEach { chip -> FilterChipTag(chip.label) { updateFilter(chip.cleared) } }
-            }
-        }
+        if (chips.isNotEmpty()) item { MealFilterTags(chips, updateFilter) }
         item {
-            Section("用餐概览")
+            Section("用餐概览", titleLines = 1) {
+                if (chips.isNotEmpty()) ClearFilterAction { updateFilter(filter.datesOnly()) }
+            }
             Summary("已记录" to "$total 餐", "计划在家吃" to "$home 餐")
         }
         item {

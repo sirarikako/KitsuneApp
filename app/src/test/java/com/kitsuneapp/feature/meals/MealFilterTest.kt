@@ -55,8 +55,8 @@ class MealFilterTest {
     fun explicitEmptySelectionsSurviveSavingAndMatchNothing() {
         val emptySelections = listOf(
             MealFilter(slots = emptyList()) to "餐次：全不选",
-            MealFilter(methods = emptyList()) to "用餐方式：全不选",
-            MealFilter(categories = emptyList()) to "制作分类：全不选",
+            MealFilter(methods = emptyList()) to "方式：全不选",
+            MealFilter(categories = emptyList()) to "分类：全不选",
         )
         for ((filter, label) in emptySelections) {
             val bytes = ByteArrayOutputStream()
@@ -97,11 +97,11 @@ class MealFilterTest {
         assertTrue(slotFilter.matches(breakfast, rich))
         assertTrue(!slotFilter.matches(meal, rich))
         assertTrue(slotFilter.matches(dinner, rich))
-        assertEquals(listOf("早餐", "晚餐"), slotFilter.labels(rich))
+        assertEquals(listOf("餐次：2项"), slotFilter.labels(rich))
 
         val allSlots = MealFilter(slots = MealSlot.entries)
         assertTrue(allSlots.matches(meal, rich))
-        assertEquals(listOf("早餐", "午餐", "晚餐"), allSlots.labels(rich))
+        assertTrue(allSlots.labels(rich).isEmpty())
 
         val homeOnly = MealFilter(atHome = listOf(true))
         assertTrue(homeOnly.matches(meal, rich))
@@ -111,13 +111,13 @@ class MealFilterTest {
         val bothHome = MealFilter(atHome = listOf(true, false))
         assertTrue(bothHome.matches(meal, rich))
         assertTrue(bothHome.matches(breakfast, rich))
-        assertEquals(listOf("计划在家：是", "计划在家：否"), bothHome.labels(rich))
+        assertTrue(bothHome.labels(rich).isEmpty())
 
         val methodFilter = MealFilter(methods = listOf(MealFilter.NO_METHOD, takeout.id))
         assertTrue(methodFilter.matches(breakfast, rich))
         assertTrue(!methodFilter.matches(meal, rich))
         assertTrue(methodFilter.matches(dinner, rich))
-        assertEquals(listOf("方式未填写", "外卖"), methodFilter.labels(rich))
+        assertEquals(listOf("方式：2项"), methodFilter.labels(rich))
     }
 
     @Test
@@ -139,11 +139,11 @@ class MealFilterTest {
         val both = actualOnly.copy(categories = listOf(stirFry.id, MealFilter.NO_PREPARATION_CATEGORY))
         assertEquals(listOf(meal, unfilled, emptyAssociations), options.meals.filter { both.matches(it, options) })
 
-        val (actualChip, unfilledChip) = both.chips(options)
-        assertEquals("炒菜", actualChip.label)
-        assertEquals(unfilledOnly, actualChip.cleared)
-        assertEquals("未填写分类", unfilledChip.label)
-        assertEquals(actualOnly, unfilledChip.cleared)
+        val groupChip = both.chips(options).single()
+        assertEquals("分类：2项", groupChip.label)
+        assertEquals(MealFilter(), groupChip.cleared)
+        assertEquals("炒菜", actualOnly.chips(options).single().label)
+        assertEquals("未填写分类", unfilledOnly.chips(options).single().label)
         assertEquals(MealFilter(), unfilledOnly.chips(options).single().cleared)
         val noCategoryOptions = options.copy(categories = listOf(expense))
         assertEquals(unfilledOnly, both.validIn(noCategoryOptions))
@@ -169,13 +169,13 @@ class MealFilterTest {
         // A saved legacy list keeps its explicit IDs, including when every old option was present.
         val allPreps = MealFilter(categories = listOf(stirFry.id, premade.id))
         assertEquals(listOf(meal, premadeMeal), multiPrepRecords.meals.filter { allPreps.matches(it, multiPrepRecords) })
-        assertEquals(listOf("炒菜", "预制菜"), allPreps.labels(multiPrepRecords))
+        assertEquals(listOf("分类：2项"), allPreps.labels(multiPrepRecords))
         assertSame(allPreps, allPreps.validIn(multiPrepRecords))
 
         // Stats filter with month range applies the exact same rule.
         val monthAllPreps = MealFilter.forMonth(java.time.YearMonth.of(2026, 11)).copy(categories = listOf(stirFry.id, premade.id))
         assertEquals(2, multiPrepRecords.meals.count { monthAllPreps.matches(it, multiPrepRecords) })
-        assertEquals(listOf("炒菜", "预制菜"), monthAllPreps.labels(multiPrepRecords, includeDates = false))
+        assertEquals(listOf("分类：2项"), monthAllPreps.labels(multiPrepRecords))
 
         // Adding a new preparation category does not auto-add it to the existing filter.
         val soup = category("prep-soup", Scope.PREPARATION, "煲汤")
@@ -206,7 +206,7 @@ class MealFilterTest {
         val withMethods = records.copy(meals = listOf(meal, unfilledMeal))
         val allMethods = MealFilter(methods = listOf(MealFilter.NO_METHOD, cooking.id))
         assertEquals(withMethods.meals, withMethods.meals.filter { allMethods.matches(it, withMethods) })
-        assertEquals(listOf("方式未填写", "下厨"), allMethods.labels(withMethods))
+        assertEquals(listOf("方式：2项"), allMethods.labels(withMethods))
         assertSame(allMethods, allMethods.validIn(withMethods))
 
         // Adding a new method does not auto-add it to the existing filter.
@@ -225,7 +225,7 @@ class MealFilterTest {
         val valid = stale.validIn(records)
         assertEquals(MealFilter(start = "2026-11-01", end = "2026-11-30", slots = listOf(MealSlot.LUNCH),
             methods = listOf(cooking.id), categories = listOf(stirFry.id), query = "番茄"), valid)
-        assertEquals(listOf("2026-11-01 ～ 2026-11-30", "午餐", "下厨", "炒菜", "关键词：番茄"), valid.labels(records))
+        assertEquals(listOf("午餐", "下厨", "炒菜", "关键词：番茄"), valid.labels(records))
         assertTrue(valid.matches(meal, records))
     }
 
@@ -274,7 +274,7 @@ class MealFilterTest {
     }
 
     @Test
-    fun removingIndividualChipsUpdatesMultiSelectFilterAndClearingLastReturnsEmpty() {
+    fun removingGroupedChipsClearsOnlyThatGroupAndKeepsDates() {
         val takeout = MealMethod("method-takeout", "外卖", "外卖", 1, false, false, now, now)
         val snack = category("prep-snack", Scope.PREPARATION, "快手")
         val expanded = records.copy(
@@ -291,41 +291,26 @@ class MealFilterTest {
             query = "番茄",
         )
         val chips = full.chips(expanded)
-        assertEquals(
-            listOf(
-                "2026-11-01 ～ 2026-11-30",
-                "早餐",
-                "晚餐",
-                "计划在家：是",
-                "下厨",
-                "方式未填写",
-                "炒菜",
-                "快手",
-                "关键词：番茄",
-            ),
-            chips.map { it.label },
-        )
+        assertEquals(listOf("餐次：2项", "计划在家：是", "方式：2项", "分类：2项", "关键词：番茄"),
+            chips.map { it.label })
+        assertEquals(full.copy(slots = null), chips[0].cleared)
+        assertEquals(full.copy(atHome = emptyList()), chips[1].cleared)
+        assertEquals(full.copy(methods = null), chips[2].cleared)
+        assertEquals(full.copy(categories = null), chips[3].cleared)
+        assertEquals(full.copy(query = ""), chips[4].cleared)
 
-        // Removing a single item in each multi-select dimension keeps the remaining selections intact.
-        assertEquals(listOf(MealSlot.DINNER), chips.first { it.label == "早餐" }.cleared.slots)
-        assertTrue(chips.first { it.label == "计划在家：是" }.cleared.atHome.isEmpty())
-        assertEquals(listOf(MealFilter.NO_METHOD), chips.first { it.label == "下厨" }.cleared.methods)
-        val afterOneCategory = chips.first { it.label == "炒菜" }.cleared
-        assertEquals(listOf(snack.id), afterOneCategory.categories)
-        // Removing each condition one by one leaves a filter that matches every record.
-        var current: MealFilter = full
+        var current = full
         while (true) {
             val nextChip = current.chips(expanded).firstOrNull() ?: break
             current = nextChip.cleared
         }
-        assertEquals(MealFilter(), current)
-        assertTrue(current.isEmpty)
+        val datesOnly = MealFilter(start = full.start, end = full.end)
+        assertEquals(datesOnly, current)
+        assertEquals(datesOnly, full.datesOnly())
         assertTrue(expanded.meals.all { current.matches(it, expanded) })
-
-        // Statistics chips omit date range so removing the last non-date chip preserves dates.
-        val stats = MealFilter(start = "2026-10-01", end = "2026-10-31", query = "番茄")
-        val statsChips = stats.chips(expanded, includeDates = false)
-        assertEquals(listOf("关键词：番茄"), statsChips.map { it.label })
-        assertEquals(MealFilter(start = "2026-10-01", end = "2026-10-31"), statsChips.single().cleared)
+        assertTrue(datesOnly.chips(expanded).isEmpty())
+        assertTrue(MealFilter().chips(expanded).isEmpty())
     }
+
+    private fun MealFilter.labels(records: Records) = chips(records).map { it.label }
 }
