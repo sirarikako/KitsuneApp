@@ -23,7 +23,7 @@ internal fun LedgerEntryFilterDialog(
     val categoryNames = draft.categoryNames ?: allCategories
     val categoryCount = remember(allCategories, categoryNames) { allCategories.count { it in categoryNames } }
 
-    SelectionSheet("流水筛选", dismiss, footer = {
+    SelectionSheet("筛选流水", dismiss, footer = {
         FilterSheetActions(reset = { draft = LedgerEntryFilters() }, apply = { apply(draft) })
     }) {
         item {

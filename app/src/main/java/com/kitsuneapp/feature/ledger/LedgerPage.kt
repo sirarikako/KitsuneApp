@@ -191,12 +191,19 @@ fun LedgerPage(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
-                            item { Section("${periodLabel}流水") {
-                                Secondary("${entries.size} 笔")
-                                Spacer(Modifier.width(8.dp))
-                                Choice("筛选", { filters = true }, selected = shown.filters.isActive,
-                                    icon = designIcon(R.drawable.ks_list_filter))
-                            } }
+                            item {
+                                Section("${periodLabel}流水", titleLines = 1) {
+                                    Secondary("${entries.size} 笔", lines = 1)
+                                    Spacer(Modifier.width(8.dp))
+                                    if (shown.filters.isActive) {
+                                        ClearFilterAction { entryFilters = LedgerEntryFilters() }
+                                        Spacer(Modifier.width(8.dp))
+                                    }
+                                    StatefulIconButton(
+                                        designIcon(R.drawable.ks_list_filter), "筛选流水", shown.filters.isActive,
+                                    ) { filters = true }
+                                }
+                            }
                             if (entries.isEmpty()) item {
                                 EmptyState(if (ledger.wallets.isEmpty()) "先创建一个钱包" else "所选日期和钱包范围内没有符合条件的账目")
                             }

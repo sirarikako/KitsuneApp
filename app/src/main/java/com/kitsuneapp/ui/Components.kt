@@ -100,9 +100,10 @@ fun Header(title: String, subtitle: String? = null, back: (() -> Unit)? = null,
 }
 
 @Composable
-fun Section(title: String, trailing: @Composable RowScope.() -> Unit = {}) {
+fun Section(title: String, titleLines: Int = Int.MAX_VALUE, trailing: @Composable RowScope.() -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+            maxLines = titleLines, overflow = TextOverflow.Ellipsis)
         trailing()
     }
 }
@@ -326,7 +327,8 @@ fun Field(label: String, value: String, set: (String) -> Unit, modifier: Modifie
           keyboard: KeyboardOptions = KeyboardOptions.Default, transformation: androidx.compose.ui.text.input.VisualTransformation =
               androidx.compose.ui.text.input.VisualTransformation.None,
           textStyle: TextStyle = MaterialTheme.typography.bodyLarge, placeholder: String? = null,
-          minLines: Int = if (multiline) 2 else 1, showLabel: Boolean = true) {
+          minLines: Int = if (multiline) 2 else 1, showLabel: Boolean = true,
+          trailing: (@Composable () -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -338,12 +340,16 @@ fun Field(label: String, value: String, set: (String) -> Unit, modifier: Modifie
             keyboardOptions = keyboard, visualTransformation = transformation,
             textStyle = textStyle.copy(color = colors.onSurface), cursorBrush = SolidColor(colors.primary),
             decorationBox = { inner ->
-                Box(Modifier.fillMaxWidth().heightIn(min = 46.dp).clip(ControlShape).background(colors.surface)
-                    .border(1.dp, if (focused) colors.primary else colors.outlineVariant, ControlShape)
-                    .padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
-                    if (value.isEmpty() && placeholder != null) Text(placeholder, Modifier.fillMaxWidth(),
-                        style = textStyle, color = colors.onSurfaceVariant)
-                    inner()
+                Row(Modifier.fillMaxWidth().heightIn(min = 46.dp).clip(ControlShape).background(colors.surface)
+                    .border(1.dp, if (focused) colors.primary else colors.outlineVariant, ControlShape),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.CenterStart) {
+                        if (value.isEmpty() && placeholder != null) Text(placeholder, Modifier.fillMaxWidth(),
+                            style = textStyle, color = colors.onSurfaceVariant)
+                        inner()
+                    }
+                    trailing?.invoke()
                 }
             })
     }
@@ -389,14 +395,17 @@ internal fun DeleteAction(label: String, onClick: () -> Unit, enabled: Boolean =
 
 @Composable
 internal fun TextAction(label: String, onClick: () -> Unit, trailing: ImageVector? = null,
-                        leading: ImageVector? = null, enabled: Boolean = true, modifier: Modifier = Modifier) {
+                        leading: ImageVector? = null, enabled: Boolean = true, modifier: Modifier = Modifier,
+                        singleLine: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     val ink = if (enabled) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.6f)
     Row(modifier.heightIn(min = 44.dp).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-        .padding(horizontal = 2.dp, vertical = 8.dp),
+        .padding(horizontal = 2.dp, vertical = if (singleLine) 0.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         if (leading != null) Icon(leading, null, Modifier.size(14.dp), tint = ink)
-        Text(label, style = MaterialTheme.typography.bodySmall, color = ink)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = ink,
+            maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+            softWrap = !singleLine, overflow = TextOverflow.Ellipsis)
         if (trailing != null) Icon(trailing, null, Modifier.size(14.dp), tint = ink)
     }
 }

@@ -74,7 +74,7 @@ class BottomSheetGestureTest {
 
         fun openSheet() {
             compose.onNodeWithText("打开筛选").performClick()
-            sheetText("流水筛选").assertIsDisplayed()
+            sheetText("筛选流水").assertIsDisplayed()
         }
 
         openSheet()
@@ -82,7 +82,7 @@ class BottomSheetGestureTest {
 
         val listNode = compose.onNode(hasScrollToNodeAction() and inDialog)
         val listBounds = listNode.fetchSemanticsNode().boundsInRoot
-        val titleBounds = sheetText("流水筛选").fetchSemanticsNode().boundsInRoot
+        val titleBounds = sheetText("筛选流水").fetchSemanticsNode().boundsInRoot
         val applyBounds = sheetText("应用筛选").fetchSemanticsNode().boundsInRoot
 
         // 1. Repeated slow and fast downward flings when list is already at top must never dismiss.
@@ -101,7 +101,7 @@ class BottomSheetGestureTest {
             }
         }
         compose.waitForIdle()
-        sheetText("流水筛选").assertIsDisplayed()
+        sheetText("筛选流水").assertIsDisplayed()
 
         // 2. Continuous rapid alternating up/down scrolling past the top edge keeps scrolling normal and stays open.
         compose.onNode(isDialog()).performTouchInput {
@@ -119,7 +119,7 @@ class BottomSheetGestureTest {
             }
         }
         compose.waitForIdle()
-        sheetText("流水筛选").assertIsDisplayed()
+        sheetText("筛选流水").assertIsDisplayed()
 
         // 3. Scroll deep into the list, then pull down continuously past the top; sheet returns to top and stays open.
         listNode.performScrollToNode(hasText("图书影音"))
@@ -133,7 +133,7 @@ class BottomSheetGestureTest {
             }
         }
         compose.waitForIdle()
-        sheetText("流水筛选").assertIsDisplayed()
+        sheetText("筛选流水").assertIsDisplayed()
         assertEquals(0f, listNode.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value(), 1f)
 
         // 4. Gesture starting in content, crossing into header, then dragging down must keep content behavior.
@@ -144,7 +144,7 @@ class BottomSheetGestureTest {
             up()
         }
         compose.waitForIdle()
-        sheetText("流水筛选").assertIsDisplayed()
+        sheetText("筛选流水").assertIsDisplayed()
 
         // 5. Repeated downward swipes starting on the bottom action button must neither dismiss nor apply.
         compose.onNode(isDialog()).performTouchInput {
@@ -157,11 +157,11 @@ class BottomSheetGestureTest {
             }
         }
         compose.waitForIdle()
-        sheetText("流水筛选").assertIsDisplayed()
+        sheetText("筛选流水").assertIsDisplayed()
         compose.runOnIdle { assertEquals(LedgerEntryFilters(), applied) }
 
         // 6. Fast downward pull below 100dp followed by a pause before releasing must snap back, not dismiss.
-        val restingTitleTop = sheetText("流水筛选").fetchSemanticsNode().boundsInRoot.top
+        val restingTitleTop = sheetText("筛选流水").fetchSemanticsNode().boundsInRoot.top
         compose.onNode(isDialog()).performTouchInput {
             down(titleBounds.center)
             moveTo(Offset(titleBounds.center.x, titleBounds.center.y + 28.dp.toPx()), delayMillis = 20)
@@ -170,8 +170,8 @@ class BottomSheetGestureTest {
             up()
         }
         compose.waitForIdle()
-        sheetText("流水筛选").assertIsDisplayed()
-        assertEquals(restingTitleTop, sheetText("流水筛选").fetchSemanticsNode().boundsInRoot.top, 2f)
+        sheetText("筛选流水").assertIsDisplayed()
+        assertEquals(restingTitleTop, sheetText("筛选流水").fetchSemanticsNode().boundsInRoot.top, 2f)
 
         // 7. Slight slow downward drag from the header must snap back without dismissing.
         compose.onNode(isDialog()).performTouchInput {
@@ -182,8 +182,8 @@ class BottomSheetGestureTest {
             )
         }
         compose.waitForIdle()
-        sheetText("流水筛选").assertIsDisplayed()
-        assertEquals(restingTitleTop, sheetText("流水筛选").fetchSemanticsNode().boundsInRoot.top, 2f)
+        sheetText("筛选流水").assertIsDisplayed()
+        assertEquals(restingTitleTop, sheetText("筛选流水").fetchSemanticsNode().boundsInRoot.top, 2f)
 
         // 8. Long slow downward drag from the header (>= 100dp) dismisses even if paused before release.
         compose.onNode(isDialog()).performTouchInput {
@@ -198,7 +198,7 @@ class BottomSheetGestureTest {
 
         // 9. Fast downward fling starting from the top handle bar area without pause dismisses below 100dp.
         openSheet()
-        val reopenedTitle = sheetText("流水筛选").fetchSemanticsNode().boundsInRoot
+        val reopenedTitle = sheetText("筛选流水").fetchSemanticsNode().boundsInRoot
         compose.onNode(isDialog()).performTouchInput {
             val handleY = (reopenedTitle.top - 22.dp.toPx()).coerceAtLeast(2f)
             swipe(
@@ -212,7 +212,7 @@ class BottomSheetGestureTest {
 
         // 10. Drag starting in header and crossing down into content dismisses cleanly.
         openSheet()
-        val thirdTitle = sheetText("流水筛选").fetchSemanticsNode().boundsInRoot
+        val thirdTitle = sheetText("筛选流水").fetchSemanticsNode().boundsInRoot
         val thirdList = compose.onNode(hasScrollToNodeAction() and inDialog).fetchSemanticsNode().boundsInRoot
         compose.onNode(isDialog()).performTouchInput {
             down(thirdTitle.center)

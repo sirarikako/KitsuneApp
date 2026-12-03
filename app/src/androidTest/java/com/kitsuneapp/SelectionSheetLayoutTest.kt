@@ -70,7 +70,7 @@ class SelectionSheetLayoutTest {
             }
         }
         val inDialog = hasAnyAncestor(isDialog())
-        val title = compose.onNode(hasText("流水筛选") and inDialog)
+        val title = compose.onNode(hasText("筛选流水") and inDialog)
         val apply = compose.onNode(hasText("应用筛选") and inDialog)
         val list = compose.onNode(hasScrollToNodeAction() and inDialog)
         val types = EntryType.entries.map { compose.onNode(hasText(it.label) and inDialog) }

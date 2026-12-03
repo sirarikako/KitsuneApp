@@ -88,18 +88,18 @@ class SelectionSheetsScreenshotTest {
         compose.onNodeWithContentDescription("关闭").performClick()
 
         compose.runOnIdle { screen = "ledger" }
-        compose.onNodeWithText("筛选").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("筛选流水").performScrollTo().performClick()
         val list = compose.onNode(hasScrollToNodeAction() and inDialog)
-        capture("流水筛选", "ledger-filter", profile)
+        capture("筛选流水", "ledger-filter", profile)
 
         sheetText("支出").performClick()
         list.performScrollToNode(hasText("餐饮"))
         sheetText("餐饮").performClick()
         list.performScrollToIndex(0)
-        capture("流水筛选", "ledger-filter-partial", profile)
+        capture("筛选流水", "ledger-filter-partial", profile)
 
         list.performScrollToNode(hasText("图书影音"))
-        capture("流水筛选", "ledger-filter-categories", profile)
+        capture("筛选流水", "ledger-filter-categories", profile)
         compose.onNodeWithContentDescription("关闭").performClick()
 
         compose.onNodeWithContentDescription("钱包范围").performClick()

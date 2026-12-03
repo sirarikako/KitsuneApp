@@ -2,6 +2,11 @@
 
 本页记录 Android 实现与验证证据。功能规则和数据字段见[设计导航](README.md)。
 
+## 筛选交互优化
+
+- 基于 `main` 的 `2dabe4e`。记账、用餐和记事共用图标筛选入口与清除按钮。用餐按条件分组清除，记录保留历史结果模式，统计清除时保留日期。记事搜索与详细条件可独立清除。
+- 本地通过 55 项 JVM 测试、Debug／Release lint、Debug／Release APK 和仪器测试 APK 构建。Compose 回归覆盖 320 dp、2 倍字号下的账本流水操作，以及用餐历史结果与分组清除、记事搜索与详细条件独立重置。API 36／37 设备回归和固定签名覆盖安装由 [Android Actions](https://github.com/sirarikako/KitsuneApp/actions/workflows/android.yml?query=branch%3Afeat%2Ffilter-interaction-polish) 执行。
+
 ## Android API 37 迁移
 
 - 基于 `main` 的 `929bc1d`，沿用该基线的 Compose BOM 及 Material 3 版本。现行 SDK 与设备矩阵分别见[本地构建](../README.md#本地构建)和[兼容性验收](testing/ACCEPTANCE.md#android-16-与-17-兼容性验收)。
