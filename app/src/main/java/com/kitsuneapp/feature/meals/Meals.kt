@@ -21,7 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -406,6 +406,7 @@ private fun MealDateControl(date: LocalDate, select: (String) -> Unit, modifier:
 @Composable
 private fun WeekStrip(day: LocalDate, today: LocalDate, select: (LocalDate) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val todayFill = lerp(colors.primaryFixedDim, colors.onPrimaryFixed, 0.14f)
     val monday = day.minusDays((day.dayOfWeek.value - 1).toLong())
     val previous = day.minusWeeks(1)
     val next = day.plusWeeks(1)
@@ -440,16 +441,6 @@ private fun WeekStrip(day: LocalDate, today: LocalDate, select: (LocalDate) -> U
                     val style = if (selected) Modifier.background(colors.primaryContainer)
                         .border(1.dp, colors.primary, ControlShape) else Modifier
                     Column(Modifier.weight(1f).heightIn(min = 48.dp).clip(ControlShape).then(style)
-                        .drawBehind {
-                            if (isToday) {
-                                // Draw inside the existing bottom padding to keep the text and cell in place.
-                                drawCircle(
-                                    color = if (selected) colors.onPrimaryContainer else colors.onSurface,
-                                    radius = 1.5.dp.toPx(),
-                                    center = Offset(size.width / 2, size.height - 2.5.dp.toPx()),
-                                )
-                            }
-                        }
                         .selectable(selected, enabled = available, role = Role.RadioButton, onClick = { select(date) })
                         .semantics {
                             val dayLabel = "${date.monthValue} 月 ${date.dayOfMonth} 日，星期$label"
@@ -464,9 +455,17 @@ private fun WeekStrip(day: LocalDate, today: LocalDate, select: (LocalDate) -> U
                                 available -> colors.onSurfaceVariant
                                 else -> colors.onSurfaceVariant.copy(alpha = 0.6f)
                             })
-                        Text(date.dayOfMonth.toString(), textAlign = TextAlign.Center,
+                        Text(date.dayOfMonth.toString(),
+                            modifier = Modifier.drawBehind {
+                                if (isToday) {
+                                    // Use the date line's lower whitespace without changing its measured size.
+                                    drawCircle(todayFill, 14.dp.toPx(), center.copy(y = center.y + 2.dp.toPx()))
+                                }
+                            },
+                            textAlign = TextAlign.Center,
                             maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
                             color = when {
+                                isToday -> colors.onPrimaryFixed
                                 selected -> colors.onPrimaryContainer
                                 available -> colors.onSurface
                                 else -> colors.onSurfaceVariant.copy(alpha = 0.6f)

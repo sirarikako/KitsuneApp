@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
@@ -18,7 +19,6 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -35,6 +35,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.kitsuneapp.data.ColorSource
 import com.kitsuneapp.data.DataState
 import com.kitsuneapp.data.MealMethod
 import com.kitsuneapp.data.MealRecord
@@ -62,18 +63,24 @@ class MealsLayoutTest {
     fun compactCardsKeepEqualHeightsWithLargeText() = checkCards(fontScale = 2f, dark = true)
 
     @Test
-    fun todayDotMovesAtMidnightInLightTheme() = checkTodayDot(fontScale = 1f, dark = false)
+    fun todayCircleMovesAtMidnightInLightTheme() = checkTodayCircle(fontScale = 1f, dark = false)
 
     @Test
-    fun todayDotMovesAtMidnightInDarkThemeWithLargeText() = checkTodayDot(fontScale = 2f, dark = true)
+    fun todayCircleMovesAtMidnightInDarkThemeWithLargeText() = checkTodayCircle(fontScale = 2f, dark = true)
 
-    private fun checkTodayDot(fontScale: Float, dark: Boolean) {
+    @Test
+    fun todayCircleUsesCustomThemeWithLargeText() = checkTodayCircle(
+        fontScale = 2f,
+        dark = false,
+        theme = ThemePreferences(colorSource = ColorSource.CUSTOM, customSeedColor = "#161925"),
+    )
+
+    private fun checkTodayCircle(fontScale: Float, dark: Boolean, theme: ThemePreferences = ThemePreferences()) {
         val monday = LocalDate.of(2026, 11, 30)
         val tuesday = monday.plusDays(1)
         val timestamp = "2026-12-01T09:00:00Z"
         val meal = MealRecord("breakfast", tuesday.toString(), MealSlot.BREAKFAST, false,
             null, "今天的早餐", "", timestamp, timestamp)
-        val theme = ThemePreferences()
         val records = Records(
             DataState(installationId = "device", datasetId = "dataset", arrayElements = 0), theme,
             emptyList(), emptyList(), listOf(meal), emptyMap(), emptyList(), emptyList(),
@@ -116,19 +123,47 @@ class MealsLayoutTest {
         fun cell(date: LocalDate, isToday: Boolean = false) =
             compose.onNodeWithContentDescription(dayLabel(date, isToday))
 
-        fun assertDot(node: SemanticsNodeInteraction, expected: Color? = null, selected: Boolean = false) {
+        fun dateText(date: LocalDate, isToday: Boolean = false) = compose.onNode(
+            hasText(date.dayOfMonth.toString()) and hasAnyAncestor(hasContentDescription(dayLabel(date, isToday))),
+            useUnmergedTree = true,
+        )
+
+        fun contrast(first: Color, second: Color): Float {
+            val tones = listOf(first.luminance(), second.luminance())
+            return (tones.max() + 0.05f) / (tones.min() + 0.05f)
+        }
+
+        fun assertCircle(date: LocalDate, isToday: Boolean, selected: Boolean) {
+            val node = cell(date, isToday)
             val image = node.captureToImage().asAndroidBitmap()
-            val centerX = image.width / 2
-            val dotY = (image.height - with(compose.density) { 2.5.dp.toPx() }).toInt()
-            val background = image.getPixel(centerX + with(compose.density) { 5.dp.roundToPx() }, dotY)
-            val dot = image.getPixel(centerX, dotY)
-            assertEquals(expected?.toArgb() ?: background, dot)
-            if (selected) assertEquals(colors.primaryContainer.toArgb(), background)
-            if (expected != null) {
-                val lighter = maxOf(Color(dot).luminance(), Color(background).luminance())
-                val darker = minOf(Color(dot).luminance(), Color(background).luminance())
-                assertTrue((lighter + 0.05f) / (darker + 0.05f) >= 3f)
+            val fill = lerp(colors.primaryFixedDim, colors.onPrimaryFixed, 0.14f)
+            val pixels = IntArray(image.width * image.height)
+            image.getPixels(pixels, 0, image.width, 0, 0, image.width, image.height)
+
+            val cellBackground = if (selected) colors.primaryContainer else colors.surface
+            val sampleY = with(compose.density) { 4.dp.roundToPx() }
+            assertEquals(cellBackground.toArgb(), image.getPixel(image.width / 2, sampleY))
+            val matching = pixels.indices.filter { pixels[it] == fill.toArgb() }
+            if (!isToday) {
+                assertTrue(matching.isEmpty())
+                return
             }
+
+            assertTrue(matching.isNotEmpty())
+            assertTrue(contrast(fill, cellBackground) >= 1.3f)
+            assertTrue(contrast(fill, colors.onPrimaryFixed) >= 4.5f)
+            val left = matching.minOf { it % image.width }
+            val right = matching.maxOf { it % image.width }
+            val top = matching.minOf { it / image.width }
+            val bottom = matching.maxOf { it / image.width }
+            val diameter = with(compose.density) { 28.dp.roundToPx() }
+            assertTrue(abs(right - left + 1 - diameter) <= 3)
+            assertTrue(abs(bottom - top + 1 - diameter) <= 3)
+            val cellTop = node.getUnclippedBoundsInRoot().top
+            val number = dateText(date, isToday = true).getUnclippedBoundsInRoot()
+            val numberCenter = number.top + (number.bottom - number.top) / 2f
+            val expectedY = with(compose.density) { (numberCenter - cellTop + 2.dp).toPx() }
+            assertTrue(abs((top + bottom) / 2f - expectedY) <= 2f)
         }
 
         val dateControl = compose.onNodeWithContentDescription("用餐日期")
@@ -140,15 +175,19 @@ class MealsLayoutTest {
         val tuesdayBounds = cell(tuesday).assertIsNotSelected().getUnclippedBoundsInRoot()
         val dateToFilterGap = filterControl.getUnclippedBoundsInRoot().left - dateBounds.right
         assertTrue(abs((dateToFilterGap - 8.dp).value) <= 1f)
-        assertDot(cell(monday, isToday = true), colors.onPrimaryContainer, selected = true)
-        assertDot(cell(tuesday))
+        val mondayNumber = dateText(monday, isToday = true).getUnclippedBoundsInRoot()
+        val tuesdayNumber = dateText(tuesday).getUnclippedBoundsInRoot()
+        assertCircle(monday, isToday = true, selected = true)
+        assertCircle(tuesday, isToday = false, selected = false)
 
         compose.runOnIdle { today.value = tuesday }
         cell(monday).assertIsSelected()
         val todayCell = cell(tuesday, isToday = true).assertIsNotSelected()
         assertSingleLine(monday.toString(), requireFit = true)
-        assertDot(cell(monday), selected = true)
-        assertDot(todayCell, colors.onSurface)
+        assertCircle(monday, isToday = false, selected = true)
+        assertCircle(tuesday, isToday = true, selected = false)
+        assertEquals(mondayNumber, dateText(monday).getUnclippedBoundsInRoot())
+        assertEquals(tuesdayNumber, dateText(tuesday, isToday = true).getUnclippedBoundsInRoot())
 
         "一二三四五六日".forEachIndexed { index, weekday ->
             val date = monday.plusDays(index.toLong())
@@ -162,7 +201,7 @@ class MealsLayoutTest {
         assertEquals(weekBounds, week.getUnclippedBoundsInRoot())
 
         todayCell.performClick().assertIsSelected()
-        assertDot(todayCell, colors.onPrimaryContainer, selected = true)
+        assertCircle(tuesday, isToday = true, selected = true)
         assertEquals(weekBounds, week.getUnclippedBoundsInRoot())
         assertEquals(dateBounds, dateControl.getUnclippedBoundsInRoot())
         assertSingleLine(tuesday.toString(), requireFit = true)

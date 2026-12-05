@@ -2,6 +2,11 @@
 
 本页记录 Android 实现与验证证据。功能规则和数据字段见[设计导航](README.md)。
 
+## 用餐周历当天圆形底色
+
+- 基于 `main` 的 `b00287a`。当天圆形底色绘制于日期数字背后，复用 Material 3 主题角色。周历原有高度、日期文字位置及选中样式保持一致。
+- 浅色、深色、自选主色及窄屏大字号的设备回归与固定签名覆盖安装记录见 [Android Actions](https://github.com/sirarikako/KitsuneApp/actions/workflows/android.yml?query=branch%3Afeat%2Fmeal-today-circle)。
+
 ## 用餐每日记录跨日与今天标识
 
 - 基于 `main` 的 `2be779f`。每日记录复用现有时间刷新及恢复事件，跨日后在首次返回每日记录时处理一次，前台停留时同步今天标识。支持恢复选中日期和待处理状态。日期选择框占据筛选按钮左侧空间，周历固定显示星期，并在当天数字下方绘制小圆点。
