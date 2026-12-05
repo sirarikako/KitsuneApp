@@ -4,6 +4,7 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.os.ParcelFileDescriptor
 import android.view.inspector.WindowInspector
+import androidx.lifecycle.Lifecycle
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -1148,11 +1149,26 @@ class NavigationTest {
         val other = if (today.dayOfWeek.value == 7) today.minusDays(1) else today.plusDays(1)
         fun dayLabel(date: LocalDate): String {
             val weekday = "一二三四五六日"[date.dayOfWeek.value - 1]
-            return "${date.monthValue} 月 ${date.dayOfMonth} 日，星期$weekday"
+            val label = "${date.monthValue} 月 ${date.dayOfMonth} 日，星期$weekday"
+            return if (date == today) "$label，今天" else label
         }
         compose.onNodeWithContentDescription(dayLabel(today)).assertIsSelected()
         compose.onNodeWithContentDescription(dayLabel(other)).assertIsNotSelected().performClick().assertIsSelected()
         compose.onNodeWithContentDescription(dayLabel(today)).assertIsNotSelected()
+
+        val scenario = compose.activityRule.scenario
+        scenario.moveToState(Lifecycle.State.CREATED)
+        scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.onNodeWithContentDescription(dayLabel(other)).assertIsSelected()
+
+        compose.onNodeWithText("首页").performClick()
+        compose.onNodeWithText("用餐").performClick()
+        compose.onNodeWithContentDescription(dayLabel(other)).assertIsSelected()
+
+        scenario.recreate()
+        compose.waitUntilAtLeastOneExists(hasContentDescription(dayLabel(other)), 15_000)
+        compose.onNodeWithContentDescription(dayLabel(other)).assertIsSelected()
+
         val previous = compose.onNodeWithContentDescription("上一周")
         previous.performClick().performClick()
         compose.onNodeWithContentDescription(dayLabel(other.minusWeeks(2))).assertIsSelected()

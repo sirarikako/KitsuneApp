@@ -12,12 +12,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -30,6 +34,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.kitsuneapp.AppViewModel
 import com.kitsuneapp.R
 import com.kitsuneapp.data.*
@@ -177,6 +182,9 @@ private fun MealSlot.glyph() = when (this) {
 fun MealsPage(
     records: Records,
     date: String,
+    today: LocalDate,
+    tab: Int,
+    selectTab: (Int) -> Unit,
     onDateChange: (String) -> Unit,
     filter: MealFilter?,
     statsFilter: MealFilter,
@@ -188,7 +196,6 @@ fun MealsPage(
     openMeal: (String, MealSlot, String?) -> Unit,
     openExisting: (MealRecord) -> Unit,
 ) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
     var statsMonthPicker by rememberSaveable { mutableStateOf(false) }
     var filterTarget by rememberSaveable { mutableStateOf<MealFilterTarget?>(null) }
     val statsFiltered = remember(records, statsFilter) { statsFilter.chips(records).isNotEmpty() }
@@ -200,7 +207,7 @@ fun MealsPage(
     Column {
         Header("用餐")
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Tabs(listOf("记录", "统计"), tab) { tab = it }
+            Tabs(listOf("记录", "统计"), tab, selectTab)
             Spacer(Modifier.height(4.dp))
             if (tab == 0) {
                 Row(
@@ -209,7 +216,7 @@ fun MealsPage(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (filter == null) {
-                        DateControl("用餐日期", date, onDateChange, Modifier.weight(1f), showLabel = false)
+                        MealDateControl(LocalDate.parse(date), onDateChange, Modifier.weight(1f))
                     } else {
                         OutlinedAction(
                             { filterTarget = MealFilterTarget.RECORDS },
@@ -235,7 +242,7 @@ fun MealsPage(
                         filterTarget = MealFilterTarget.RECORDS
                     }
                 }
-                if (filter == null) WeekStrip(LocalDate.parse(date)) { onDateChange(it.toString()) }
+                if (filter == null) WeekStrip(LocalDate.parse(date), today) { onDateChange(it.toString()) }
             } else {
                 Row(
                     Modifier.fillMaxWidth(),
@@ -373,7 +380,31 @@ private fun FilterChipTag(label: String, onRemove: () -> Unit) {
 }
 
 @Composable
-private fun WeekStrip(day: LocalDate, select: (LocalDate) -> Unit) {
+private fun MealDateControl(date: LocalDate, select: (String) -> Unit, modifier: Modifier) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val label = "用餐日期"
+    OutlinedAction({ open = true }, modifier.semantics { contentDescription = label }, spread = true) {
+        val style = MaterialTheme.typography.bodyLarge
+        BasicText(
+            date.toString(),
+            Modifier.weight(1f),
+            style = style.copy(color = LocalContentColor.current),
+            maxLines = 1,
+            softWrap = false,
+            autoSize = TextAutoSize.StepBased(8.sp, style.fontSize),
+        )
+        Icon(designIcon(R.drawable.ks_calendar_days), null, Modifier.size(16.dp))
+    }
+    if (open) {
+        DateSelectionDialog(label, date, dismiss = { open = false }) {
+            select(it.toString())
+            open = false
+        }
+    }
+}
+
+@Composable
+private fun WeekStrip(day: LocalDate, today: LocalDate, select: (LocalDate) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val monday = day.minusDays((day.dayOfWeek.value - 1).toLong())
     val previous = day.minusWeeks(1)
@@ -404,12 +435,26 @@ private fun WeekStrip(day: LocalDate, select: (LocalDate) -> Unit) {
                 listOf("一", "二", "三", "四", "五", "六", "日").forEachIndexed { index, label ->
                     val date = monday.plusDays(index.toLong())
                     val selected = date == day
+                    val isToday = date == today
                     val available = date.year in 1..9999
                     val style = if (selected) Modifier.background(colors.primaryContainer)
                         .border(1.dp, colors.primary, ControlShape) else Modifier
                     Column(Modifier.weight(1f).heightIn(min = 48.dp).clip(ControlShape).then(style)
+                        .drawBehind {
+                            if (isToday) {
+                                // Draw inside the existing bottom padding to keep the text and cell in place.
+                                drawCircle(
+                                    color = if (selected) colors.onPrimaryContainer else colors.onSurface,
+                                    radius = 1.5.dp.toPx(),
+                                    center = Offset(size.width / 2, size.height - 2.5.dp.toPx()),
+                                )
+                            }
+                        }
                         .selectable(selected, enabled = available, role = Role.RadioButton, onClick = { select(date) })
-                        .semantics { contentDescription = "${date.monthValue} 月 ${date.dayOfMonth} 日，星期$label" }
+                        .semantics {
+                            val dayLabel = "${date.monthValue} 月 ${date.dayOfMonth} 日，星期$label"
+                            contentDescription = if (isToday) "$dayLabel，今天" else dayLabel
+                        }
                         .padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center) {
                         Text(label, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
