@@ -13,7 +13,7 @@ KitsuneApp 是一个本地优先的 Android 个人记录工具，支持离线记
 | 功能 | 支持内容 |
 | --- | --- |
 | [记账](docs/features/05-ledger.md) | 多钱包、独立币种、收支分类、计算器、转账、退款和统计 |
-| [用餐](docs/features/03-meals.md) | 按日记录三餐，周历标记今天并可一键返回今天，记录用餐方式、制作分类、菜品和备注，支持查询和统计，可筛选未填写制作分类的记录 |
+| [用餐](docs/features/03-meals.md) | 按日记录三餐，周历用小圆点标记今天，记录用餐方式、制作分类、菜品和备注，支持查询和统计，可筛选未填写制作分类的记录 |
 | [记事](docs/features/10-notes.md) | 备忘与待办、期限、置顶、搜索和筛选，分类可设为默认隐藏 |
 | [数据管理](docs/features/08-data-management.md)与[备份](docs/features/09-backup.md) | 完整 JSON 备份与恢复，三类记录的 CSV 导入导出，可选本地文件夹和 GitHub 私有仓库备份 |
 | [外观](docs/features/07-appearance.md) | 预设或自选主色、系统明暗、支持设备上的壁纸取色 |

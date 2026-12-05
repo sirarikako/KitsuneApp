@@ -20,6 +20,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -214,16 +216,7 @@ fun MealsPage(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (filter == null) {
-                        val selectedDay = LocalDate.parse(date)
-                        MealDateControl(selectedDay, onDateChange, Modifier.weight(1f))
-                        TextButton(
-                            onClick = { onDateChange(today.toString()) },
-                            enabled = selectedDay != today,
-                            modifier = Modifier.height(48.dp).testTag("meal-go-today"),
-                            contentPadding = PaddingValues(horizontal = 8.dp),
-                        ) {
-                            Text("今天", maxLines = 1, softWrap = false)
-                        }
+                        MealDateControl(LocalDate.parse(date), onDateChange, Modifier.weight(1f))
                     } else {
                         OutlinedAction(
                             { filterTarget = MealFilterTarget.RECORDS },
@@ -444,43 +437,37 @@ private fun WeekStrip(day: LocalDate, today: LocalDate, select: (LocalDate) -> U
                     val selected = date == day
                     val isToday = date == today
                     val available = date.year in 1..9999
-                    val style = Modifier
-                        .then(if (selected) Modifier.background(colors.primaryContainer) else Modifier)
-                        .then(if (selected || isToday) Modifier.border(1.dp, colors.primary, ControlShape) else Modifier)
+                    val style = if (selected) Modifier.background(colors.primaryContainer)
+                        .border(1.dp, colors.primary, ControlShape) else Modifier
                     Column(Modifier.weight(1f).heightIn(min = 48.dp).clip(ControlShape).then(style)
+                        .drawBehind {
+                            if (isToday) {
+                                // Draw inside the existing bottom padding to keep the text and cell in place.
+                                drawCircle(
+                                    color = if (selected) colors.onPrimaryContainer else colors.onSurface,
+                                    radius = 1.5.dp.toPx(),
+                                    center = Offset(size.width / 2, size.height - 2.5.dp.toPx()),
+                                )
+                            }
+                        }
                         .selectable(selected, enabled = available, role = Role.RadioButton, onClick = { select(date) })
                         .semantics {
-                            val dayLabel = if (isToday) "今天" else "星期$label"
-                            contentDescription = "${date.monthValue} 月 ${date.dayOfMonth} 日，$dayLabel"
+                            val dayLabel = "${date.monthValue} 月 ${date.dayOfMonth} 日，星期$label"
+                            contentDescription = if (isToday) "$dayLabel，今天" else dayLabel
                         }
                         .padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center) {
-                        val weekdayStyle = MaterialTheme.typography.labelSmall
-                        if (isToday) {
-                            BasicText(
-                                "今天",
-                                style = weekdayStyle.copy(
-                                    color = if (selected) colors.onPrimaryContainer else colors.primary,
-                                    textAlign = TextAlign.Center,
-                                ),
-                                maxLines = 1,
-                                softWrap = false,
-                                autoSize = TextAutoSize.StepBased(6.sp, weekdayStyle.fontSize),
-                            )
-                        } else {
-                            Text(label, style = weekdayStyle, textAlign = TextAlign.Center,
-                                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-                                color = when {
-                                    selected -> colors.onPrimaryContainer
-                                    available -> colors.onSurfaceVariant
-                                    else -> colors.onSurfaceVariant.copy(alpha = 0.6f)
-                                })
-                        }
+                        Text(label, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
+                            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                            color = when {
+                                selected -> colors.onPrimaryContainer
+                                available -> colors.onSurfaceVariant
+                                else -> colors.onSurfaceVariant.copy(alpha = 0.6f)
+                            })
                         Text(date.dayOfMonth.toString(), textAlign = TextAlign.Center,
                             maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
                             color = when {
                                 selected -> colors.onPrimaryContainer
-                                isToday -> colors.primary
                                 available -> colors.onSurface
                                 else -> colors.onSurfaceVariant.copy(alpha = 0.6f)
                             })

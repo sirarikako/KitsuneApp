@@ -1149,8 +1149,8 @@ class NavigationTest {
         val other = if (today.dayOfWeek.value == 7) today.minusDays(1) else today.plusDays(1)
         fun dayLabel(date: LocalDate): String {
             val weekday = "一二三四五六日"[date.dayOfWeek.value - 1]
-            val label = if (date == today) "今天" else "星期$weekday"
-            return "${date.monthValue} 月 ${date.dayOfMonth} 日，$label"
+            val label = "${date.monthValue} 月 ${date.dayOfMonth} 日，星期$weekday"
+            return if (date == today) "$label，今天" else label
         }
         compose.onNodeWithContentDescription(dayLabel(today)).assertIsSelected()
         compose.onNodeWithContentDescription(dayLabel(other)).assertIsNotSelected().performClick().assertIsSelected()
