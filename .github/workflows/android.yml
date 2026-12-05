@@ -76,6 +76,7 @@ jobs:
       github.ref == 'refs/heads/feat/meal-record-layout-and-filter' ||
       github.ref == 'refs/heads/feat/unified-filter-sheets' ||
       github.ref == 'refs/heads/feat/filter-interaction-polish' ||
+      github.ref == 'refs/heads/feat/meal-day-rollover' ||
       github.ref == 'refs/heads/feat/notes-module' ||
       github.ref == 'refs/heads/feat/note-category-default-hidden' ||
       github.ref == 'refs/heads/feat/notes-ui-optimization' ||

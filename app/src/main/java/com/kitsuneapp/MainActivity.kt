@@ -124,7 +124,7 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
     var stack by rememberSaveable { mutableStateOf<List<String>>(listOf("home")) }
     var storedFilter by rememberSaveable { mutableStateOf<MealFilter?>(null) }
     var storedStatsFilter by rememberSaveable { mutableStateOf<MealFilter?>(null) }
-    var mealDate by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
+    var mealTab by rememberSaveable { mutableIntStateOf(0) }
     var noteRangeOverride by rememberSaveable(records.notePreferences.defaultRange) { mutableStateOf<NoteRange?>(null) }
     var storedNoteFilter by rememberSaveable { mutableStateOf(NoteFilter()) }
     var hasHomeNoteDeadline by rememberSaveable { mutableStateOf(false) }
@@ -198,13 +198,25 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
     }
     fun openMeal(date: String, slot: MealSlot, id: String?) = open("meal/$date/${slot.name}/${id ?: "-"}")
     BackHandler(stack.size > 1) { if (!model.isBusy) back() }
-    var now by remember { mutableStateOf(LocalDateTime.now()) }
-    LaunchedEffect(refresh) {
+    val dailyMeals = top == "meals" && mealTab == 0 && filter == null
+    // Sample immediately on entry or resume, then keep using the shared minute refresh.
+    var now by remember(refresh, dailyMeals) { mutableStateOf(LocalDateTime.now()) }
+    LaunchedEffect(refresh, dailyMeals) {
         while (true) {
             now = LocalDateTime.now()
             delay((60 - now.second) * 1000L)
         }
     }
+    val today = now.toLocalDate()
+    val todayKey = today.toString()
+    var savedMealDay by rememberSaveable { mutableStateOf(MealDaySelection(todayKey)) }
+    var enteredDaily by remember(refresh, dailyMeals) { mutableStateOf(false) }
+    val mealDay = savedMealDay.observe(todayKey, enteringDaily = dailyMeals && !enteredDaily)
+    SideEffect {
+        savedMealDay = mealDay
+        if (dailyMeals) enteredDaily = true
+    }
+
     val mealMonth = java.time.YearMonth.from(now)
     val currentMealMonth = remember(mealMonth) { MealFilter.forMonth(mealMonth) }
     // Persist pruned conditions so restoring an older backup cannot revive conditions already cleared.
@@ -286,8 +298,11 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
                                 "home" -> Home(records, now, ::open, ::openMeal)
                                 "meals" -> MealsPage(
                                     records = records,
-                                    date = mealDate,
-                                    onDateChange = { mealDate = it },
+                                    date = mealDay.date,
+                                    today = today,
+                                    tab = mealTab,
+                                    selectTab = { mealTab = it },
+                                    onDateChange = { savedMealDay = savedMealDay.copy(date = it) },
                                     filter = filter,
                                     statsFilter = mealStatsFilter ?: currentMealMonth,
                                     currentMonth = currentMealMonth,
@@ -320,7 +335,7 @@ private fun KitsuneApp(records: Records, model: AppViewModel, refresh: Int) {
                                                 if (!model.isBusy && path == stack.last()) {
                                                     recordNavigation = null
                                                     storedFilter = null
-                                                    mealDate = originalMeal.date
+                                                    savedMealDay = savedMealDay.viewRecordDay(originalMeal.date)
                                                     back()
                                                 }
                                             }
