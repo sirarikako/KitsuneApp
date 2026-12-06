@@ -4,8 +4,8 @@
 
 ## 用餐周历当天主题色文字
 
-- 基于 `main` 的 `b00287a`。当天的星期和日期数字使用主题色，日期数字调整为中等字重。周历沿用原有高度、日期位置、触摸范围及选中样式。
-- 浅色、深色、自选主色与窄屏大字号回归及固定签名覆盖安装记录见 [Android Actions](https://github.com/sirarikako/KitsuneApp/actions/workflows/android.yml?query=branch%3Afeat%2Fmeal-today-text)。
+- 基于 `main` 的 `b00287a`。当天的星期和日期数字使用主题色，日期数字使用粗体（700）。周历沿用原有高度、日期位置、触摸范围及选中样式。
+- 浅色、深色、自选主色与 320 dp、2 倍字号下的两位数日期回归，以及固定签名覆盖安装记录见 [Android Actions](https://github.com/sirarikako/KitsuneApp/actions/workflows/android.yml?query=branch%3Afeat%2Fmeal-today-text)。
 
 ## 用餐每日记录跨日与今天标识
 

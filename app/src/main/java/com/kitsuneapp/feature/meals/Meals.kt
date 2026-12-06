@@ -455,7 +455,7 @@ private fun WeekStrip(day: LocalDate, today: LocalDate, select: (LocalDate) -> U
                                 else -> colors.onSurfaceVariant.copy(alpha = 0.6f)
                             })
                         Text(date.dayOfMonth.toString(), textAlign = TextAlign.Center,
-                            fontWeight = if (isToday) FontWeight.Medium else null,
+                            fontWeight = if (isToday) FontWeight.Bold else null,
                             maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
                             color = when {
                                 selected -> colors.onPrimaryContainer

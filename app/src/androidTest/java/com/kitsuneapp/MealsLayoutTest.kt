@@ -139,12 +139,16 @@ class MealsLayoutTest {
             }
             val expectedWeekday = if (isToday || selected) expectedNumber else colors.onSurfaceVariant
             val weekdayStyle = textLayout(dayText(date, isToday, weekday(date))).layoutInput.style
-            val numberStyle = textLayout(dayText(date, isToday, date.dayOfMonth.toString())).layoutInput.style
+            val numberLayout = textLayout(dayText(date, isToday, date.dayOfMonth.toString()))
+            val numberStyle = numberLayout.layoutInput.style
+            assertEquals(1, numberLayout.lineCount)
+            assertTrue("Date ${date.dayOfMonth} must fit at ${fontScale}×", !numberLayout.hasVisualOverflow)
+            assertTrue("Date ${date.dayOfMonth} must show every digit", !numberLayout.isLineEllipsized(0))
             assertEquals(expectedWeekday, weekdayStyle.color)
             assertEquals(expectedNumber, numberStyle.color)
             assertEquals(FontWeight.Normal, weekdayStyle.fontWeight ?: FontWeight.Normal)
             assertEquals(
-                if (isToday) FontWeight.Medium else FontWeight.Normal,
+                if (isToday) FontWeight.Bold else FontWeight.Normal,
                 numberStyle.fontWeight ?: FontWeight.Normal,
             )
             val background = if (selected) colors.primaryContainer else colors.surface
@@ -174,6 +178,11 @@ class MealsLayoutTest {
         val tuesdayWeekdayBounds = dayText(tuesday, isToday = false, text = "二").getUnclippedBoundsInRoot()
         assertTextStyle(monday, isToday = true, selected = true)
         assertTextStyle(tuesday, isToday = false, selected = false)
+
+        cell(tuesday).performClick().assertIsSelected()
+        cell(monday, isToday = true).assertIsNotSelected()
+        assertTextStyle(monday, isToday = true, selected = false)
+        cell(monday, isToday = true).performClick().assertIsSelected()
 
         compose.runOnIdle { today.value = tuesday }
         cell(monday).assertIsSelected()
