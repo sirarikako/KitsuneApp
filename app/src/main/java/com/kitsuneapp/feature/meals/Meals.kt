@@ -20,14 +20,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
@@ -440,16 +439,6 @@ private fun WeekStrip(day: LocalDate, today: LocalDate, select: (LocalDate) -> U
                     val style = if (selected) Modifier.background(colors.primaryContainer)
                         .border(1.dp, colors.primary, ControlShape) else Modifier
                     Column(Modifier.weight(1f).heightIn(min = 48.dp).clip(ControlShape).then(style)
-                        .drawBehind {
-                            if (isToday) {
-                                // Draw inside the existing bottom padding to keep the text and cell in place.
-                                drawCircle(
-                                    color = if (selected) colors.onPrimaryContainer else colors.onSurface,
-                                    radius = 1.5.dp.toPx(),
-                                    center = Offset(size.width / 2, size.height - 2.5.dp.toPx()),
-                                )
-                            }
-                        }
                         .selectable(selected, enabled = available, role = Role.RadioButton, onClick = { select(date) })
                         .semantics {
                             val dayLabel = "${date.monthValue} 月 ${date.dayOfMonth} 日，星期$label"
@@ -461,13 +450,16 @@ private fun WeekStrip(day: LocalDate, today: LocalDate, select: (LocalDate) -> U
                             maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
                             color = when {
                                 selected -> colors.onPrimaryContainer
+                                isToday -> colors.primary
                                 available -> colors.onSurfaceVariant
                                 else -> colors.onSurfaceVariant.copy(alpha = 0.6f)
                             })
                         Text(date.dayOfMonth.toString(), textAlign = TextAlign.Center,
+                            fontWeight = if (isToday) FontWeight.Bold else null,
                             maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
                             color = when {
                                 selected -> colors.onPrimaryContainer
+                                isToday -> colors.primary
                                 available -> colors.onSurface
                                 else -> colors.onSurfaceVariant.copy(alpha = 0.6f)
                             })

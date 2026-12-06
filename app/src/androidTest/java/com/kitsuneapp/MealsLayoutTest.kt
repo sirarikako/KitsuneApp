@@ -33,8 +33,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.kitsuneapp.data.ColorSource
 import com.kitsuneapp.data.DataState
 import com.kitsuneapp.data.MealMethod
 import com.kitsuneapp.data.MealRecord
@@ -62,18 +64,24 @@ class MealsLayoutTest {
     fun compactCardsKeepEqualHeightsWithLargeText() = checkCards(fontScale = 2f, dark = true)
 
     @Test
-    fun todayDotMovesAtMidnightInLightTheme() = checkTodayDot(fontScale = 1f, dark = false)
+    fun todayTextMovesAtMidnightInLightTheme() = checkTodayText(fontScale = 1f, dark = false)
 
     @Test
-    fun todayDotMovesAtMidnightInDarkThemeWithLargeText() = checkTodayDot(fontScale = 2f, dark = true)
+    fun todayTextMovesAtMidnightInDarkThemeWithLargeText() = checkTodayText(fontScale = 2f, dark = true)
 
-    private fun checkTodayDot(fontScale: Float, dark: Boolean) {
+    @Test
+    fun todayTextUsesCustomThemeWithLargeText() = checkTodayText(
+        fontScale = 2f,
+        dark = false,
+        theme = ThemePreferences(colorSource = ColorSource.CUSTOM, customSeedColor = "#161925"),
+    )
+
+    private fun checkTodayText(fontScale: Float, dark: Boolean, theme: ThemePreferences = ThemePreferences()) {
         val monday = LocalDate.of(2026, 11, 30)
         val tuesday = monday.plusDays(1)
         val timestamp = "2026-12-01T09:00:00Z"
         val meal = MealRecord("breakfast", tuesday.toString(), MealSlot.BREAKFAST, false,
             null, "今天的早餐", "", timestamp, timestamp)
-        val theme = ThemePreferences()
         val records = Records(
             DataState(installationId = "device", datasetId = "dataset", arrayElements = 0), theme,
             emptyList(), emptyList(), listOf(meal), emptyMap(), emptyList(), emptyList(),
@@ -116,19 +124,44 @@ class MealsLayoutTest {
         fun cell(date: LocalDate, isToday: Boolean = false) =
             compose.onNodeWithContentDescription(dayLabel(date, isToday))
 
-        fun assertDot(node: SemanticsNodeInteraction, expected: Color? = null, selected: Boolean = false) {
-            val image = node.captureToImage().asAndroidBitmap()
-            val centerX = image.width / 2
-            val dotY = (image.height - with(compose.density) { 2.5.dp.toPx() }).toInt()
-            val background = image.getPixel(centerX + with(compose.density) { 5.dp.roundToPx() }, dotY)
-            val dot = image.getPixel(centerX, dotY)
-            assertEquals(expected?.toArgb() ?: background, dot)
-            if (selected) assertEquals(colors.primaryContainer.toArgb(), background)
-            if (expected != null) {
-                val lighter = maxOf(Color(dot).luminance(), Color(background).luminance())
-                val darker = minOf(Color(dot).luminance(), Color(background).luminance())
-                assertTrue((lighter + 0.05f) / (darker + 0.05f) >= 3f)
+        fun dayText(date: LocalDate, isToday: Boolean, text: String) = compose.onNode(
+            hasText(text) and hasAnyAncestor(hasContentDescription(dayLabel(date, isToday))),
+            useUnmergedTree = true,
+        )
+
+        fun weekday(date: LocalDate) = "一二三四五六日"[date.dayOfWeek.value - 1].toString()
+
+        fun assertTextStyle(date: LocalDate, isToday: Boolean, selected: Boolean) {
+            val expectedNumber = when {
+                selected -> colors.onPrimaryContainer
+                isToday -> colors.primary
+                else -> colors.onSurface
             }
+            val expectedWeekday = if (isToday || selected) expectedNumber else colors.onSurfaceVariant
+            val weekdayStyle = textLayout(dayText(date, isToday, weekday(date))).layoutInput.style
+            val number = date.dayOfMonth.toString()
+            val numberLayout = textLayout(dayText(date, isToday, number))
+            val numberStyle = numberLayout.layoutInput.style
+            assertEquals(1, numberLayout.lineCount)
+            assertTrue("Date $number must fit at ${fontScale}×", !numberLayout.isLineEllipsized(0))
+            assertEquals(number.length, numberLayout.getLineEnd(0, visibleEnd = true))
+            assertEquals(expectedWeekday, weekdayStyle.color)
+            assertEquals(expectedNumber, numberStyle.color)
+            assertEquals(FontWeight.Normal, weekdayStyle.fontWeight ?: FontWeight.Normal)
+            assertEquals(
+                if (isToday) FontWeight.Bold else FontWeight.Normal,
+                numberStyle.fontWeight ?: FontWeight.Normal,
+            )
+            val background = if (selected) colors.primaryContainer else colors.surface
+            if (isToday) {
+                val lighter = maxOf(expectedNumber.luminance(), background.luminance())
+                val darker = minOf(expectedNumber.luminance(), background.luminance())
+                assertTrue((lighter + 0.05f) / (darker + 0.05f) >= 4.5f)
+            }
+
+            val image = cell(date, isToday).captureToImage().asAndroidBitmap()
+            val paddingY = (image.height - with(compose.density) { 2.5.dp.toPx() }).toInt()
+            assertEquals(background.toArgb(), image.getPixel(image.width / 2, paddingY))
         }
 
         val dateControl = compose.onNodeWithContentDescription("用餐日期")
@@ -140,15 +173,36 @@ class MealsLayoutTest {
         val tuesdayBounds = cell(tuesday).assertIsNotSelected().getUnclippedBoundsInRoot()
         val dateToFilterGap = filterControl.getUnclippedBoundsInRoot().left - dateBounds.right
         assertTrue(abs((dateToFilterGap - 8.dp).value) <= 1f)
-        assertDot(cell(monday, isToday = true), colors.onPrimaryContainer, selected = true)
-        assertDot(cell(tuesday))
+        val mondayNumber = dayText(monday, isToday = true, text = "30")
+        val mondayNumberBounds = mondayNumber.getUnclippedBoundsInRoot()
+        val mondayNumberStyle = textLayout(mondayNumber).layoutInput.style
+        val tuesdayWeekdayBounds = dayText(tuesday, isToday = false, text = "二").getUnclippedBoundsInRoot()
+        assertTextStyle(monday, isToday = true, selected = true)
+        assertTextStyle(tuesday, isToday = false, selected = false)
+
+        cell(tuesday).performClick().assertIsSelected()
+        cell(monday, isToday = true).assertIsNotSelected()
+        assertTextStyle(monday, isToday = true, selected = false)
+        cell(monday, isToday = true).performClick().assertIsSelected()
 
         compose.runOnIdle { today.value = tuesday }
         cell(monday).assertIsSelected()
         val todayCell = cell(tuesday, isToday = true).assertIsNotSelected()
         assertSingleLine(monday.toString(), requireFit = true)
-        assertDot(cell(monday), selected = true)
-        assertDot(todayCell, colors.onSurface)
+        assertTextStyle(monday, isToday = false, selected = true)
+        assertTextStyle(tuesday, isToday = true, selected = false)
+        assertEquals(tuesdayWeekdayBounds, dayText(tuesday, isToday = true, text = "二").getUnclippedBoundsInRoot())
+
+        val ordinaryNumber = dayText(monday, isToday = false, text = "30")
+        val ordinaryNumberBounds = ordinaryNumber.getUnclippedBoundsInRoot()
+        val ordinaryNumberStyle = textLayout(ordinaryNumber).layoutInput.style
+        assertEquals(mondayNumberStyle.fontSize, ordinaryNumberStyle.fontSize)
+        assertEquals(mondayNumberStyle.lineHeight, ordinaryNumberStyle.lineHeight)
+        assertEquals(mondayNumberBounds.top, ordinaryNumberBounds.top)
+        assertEquals(mondayNumberBounds.bottom, ordinaryNumberBounds.bottom)
+        val centerShift = (mondayNumberBounds.left + mondayNumberBounds.right -
+            ordinaryNumberBounds.left - ordinaryNumberBounds.right) / 2f
+        assertTrue(abs(centerShift.value) <= 1f)
 
         "一二三四五六日".forEachIndexed { index, weekday ->
             val date = monday.plusDays(index.toLong())
@@ -162,7 +216,7 @@ class MealsLayoutTest {
         assertEquals(weekBounds, week.getUnclippedBoundsInRoot())
 
         todayCell.performClick().assertIsSelected()
-        assertDot(todayCell, colors.onPrimaryContainer, selected = true)
+        assertTextStyle(tuesday, isToday = true, selected = true)
         assertEquals(weekBounds, week.getUnclippedBoundsInRoot())
         assertEquals(dateBounds, dateControl.getUnclippedBoundsInRoot())
         assertSingleLine(tuesday.toString(), requireFit = true)
@@ -234,12 +288,15 @@ class MealsLayoutTest {
     }
 
     private fun assertSingleLine(text: String, truncated: Boolean = false, requireFit: Boolean = false) {
-        val layouts = mutableListOf<TextLayoutResult>()
-        compose.onNodeWithText(text, useUnmergedTree = true)
-            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        val layout = layouts.single()
+        val layout = textLayout(compose.onNodeWithText(text, useUnmergedTree = true))
         assertEquals(1, layout.lineCount)
         if (truncated) assertTrue(layout.isLineEllipsized(0))
         if (requireFit) assertTrue(!layout.hasVisualOverflow)
+    }
+
+    private fun textLayout(node: SemanticsNodeInteraction): TextLayoutResult {
+        val layouts = mutableListOf<TextLayoutResult>()
+        node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        return layouts.single()
     }
 }
