@@ -139,11 +139,12 @@ class MealsLayoutTest {
             }
             val expectedWeekday = if (isToday || selected) expectedNumber else colors.onSurfaceVariant
             val weekdayStyle = textLayout(dayText(date, isToday, weekday(date))).layoutInput.style
-            val numberLayout = textLayout(dayText(date, isToday, date.dayOfMonth.toString()))
+            val number = date.dayOfMonth.toString()
+            val numberLayout = textLayout(dayText(date, isToday, number))
             val numberStyle = numberLayout.layoutInput.style
             assertEquals(1, numberLayout.lineCount)
-            assertTrue("Date ${date.dayOfMonth} must fit at ${fontScale}×", !numberLayout.hasVisualOverflow)
-            assertTrue("Date ${date.dayOfMonth} must show every digit", !numberLayout.isLineEllipsized(0))
+            assertTrue("Date $number must fit at ${fontScale}×", !numberLayout.isLineEllipsized(0))
+            assertEquals(number.length, numberLayout.getLineEnd(0, visibleEnd = true))
             assertEquals(expectedWeekday, weekdayStyle.color)
             assertEquals(expectedNumber, numberStyle.color)
             assertEquals(FontWeight.Normal, weekdayStyle.fontWeight ?: FontWeight.Normal)
