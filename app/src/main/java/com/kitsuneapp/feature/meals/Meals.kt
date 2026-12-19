@@ -785,7 +785,7 @@ fun MealForm(
     val original = records.meals.find { it.id == id }
     var date by rememberSaveable { mutableStateOf(original?.date ?: initialDate) }
     var selectedSlot by rememberSaveable { mutableStateOf(original?.mealSlot ?: slot) }
-    var atHome by rememberSaveable { mutableStateOf(original?.plannedAtHome ?: true) }
+    var atHome by rememberSaveable { mutableStateOf(original?.plannedAtHome) }
     var methodId by rememberSaveable {
         mutableStateOf(if (original != null) original.mealMethodId
             else records.methods.firstOrNull { it.id == DEFAULT_COOKING_METHOD_ID && !it.archived }?.id)
@@ -842,12 +842,12 @@ fun MealForm(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 FieldLabel("是否计划在家吃", "必选")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Choice("是", { atHome = true }, selected = atHome)
-                    Choice("否", { atHome = false }, selected = !atHome)
+                    Choice("是", { atHome = true }, selected = atHome == true)
+                    Choice("否", { atHome = false }, selected = atHome == false)
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                FieldLabel("用餐方式", if (atHome) "必选" else "单选 · 可不填")
+                FieldLabel("用餐方式", if (atHome == true) "必选" else "单选 · 可不填")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     records.methods.filter { !it.archived || it.id == originalMethodId || it.id == methodId }.forEach { option ->
                         // Keep the category draft while switching; saving with the final method decides what is stored.

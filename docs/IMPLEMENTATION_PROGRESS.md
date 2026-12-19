@@ -2,6 +2,11 @@
 
 本页记录 Android 实现与验证证据。功能规则和数据字段见[设计导航](README.md)。
 
+## 用餐记录“是否计划在家吃”默认不选择
+
+- 基于 `main` 的 `26f3c0c`。新建用餐表单中“是否计划在家吃”默认不选择（编辑已有记录仍沿用原值），未选择时拦截保存并提示“请选择是否计划在家吃”；选择“是”后用餐方式为必选，选择“否”时用餐方式可不填。
+- 仪器测试覆盖新记录默认未选状态、未选时保存拦截、选“是”清空方式拦截以及选“否”保存与重开回显。构建、Lint、JVM 单元测试、API 36／37 设备回归与固定签名覆盖安装结果随 [Android Actions](https://github.com/sirarikako/KitsuneApp/actions/workflows/android.yml?query=branch%3Afeat%2Fmeal-plan-default-unselected) 归档。
+
 ## 用餐周历当天主题色文字
 
 - 基于 `main` 的 `b00287a`。当天的星期和日期数字使用主题色，日期数字使用粗体（700）。周历沿用原有高度、日期位置、触摸范围及选中样式。
